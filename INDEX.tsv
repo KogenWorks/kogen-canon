@@ -3,12 +3,12 @@ rules/any/code.md	any	**/*	change,comment,fallback,remove,scope	370	rules	AC2:no
 rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	486	rules	AT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial	AT1:no;AT2:no;AT3:no;AT7:no;AT8:no
 rules/any/config.md	any	config/**,*.env*	config,env,seed	70	rules	AG2:none	AG2:unknown
 rules/any/ci.md	any	.github/**,Makefile	ci,slow,pipeline,runner	270	rules	AI2:none;AI3:none;AI4:none	AI2:unknown;AI3:unknown;AI4:unknown
-rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case	178	rules	ES3:none;ES6:none	ES3:unknown;ES6:yes
+rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case	248	rules	ES1:none;ES3:none;ES6:none	ES1:unknown;ES3:unknown;ES6:yes
 rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTime,params	367	rules	EI1:none;EI3:none;EI4:grep String.to_integer(params	EI1:yes;EI3:unknown;EI4:unknown
 rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	329	rules	EE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none	EE2:no;EE3:yes;EE4:no;EE5:no
 rules/elixir/config.md	elixir	config/**,lib/**	get_env,compile_env,runtime.exs	140	rules	EN3:none;EN4:none	EN3:unknown;EN4:unknown
 rules/elixir/otp.md	elixir	lib/**/*.ex	GenServer,Task,Supervisor,Registry,init	460	rules	EO1:none;EO2:none;EO3:none;EO4:none;EO5:none;EO6:none	EO1:unknown;EO2:yes;EO3:yes;EO4:yes;EO5:no;EO6:no
-rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	339	rules	EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none	EX2:no;EX3:no;EX4:unknown
+rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	408	rules	EX1:exunit-serial-without-reason partial;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none	EX1:no;EX2:no;EX3:no;EX4:unknown
 rules/elixir/exunit-stubs.md	elixir	test/**,*_test.exs	capture_log,Req.Test,Mox,flaky,describe	432	rules	EY1:none;EY2:none;EY3:none;EY4:none;EY5:none	EY1:no;EY2:no;EY3:no;EY4:no;EY5:no
 rules/phoenix/sandbox.md	phoenix	test/**,config/test.exs,test/support/**	DataCase,ConnCase,sandbox,Repo,test database,clone	709	rules	PS1:ls+grep;PS2:grep;PS3:grep;PS4:none;PS5:grep	PS1:no;PS2:no;PS3:no;PS4:no;PS5:no
 rules/phoenix/sandbox-setup.md	phoenix	test/**,config/test.exs	sandbox,start_owner,allow,partition,factory,doctest	558	rules	PU1:none;PU2:none;PU3:none;PU4:none;PU5:grep	PU1:no;PU2:no;PU3:no;PU4:no;PU5:unknown

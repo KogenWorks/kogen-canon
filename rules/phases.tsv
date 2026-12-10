@@ -1,0 +1,10 @@
+go	GT1	table,t.Run	tests omit table-driven cases with named subtests.
+go	GT3	TempDir,t.Cleanup	test files or cleanup bypass testing helpers.
+go	GT4	errors.Is,errors.As	errors compared by message rather than errors.Is/errors.As.
+go	GC2	context	context.Context is not the first parameter or is stored in a struct.
+go	GC6	interface	interfaces declared away from their consumer, or returned instead of structs.
+elixir	ES1	generator,scaffold,phx.gen	invented set-up where a generator or framework default exists.
+elixir	EX1	parallel,async	`async: false` without a stated reason.
+elixir	EX2	global state,group	shared global state not grouped while keeping tests async.
+elixir	EX3	start_supervised,start_link	processes started with start_link and on_exit instead of start_supervised!/1.
+elixir	EX4	on_exit	on_exit uses self() instead of capturing the test pid first.
