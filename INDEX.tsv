@@ -34,8 +34,12 @@ recipes/go/table-driven-tests.md	go	*_test.go	table-driven,t.Run	339	recipes	-	-
 recipes/go/fix-slow-or-flaky-go-tests.md	go	*_test.go	slow,flaky,race,Sleep	409	recipes	-	-
 recipes/static-site/add-vite-page.md	static-site	vite.config.*,*.html	second page,rollupOptions	259	recipes	-	-
 checks/any.md	any	**/*	checks	710	checks	-	-
-checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	1516	checks	-	-
+checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	1934	checks	-	-
 checks/phoenix.md	phoenix	mix.exs,.github/**	checks,sandbox,migration	748	checks	-	-
-checks/go.md	go	go.mod,.github/**	vet,staticcheck,lint	336	checks	-	-
+checks/go.md	go	go.mod,.github/**	vet,staticcheck,lint	638	checks	-	-
 checks/static-site.md	static-site	package.json,.github/**	build,tailwind,checks	436	checks	-	-
 rules/phoenix/suite-speed.md	phoenix	test/**,config/test.exs,test/test_helper.exs,lib/**	own_check,sandbox,advisory lock,partition,CPU seconds,slow suite	1550	rules	PT1:grep;PT2:grep;PT3:grep;PT4:grep;PT5:none;PT6:none;PT7:time;PT8:mix test --slowest	PT1:no;PT2:no;PT3:no;PT4:no;PT5:no;PT6:no;PT7:no;PT8:no
+checks/go.md#go-test-fixed-sleep	go	**/*_test.go	go-test-fixed-sleep,time.Sleep	183	check	-	-
+checks/go.md#go-unconditional-skip	go	**/*_test.go	go-unconditional-skip,t.Skip	119	check	-	-
+checks/elixir.md#exunit-serial-without-reason	elixir	test/**/*_test.exs	exunit-serial-without-reason,async,serial_reasons	250	check	-	-
+checks/elixir.md#elixir-env-in-lib	elixir	lib/**/*.ex	elixir-env-in-lib,System.get_env,Mix.env	168	check	-	-

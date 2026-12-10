@@ -5,3 +5,5 @@
 - `go test -race -count=1 ./...`.
 - `go mod tidy -diff`.
 - `govulncheck ./...`.
+- `go-test-fixed-sleep`: report `time.Sleep` in `_test.go` unless an enclosing for/range loop contains an if or is a condition-only for loop; counter-only loops do not excuse sleeps.
+- `go-unconditional-skip`: report `t.Skip` in `_test.go` with no enclosing if; `t.Skipf` and `t.SkipNow` are excluded.

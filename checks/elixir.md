@@ -10,3 +10,5 @@
 - Types: `mix dialyzer` when a return type changes.
 - Dependencies: `mix deps.unlock --check-unused`, `mix hex.audit`; `mix deps.audit` (mix_audit).
 - Boundaries: `mix xref graph --label compile-connected` to find wide compile reach.
+- `exunit-serial-without-reason`: report use of a module ending in Case in `test/**/*_test.exs` when async is absent or not true, unless the file is listed in `test/serial_reasons.txt` (first whitespace-separated field per line; # comments ignored).
+- `elixir-env-in-lib`: report each line containing `System.get_env` or `Mix.env` in `lib/**/*.ex` unless the innermost enclosing module name ends in Config or Release.
