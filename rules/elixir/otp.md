@@ -1,0 +1,6 @@
+- EO1. A process that must flush in `terminate/2` traps exits.
+- EO2. `init/1` returns fast; do slow work in `handle_continue/2`.
+- EO3. Run tasks under `Task.Supervisor`, not bare `Task.async` in long-lived processes.
+- EO4. `Task.async_stream/3` is lazy; consume it (`Stream.run/1`).
+- EO5. Name dynamic processes with `{:via, Registry, ...}`, never atoms built from input.
+- EO6. Pass async tasks the values they need, not the socket, conn or whole struct.

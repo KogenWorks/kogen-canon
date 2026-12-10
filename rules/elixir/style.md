@@ -1,0 +1,2 @@
+- ES3. Struct type is `@type t :: %__MODULE__{}` without keys.
+- ES6. `with` for three or more failable steps; `case` over nested `if`; `if` for booleans, not `case true/false`.

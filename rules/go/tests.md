@@ -1,0 +1,5 @@
+- GT1. Table-driven: a `[]struct{name string; ...}` and `t.Run(tc.name, ...)` per case. Check: `grep -c 't.Run(' *_test.go`
+- GT3. Files via `t.TempDir()`, cleanup via `t.Cleanup`, helpers start with `t.Helper()`.
+- GT4. Compare errors with `errors.Is`/`errors.As`, never message text.
+- GT6. Failure messages say `got` and `want`.
+- GT8. Stub at an interface the consumer declares; no mocking library.

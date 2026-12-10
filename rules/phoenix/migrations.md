@@ -1,0 +1,5 @@
+- PM1. Create schemas and migrations with `mix phx.gen.schema`; never hand-write a migration timestamp.
+- PM2. A migration is reversible: `change/0`, or `up/0` and `down/0`. Check: `mix ecto.migrate && mix ecto.rollback && mix ecto.migrate`
+- PM3. Add columns nullable or with a default; never add `null: false` without one.
+- PM5. Pass `name:` for indexes whose generated name exceeds 63 bytes.
+- PM7. Rename with `rename table/2`, never drop and recreate.

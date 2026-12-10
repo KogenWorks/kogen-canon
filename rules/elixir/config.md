@@ -1,0 +1,2 @@
+- EN3. A key read by `compile_env` is not also set in `runtime.exs`.
+- EN4. Required prod variable: `System.fetch_env!/1` in `runtime.exs`.

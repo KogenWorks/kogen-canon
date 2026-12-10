@@ -1,0 +1,5 @@
+- PC2. Context functions take the current scope and return not-found for rows the scope cannot see.
+- PC3. Phoenix.Token for signed expiring tokens; verify webhook signatures before using the body.
+- PC4. Oban workers return `:ok`, `{:error, _}` or `{:snooze, s}`; set `unique` for dedupe; `insert_all` does not enforce it on the Basic engine.
+- PC5. Oban `rescue_after` is milliseconds, `max_age` is seconds.
+- PC6. Enqueue jobs inside the `Ecto.Multi` that writes their data.

@@ -1,0 +1,10 @@
+- PL1. Every `phx-change`, `phx-submit`, `phx-keyup` input is inside a `<form>`.
+- PL2. Guard queries in `mount/3` with `connected?/1`; set every assign the template reads on both renders.
+- PL3. `start_async` for work with side effects, `assign_async` to load data.
+- PL4. Declare component assigns with `attr` and `slot`; callbacks use `@impl Phoenix.LiveView`.
+- PL5. Large lists use streams or `temporary_assigns`; never keep them in assigns.
+- PL6. Shared mount logic goes in `on_mount` hooks, not copied into each `mount/3`.
+- PL7. Client-only behavior (toggles, modals) uses `Phoenix.LiveView.JS`; server logic stays in handlers.
+- PL8. A handler that shows new state also performs the work that produces it; test the side effect.
+- PL9. Routes use `~p`; query params go after `?` inside the sigil.
+- PL10. `live_render` children set `layout: false`.

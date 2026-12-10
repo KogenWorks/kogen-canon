@@ -1,0 +1,5 @@
+- PU1. `setup_sandbox` uses `Sandbox.start_owner!(Repo, shared: not tags[:async])` and `on_exit` stops the owner.
+- PU2. A process the test spawns that uses the Repo gets `Sandbox.allow/3` or `$callers`; do not switch to shared mode.
+- PU3. Build records with factory functions in `test/support`, once per test; slow hashing runs with `config :bcrypt_elixir, log_rounds: 1` in `config/test.exs`.
+- PU4. Database-backed doctests run through `DataCase`.
+- PU5. CI partitions with `mix test --partitions N`; the test database name ends in `MIX_TEST_PARTITION`.

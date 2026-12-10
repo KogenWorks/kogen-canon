@@ -1,0 +1,14 @@
+- All checks in `checks/elixir.md`.
+- Sandbox in place: `test -f test/support/data_case.ex && test -f test/support/conn_case.ex`; `grep -q 'Sandbox' test/support/data_case.ex`.
+- No per-test database: `grep -rnEi 'create database|template|ecto\.(create|drop)|Repo\.start_link' test` prints nothing.
+- Migrations reversible: `mix ecto.migrate && mix ecto.rollback && mix ecto.migrate`.
+- Routes verified: `mix compile --warnings-as-errors` fails on bad `~p`.
+- Gettext: `mix gettext.extract --check-up-to-date`.
+- HEEx: `mix format --check-formatted` with `Phoenix.LiveView.HTMLFormatter`; `mix optimum.heex_check` (optimum_credo).
+- Security: `mix sobelow --exit`.
+- Suite time: `mix test --slowest 20`; fail CI when one module exceeds the budget.
+- Heavy suites outside the default run: `grep -n 'own_check' test/test_helper.exs` prints the exclude; the check script runs `mix test --only own_check`.
+- No test flips the repo: `grep -rnE 'put_env\(:[a-z_]+, :(domain_)?repo' test` prints nothing.
+- No unswitchable global lock: `grep -rn 'pg_advisory\|ISOLATION LEVEL' lib` prints only lines guarded by a config flag.
+- No fixed unique keys in fixtures: `grep -rnE '"[a-z]+@example\.com"' test` prints nothing.
+- Speed budget: `/usr/bin/time -p mix test` reports summed CPU; fail CI when it grows more than 20 percent without a new test count.

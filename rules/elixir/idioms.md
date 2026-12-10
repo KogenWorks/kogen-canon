@@ -1,0 +1,3 @@
+- EI1. Context functions return `{:ok, v}` or `{:error, reason}`; the bang form raises.
+- EI3. No wrapper function that only calls another; use `defdelegate` for pure forwarding.
+- EI4. Compare Decimals with `Decimal.equal?/2`, sort dates with `DateTime.compare/2`, parse params with `Integer.parse/1`. Check: `grep -rnE 'String\.to_integer\(params|Decimal.*==' lib`

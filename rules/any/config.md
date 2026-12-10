@@ -1,0 +1,1 @@
+- AG2. A schema change updates seeds and fixtures in the same change.

@@ -1,0 +1,108 @@
+Source tags: codegen = KogenAI/codegen shared/rules and shared/recipes (archived, history 2025-06..2026-08; testing.md first added 2026-05-26); elixirdrops = elixirdrops.net index read 2026-12-09; cursor_rules = optimumBA/cursor_rules (archived); kogen_credo/optimum_credo = checks in those repos (KogenCredo last commit 2026-10-28); owner chat = ~/.claude conversation of 2026-12-09; observed = counted in KogenAI/kogen-loop on 2026-12-09.
+
+Weak: tagged "general practice" (no owner source). Owner chat history gave only five coding corrections, all from 2026-11 to 2026-12; nothing older matched.
+
+| id | source |
+|---|---|
+| AC2 | codegen _core/fail-loud + no-defensive-code; core.md prefs |
+| AC4 | core.md prefs ("stay in scope") |
+| AC5 | cursor_rules elixir_error_handling; elixir_ci |
+| AC7 | codegen developer.md ("grep fn usage before removing") |
+| AT1 | codegen testing.md (regression test) |
+| AT2 | codegen testing.md (behavior not loading); LiveView tests |
+| AT3 | codegen testing.md (tautological count) |
+| AT7 | skills optimize-ci (known-bad control) |
+| AT8 | elixirdrops Req.Test; optimum_credo HttpClientInTest |
+| AG2 | codegen _core.md (seeds) |
+| AI2 | skills optimize-ci |
+| AI3 | skills optimize-ci |
+| AI4 | skills optimize-ci |
+| ES3 | codegen developer.md; cursor_rules elixir_code_generation |
+| ES6 | codegen developer.md; cursor_rules elixir_error_handling |
+| EI1 | codegen developer.md; elixirdrops "contexts return tuples" |
+| EI3 | elixirdrops "Module Behind the Curtain"; codegen developer.md |
+| EI4 | elixirdrops Integer.parse/Decimal/DateTime drops |
+| EE2 | codegen no-defensive-code |
+| EE3 | codegen no-defensive-code |
+| EE4 | elixirdrops System.cmd exit status |
+| EE5 | elixirdrops + codegen developer.md (GenServer.call exit shape) |
+| EN3 | elixirdrops compile_env vs runtime.exs |
+| EN4 | codegen _core.md fail-fast config |
+| EO1 | elixirdrops terminate/2 |
+| EO2 | elixirdrops init/1 |
+| EO3 | elixirdrops Task.Supervisor |
+| EO4 | elixirdrops Task.async_stream |
+| EO5 | elixirdrops :via |
+| EO6 | elixirdrops socket out of tasks |
+| EX2 | elixirdrops ExUnit groups; kogen_credo SharedResourceGroup |
+| EX3 | elixirdrops start_supervised! |
+| EX4 | elixirdrops on_exit self() |
+| EY1 | elixirdrops capture_log specific; codegen testing.md |
+| EY2 | elixirdrops Req.Test; codegen req-test recipe |
+| EY3 | elixirdrops describe blocks; optimum_credo |
+| EY4 | elixirdrops flaky/seeds |
+| EY5 | codegen recipe elixir-parallel-test-module-split |
+| PS1 | owner chat 2026-12-09 (DataCase/ConnCase sandbox); mix phx.new generated cases |
+| PS2 | owner chat 2026-12-09 |
+| PS3 | owner chat 2026-12-09 (studio clones a database per test) |
+| PS4 | owner chat 2026-12-09; codegen testing.md (async default); kogen_credo SerialReason |
+| PS5 | mix phx.new test_helper and config/test.exs; owner chat 2026-12-09 |
+| PU1 | mix phx.new DataCase; elixirdrops sandbox modes |
+| PU2 | codegen recipe task-supervisor-sandbox-allowance |
+| PU3 | owner chat 2026-12-09 (slow password hashing); phx.gen.auth default |
+| PU4 | elixirdrops doctests via DataCase |
+| PU5 | elixirdrops parallel partitions |
+| PD2 | elixirdrops update_all |
+| PD3 | elixirdrops :utc_datetime |
+| PD4 | elixirdrops Ecto.Enum; cursor_rules |
+| PD5 | elixirdrops Multi/prepare_changes |
+| PD6 | elixirdrops lock/optimistic |
+| PD8 | elixirdrops Repo.stream |
+| PD9 | elixirdrops constraint suffix, schemaless changesets |
+| PD10 | elixirdrops exclude/select_merge |
+| PM1 | codegen generators.md |
+| PM2 | codegen developer.md |
+| PM3 | codegen _core.md migrations |
+| PM5 | codegen _core.md |
+| PM7 | codegen _core.md |
+| PL1 | codegen _core.md; elixirdrops phx-change |
+| PL2 | elixirdrops connected? |
+| PL3 | elixirdrops assign_async vs start_async |
+| PL4 | elixirdrops attr; cursor_rules @impl |
+| PL5 | elixirdrops temporary_assigns |
+| PL6 | elixirdrops on_mount |
+| PL7 | elixirdrops LiveView.JS |
+| PL8 | codegen developer.md (handlers must wire the action) |
+| PL9 | elixirdrops ~p |
+| PL10 | codegen _core.md |
+| PV1 | codegen testing-liveview.md |
+| PV2 | codegen testing-liveview.md (render-proof) |
+| PV3 | cursor_rules phoenix.mdc; codegen |
+| PV4 | codegen testing-liveview.md |
+| PV5 | codegen testing-liveview.md selector discipline |
+| PV6 | codegen testing-liveview.md |
+| PV7 | codegen testing-liveview.md (Wallaby) |
+| PC2 | codegen _core.md scope auth; elixirdrops |
+| PC3 | elixirdrops Phoenix.Token, Replicate signatures |
+| PC4 | elixirdrops Oban drops |
+| PC5 | codegen developer.md (Oban unit trap); elixirdrops |
+| PC6 | codegen recipe oban-ecto-multi-atomic-enqueue |
+| GT1 | observed kogen-loop (317 t.Run) |
+| GT3 | observed kogen-loop (158 TempDir, 218 Helper, 49 Cleanup) |
+| GT4 | observed kogen-loop (53 errors.Is) |
+| GT6 | general Go practice (weak, no owner source) |
+| GT8 | general Go practice (weak) |
+| GC2 | general Go practice (weak) |
+| GC6 | general Go practice (weak) |
+| GC7 | general Go practice (weak) |
+| WB2 | codegen static/developer.md |
+| WB4 | codegen static/developer.md (multi-page) |
+| WB5 | codegen static/developer.md |
+| WB6 | codegen static/developer.md (visual styling mandate) |
+| WB7 | codegen static/developer.md (goal-driven verification) |
+| WB8 | codegen static/js.md |
+| WB9 | codegen static/js.md |
+
+Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mix phx.new + elixirdrops. migration, liveview-handler: codegen. parallelize, split, groups, flaky, req-test: elixirdrops + codegen recipes (elixir-parallel-test-module-split, flaky-test-fix, req-test-stub-external-http) + skills optimize-ci. Go recipes: observed kogen-loop + general practice. add-vite-page: codegen static/developer.md.
+Checks: names verified against file lists in optimum_credo and kogen_credo clones; golangci/staticcheck lists are general practice.
+| PT1-PT8 | studio suite session 2026-12-09 (RESULT.md, LOG.md, CONVERT.md): PT1 223s to 146s; PT2 616s to 426s; PT3 sandbox needs lock off; PT4 CONVERT.md rule 3; PT5 CONVERT.md rule 5; PT6 146s to 90s; PT7 wall time varied 50 to 105s for identical code; PT8 RESULT.md lessons |

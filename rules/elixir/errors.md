@@ -1,0 +1,4 @@
+- EE2. No `case` arm `_ -> nil` or `[]` over an internal value; raise or drop the arm.
+- EE3. No `|| default` after a bang function (`get!(id) || %User{}`).
+- EE4. Check `System.cmd/3` exit status; nonzero does not raise.
+- EE5. `GenServer.call/3` timeout exits the caller; catch `:exit, {:timeout, _}`, never `:exit, :timeout`.

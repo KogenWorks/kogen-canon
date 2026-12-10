@@ -1,0 +1,5 @@
+- AT1. A bug fix adds a test that fails without the fix.
+- AT2. Assert behavior a user or caller sees, not implementation or that a page loaded.
+- AT3. Never assert a value computed from the same source as the code under test (`len(x) == (len(x)-y)+y`); assert a literal.
+- AT7. A trimmed or rewritten test must still fail against a deliberately broken implementation.
+- AT8. Tests do not touch the network, the real clock or the working directory of other tests; stub at the boundary.

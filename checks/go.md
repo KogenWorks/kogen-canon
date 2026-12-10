@@ -1,0 +1,7 @@
+- Format: `gofmt -l .` prints nothing.
+- `go vet ./...`.
+- `staticcheck ./...`.
+- `golangci-lint run` with `errcheck`, `errorlint`, `paralleltest`, `tparallel`, `thelper`, `forbidigo` (`time.Sleep`, `panic`), `noctx`, `gochecknoinits`, `gochecknoglobals`.
+- `go test -race -count=1 ./...`.
+- `go mod tidy -diff`.
+- `govulncheck ./...`.

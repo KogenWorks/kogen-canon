@@ -1,0 +1,4 @@
+- AC2. No fallback, default or retry that hides a failure; let it raise or return the error. Required input missing means stop.
+- AC4. Change only what the request needs; no extra files, options or abstractions.
+- AC5. Never hardcode a value so a test passes.
+- AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.

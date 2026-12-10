@@ -1,0 +1,5 @@
+- PS1. Tests use `use <App>.DataCase, async: true` and `use <App>.ConnCase, async: true`, both built on `Ecto.Adapters.SQL.Sandbox`. Check: `ls test/support/{data_case,conn_case}.ex`
+- PS2. One Repo, started by the application for the whole run; never a repo started per test. Check: `grep -rnE 'Repo\.start_link|start_supervised.*Repo' test`
+- PS3. Never clone, create or drop a database per test or per module. Check: `grep -rnEi 'create database|template|ecto\.(create|drop)' test`
+- PS4. `async: false` only with a stated reason (`@moduletag serial: <reason>`).
+- PS5. `test_helper.exs` sets `Ecto.Adapters.SQL.Sandbox.mode(<App>.Repo, :manual)`; `config/test.exs` sets `pool: Ecto.Adapters.SQL.Sandbox`.

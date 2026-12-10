@@ -1,0 +1,12 @@
+- Format: `mix format --check-formatted`.
+- Warnings are errors: `mix compile --warnings-as-errors`; unused code and variables fail here.
+- Credo strict: add `{:credo, only: [:dev, :test], runtime: false}`, run `mix credo --strict`. Covers PrivateFunctionSpec, TypeDuplication, SinglePipe, StrictModuleLayout.
+- Optimum checks: add `{:optimum_credo, only: [:dev, :test], runtime: false}`; enable in `.credo.exs` (`{OptimumCredo.Check.Warning.SleepInTest, []}`). Useful: UnsafeAtomConversion, MixOutsideBuildConfig, WebNamespaceInCore, ReferenceWithoutOnDelete, SchemaModuleInMigration, HardcodedYearInTest, HttpClientInTest, TestWithoutAssertion, RepoCallInEnumeration, ExplicitIndexName.
+- Kogen checks: add `{:kogen_credo, only: [:dev, :test], runtime: false}`; enable BroadRescue, DiscardedResult, SerialReason, GlobalStateInAsync, NoGlobalTeardown, SharedResourceGroup, RepoInLoop, LimitWithoutStableOrder, TestHasNoAssertions, SkippedTest, NoCredoDisable, StubBody.
+- No `@impl true`: `grep -rn '@impl true' lib`.
+- No `System.get_env` in `lib/`, no `Mix.env` in `lib/`: `grep -rnE 'System\.get_env|Mix\.env' lib`.
+- No `String.to_atom`: `grep -rn 'String.to_atom' lib`.
+- Async everywhere: `grep -rL 'async: true' test --include=*_test.exs` lists only modules with `serial:`.
+- Types: `mix dialyzer` when a return type changes.
+- Dependencies: `mix deps.unlock --check-unused`, `mix hex.audit`; `mix deps.audit` (mix_audit).
+- Boundaries: `mix xref graph --label compile-connected` to find wide compile reach.

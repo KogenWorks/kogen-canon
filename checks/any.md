@@ -1,0 +1,6 @@
+- Comments: `git diff -U0 | grep -E '^\+\s*(#|//|/\*)'` prints nothing; Elixir also OptimumCredo LlmScaffoldingComment and CommentedOutCode.
+- Required config absent fails: no `|| "<path>"` default. Elixir KogenCredo RuntimeEnvDevDefault; Go `forbidigo` on `os.Getenv` outside config.
+- No skipped tests: `grep -rnE '@tag :skip|@moduletag :skip|t\.Skip\(|\.skip\('` prints nothing; Elixir KogenCredo SkippedTest.
+- No sleeps in tests: Elixir OptimumCredo SleepInTest; Go `grep -rn time.Sleep --include=*_test.go .`.
+- No swallowed errors: `grep -rnE 'rescue _|except:\s*pass|\|\| true'` prints nothing.
+- Gate runs once per revision: CI workflow lists one test job per revision; reuse the receipt for the SHA.

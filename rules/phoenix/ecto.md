@@ -1,0 +1,8 @@
+- PD2. `Repo.update_all` sets `updated_at` itself.
+- PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.
+- PD4. `Ecto.Enum` for fixed-value fields.
+- PD5. Related writes run in one `Ecto.Multi` or `prepare_changes/2`.
+- PD6. Read-then-write races use `lock: "FOR UPDATE"` or `optimistic_lock/2`.
+- PD8. Process large result sets with `Repo.stream/2` inside a transaction.
+- PD9. Match constraint names by suffix in `foreign_key_constraint/3`; validate forms with schemaless changesets and `apply_action/2`.
+- PD10. Query helpers extend a base query with `exclude/2` or `select_merge/3`; do not copy it.

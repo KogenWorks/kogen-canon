@@ -1,0 +1,41 @@
+path	stack	globs	keywords	bytes	kind	check_could_replace	model_follows_unprompted
+rules/any/code.md	any	**/*	change,comment,fallback,remove,scope	370	rules	AC2:none;AC4:none;AC5:none;AC7:none	AC2:no;AC4:no;AC5:no;AC7:no
+rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	486	rules	AT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial	AT1:no;AT2:no;AT3:no;AT7:no;AT8:no
+rules/any/config.md	any	config/**,*.env*	config,env,seed	70	rules	AG2:none	AG2:unknown
+rules/any/ci.md	any	.github/**,Makefile	ci,slow,pipeline,runner	270	rules	AI2:none;AI3:none;AI4:none	AI2:unknown;AI3:unknown;AI4:unknown
+rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case	178	rules	ES3:none;ES6:none	ES3:unknown;ES6:yes
+rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTime,params	367	rules	EI1:none;EI3:none;EI4:grep String.to_integer(params	EI1:yes;EI3:unknown;EI4:unknown
+rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	329	rules	EE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none	EE2:no;EE3:yes;EE4:no;EE5:no
+rules/elixir/config.md	elixir	config/**,lib/**	get_env,compile_env,runtime.exs	140	rules	EN3:none;EN4:none	EN3:unknown;EN4:unknown
+rules/elixir/otp.md	elixir	lib/**/*.ex	GenServer,Task,Supervisor,Registry,init	460	rules	EO1:none;EO2:none;EO3:none;EO4:none;EO5:none;EO6:none	EO1:unknown;EO2:yes;EO3:yes;EO4:yes;EO5:no;EO6:no
+rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	339	rules	EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none	EX2:no;EX3:no;EX4:unknown
+rules/elixir/exunit-stubs.md	elixir	test/**,*_test.exs	capture_log,Req.Test,Mox,flaky,describe	432	rules	EY1:none;EY2:none;EY3:none;EY4:none;EY5:none	EY1:no;EY2:no;EY3:no;EY4:no;EY5:no
+rules/phoenix/sandbox.md	phoenix	test/**,config/test.exs,test/support/**	DataCase,ConnCase,sandbox,Repo,test database,clone	709	rules	PS1:ls+grep;PS2:grep;PS3:grep;PS4:none;PS5:grep	PS1:no;PS2:no;PS3:no;PS4:no;PS5:no
+rules/phoenix/sandbox-setup.md	phoenix	test/**,config/test.exs	sandbox,start_owner,allow,partition,factory,doctest	558	rules	PU1:none;PU2:none;PU3:none;PU4:none;PU5:grep	PU1:no;PU2:no;PU3:no;PU4:no;PU5:unknown
+rules/phoenix/ecto.md	phoenix	lib/**,priv/repo/**	Ecto,Repo,preload,query,Multi,update_all	635	rules	PD2:none;PD3:none;PD4:none;PD5:none;PD6:none;PD8:none;PD9:none;PD10:none	PD2:yes;PD3:yes;PD4:yes;PD5:unknown;PD6:unknown;PD8:unknown;PD9:unknown;PD10:unknown
+rules/phoenix/migrations.md	phoenix	priv/repo/migrations/**	migration,references,index,rename	458	rules	PM1:none;PM2:mix ecto.migrate/rollback loop;PM3:none;PM5:OptimumCredo ExplicitIndexName;PM7:none	PM1:unknown;PM2:yes;PM3:yes;PM5:unknown;PM7:unknown
+rules/phoenix/liveview.md	phoenix	lib/**/*_live*.ex,lib/**/*.heex,lib/**/*_web/**	LiveView,mount,assign,stream,phx-	858	rules	PL1:none;PL2:none;PL3:none;PL4:compiler (attr);PL5:none;PL6:none;PL7:none;PL8:OptimumCredo ToggleOnlyHandleEvent partial;PL9:compiler (~p);PL10:none	PL1:yes;PL2:no;PL3:no;PL4:yes;PL5:no;PL6:no;PL7:unknown;PL8:no;PL9:yes;PL10:yes
+rules/phoenix/liveview-tests.md	phoenix	test/**/*_live_test.exs,test/**/live/**	LiveView,render_click,element,live(	543	rules	PV1:none;PV2:none;PV3:none;PV4:none;PV5:none;PV6:none;PV7:none	PV1:no;PV2:no;PV3:no;PV4:unknown;PV5:no;PV6:unknown;PV7:unknown
+rules/phoenix/contexts.md	phoenix	lib/**,config/**	context,scope,Oban,worker,Phoenix.Token	478	rules	PC2:none;PC3:none;PC4:none;PC5:none;PC6:none	PC2:unknown;PC3:no;PC4:unknown;PC5:unknown;PC6:unknown
+rules/go/tests.md	go	*_test.go	go test,t.Run,table,t.Parallel,TempDir	403	rules	GT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none	GT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown
+rules/go/code.md	go	*.go	error,context,panic,interface,init	231	rules	GC2:revive context-as-argument;GC6:none;GC7:gochecknoinits,gochecknoglobals	GC2:yes;GC6:yes;GC7:yes
+rules/static-site/build.md	static-site	package.json,vite.config.*,*.html,src/**	Tailwind,Vite,static,page,build	632	rules	WB2:none;WB4:none;WB5:none;WB6:none;WB7:none;WB8:none;WB9:none	WB2:yes;WB4:unknown;WB5:yes;WB6:unknown;WB7:unknown;WB8:unknown;WB9:unknown
+recipes/phoenix/move-suite-to-sql-sandbox.md	phoenix	test/**,config/test.exs	sandbox,DataCase,database clone,slow suite	1246	recipes	-	-
+recipes/phoenix/test-processes-under-sandbox.md	phoenix	test/**	OwnershipError,Task,allow,checkout	670	recipes	-	-
+recipes/phoenix/partition-ci-suite.md	phoenix	.github/**,config/test.exs	partitions,CI,matrix	403	recipes	-	-
+recipes/phoenix/add-reversible-migration.md	phoenix	priv/repo/migrations/**	migration,column,rollback	422	recipes	-	-
+recipes/phoenix/test-liveview-handler.md	phoenix	test/**/*_live_test.exs	LiveView,handler,phx-click	471	recipes	-	-
+recipes/elixir/parallelize-slow-exunit-suite.md	elixir	test/**	slow tests,async,parallel,serialised	716	recipes	-	-
+recipes/elixir/split-slow-test-module.md	elixir	test/**	slow module,split,describe	389	recipes	-	-
+recipes/elixir/serialize-shared-state-with-groups.md	elixir	test/**	put_env,group,global state	367	recipes	-	-
+recipes/elixir/reproduce-flaky-test.md	elixir	test/**	flaky,seed,repeat-until-failure	403	recipes	-	-
+recipes/elixir/stub-http-with-req-test.md	elixir	test/**,config/test.exs	Req.Test,HTTP,stub	331	recipes	-	-
+recipes/go/table-driven-tests.md	go	*_test.go	table-driven,t.Run	339	recipes	-	-
+recipes/go/fix-slow-or-flaky-go-tests.md	go	*_test.go	slow,flaky,race,Sleep	409	recipes	-	-
+recipes/static-site/add-vite-page.md	static-site	vite.config.*,*.html	second page,rollupOptions	259	recipes	-	-
+checks/any.md	any	**/*	checks	710	checks	-	-
+checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	1516	checks	-	-
+checks/phoenix.md	phoenix	mix.exs,.github/**	checks,sandbox,migration	748	checks	-	-
+checks/go.md	go	go.mod,.github/**	vet,staticcheck,lint	336	checks	-	-
+checks/static-site.md	static-site	package.json,.github/**	build,tailwind,checks	436	checks	-	-
+rules/phoenix/suite-speed.md	phoenix	test/**,config/test.exs,test/test_helper.exs,lib/**	own_check,sandbox,advisory lock,partition,CPU seconds,slow suite	1550	rules	PT1:grep;PT2:grep;PT3:grep;PT4:grep;PT5:none;PT6:none;PT7:time;PT8:mix test --slowest	PT1:no;PT2:no;PT3:no;PT4:no;PT5:no;PT6:no;PT7:no;PT8:no

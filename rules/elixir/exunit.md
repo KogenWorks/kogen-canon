@@ -1,0 +1,3 @@
+- EX2. Tests that share global state (app env, named ETS, files, env vars) share one ExUnit `group:` and stay `async: true`; do not make the whole suite serial.
+- EX3. Start processes with `start_supervised!/1`, not `start_link` plus `on_exit`.
+- EX4. `on_exit` runs in another process; capture the test pid first and do not use `self()`.

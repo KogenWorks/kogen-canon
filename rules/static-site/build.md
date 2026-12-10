@@ -1,0 +1,7 @@
+- WB2. `package.json` has `build` and `serve` scripts, and `tailwindcss` and `@tailwindcss/vite` in devDependencies.
+- WB4. Every page is an entry in `build.rollupOptions.input`; links between pages are absolute (`/about.html`).
+- WB5. The CSS file is imported by the entry so the built HTML links it.
+- WB6. Every visible element is styled; no unstyled `<button>` or `<div>`.
+- WB7. Check by loading the page and seeing the behavior; reading source is not proof.
+- WB8. Check `static/js/app.js` for an existing handler before adding inline `onclick`.
+- WB9. Node child processes use `execFileSync(cmd, args)`, never shell strings.

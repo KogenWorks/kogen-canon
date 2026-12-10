@@ -1,0 +1,8 @@
+- PT1. One Repo per VM, started once in `test_helper.exs` under the sandbox pool and migrated once. The backend is a boot-time constant; a test never changes it. Check: `grep -rnE 'put_env\(:[a-z_]+, :(domain_)?repo' test`
+- PT2. Integration, smoke and installed-package suites (daemon, Node, Go, Cucumber inside ExUnit) carry `@moduletag :own_check`, are excluded in `test_helper.exs` and run by a named check, not by `mix test`. Check: `grep -n 'own_check' test/test_helper.exs`
+- PT3. No lock that outlives a test's transaction (`pg_advisory_xact_lock`, `SET TRANSACTION ISOLATION`) in `lib/` without a config switch the sandbox turns off. Check: `grep -rn 'pg_advisory\|ISOLATION LEVEL' lib`
+- PT4. Fixtures give every test unique keys (emails, ids); concurrent tests with equal unique keys wait for each other. Check: `grep -rnE '"[a-z]+@example\.com"' test`
+- PT5. A module needs its own database only for: migrations to a version, a daemon or OS process that reads committed rows, restart durability, racing commits.
+- PT6. Fan-out VMs: each VM is given only its own test files; add VMs only while summed CPU seconds fall.
+- PT7. Judge speed by summed CPU seconds and load, not wall time, on a shared host. Check: `/usr/bin/time -p mix test`
+- PT8. Per-test setup stays under 50 ms; a module with tests that wait on child processes is split so the parts run concurrently. Check: `mix test --slowest 20`

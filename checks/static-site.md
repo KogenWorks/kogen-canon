@@ -1,0 +1,6 @@
+- Build succeeds: `npm run build`.
+- No CDN Tailwind, no v3 config: `grep -rn 'cdn.tailwindcss' . ; ls tailwind.config.* postcss.config.*` print nothing.
+- `public/` ignored: `git check-ignore public`.
+- Every `*.html` is a Vite input: compare `ls *.html` with the `input` keys.
+- Links resolve: build, serve `public/`, `curl -fsS` each internal href.
+- Unstyled elements: `grep -rnE '<(button|div|span|a)>' src *.html` prints nothing.

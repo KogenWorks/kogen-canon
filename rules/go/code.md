@@ -1,0 +1,3 @@
+- GC2. `context.Context` is the first parameter and is never stored in a struct.
+- GC6. Accept interfaces, return structs; declare the interface where it is used.
+- GC7. No `init()` side effects and no package-level mutable state.

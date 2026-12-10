@@ -1,0 +1,3 @@
+- AI2. Make tests faster, split, then parallel, before adding runners, shards or timeouts.
+- AI3. Never exclude tests or drop a lint check to get green; report it as coverage loss.
+- AI4. State a speedup only from the same gate, runner and cache state before and after.
