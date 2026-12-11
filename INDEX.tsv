@@ -34,7 +34,7 @@ recipes/go/table-driven-tests.md	go	*_test.go	table-driven,t.Run	339	recipes	-	-
 recipes/go/fix-slow-or-flaky-go-tests.md	go	*_test.go	slow,flaky,race,Sleep	409	recipes	-	-
 recipes/static-site/add-vite-page.md	static-site	vite.config.*,*.html	second page,rollupOptions	259	recipes	-	-
 checks/any.md	any	**/*	checks	710	checks	-	-
-checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	2257	checks	-	-
+checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	2443	checks	-	-
 checks/phoenix.md	phoenix	mix.exs,.github/**	checks,sandbox,migration	748	checks	-	-
 checks/go.md	go	go.mod,.github/**	vet,staticcheck,lint	1118	checks	-	-
 checks/static-site.md	static-site	package.json,.github/**	build,tailwind,checks	436	checks	-	-
@@ -49,3 +49,4 @@ checks/go.md#go-direct-provider-api	go	**/*.go	go-direct-provider-api,provider,a
 checks/elixir.md#per-test-db	elixir	test/**/*_test.exs	per-test-db,database	107	check	-	-
 checks/elixir.md#swallowed-errors	elixir	lib/**/*.ex	swallowed-errors,rescue	115	check	-	-
 checks/elixir.md#home-config-defaults	elixir	config/runtime.exs	home-config-defaults,get_env	101	check	-	-
+checks/elixir.md#handwritten-test-db	elixir	test/**/*_test.exs	handwritten-test-db,database,DataCase	186	check	-	-

@@ -56,10 +56,11 @@ func checkRepository(root string) ([]finding, []string, error) {
 		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api")
 	}
 	if len(exModules) > 0 {
-		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults")
+		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults", "handwritten-test-db")
 	}
 	listed := map[string]map[string]bool{}
 	tests := map[string]map[string]string{}
+	dataCases := map[string]bool{}
 	for dir := range exModules {
 		listed[dir] = map[string]bool{}
 		tests[dir] = map[string]string{}
@@ -114,6 +115,9 @@ func checkRepository(root string) ([]finding, []string, error) {
 			source := string(data)
 			if strings.HasPrefix(local, "test/") {
 				tests[exDir][rel] = source
+				if strings.HasPrefix(local, "test/support/") && strings.HasSuffix(local, ".ex") && dataCaseDefinition.MatchString(handwrittenCode(source)) {
+					dataCases[exDir] = true
+				}
 				if strings.HasSuffix(local, "_test.exs") {
 					findings = append(findings, checkExUnit(rel, source, listed[exDir][local])...)
 				}
@@ -125,11 +129,18 @@ func checkRepository(root string) ([]finding, []string, error) {
 			}
 		}
 	}
-	for _, moduleTests := range tests {
+	for dir, moduleTests := range tests {
 		helpers := dbHelpers(moduleTests)
 		for path, source := range moduleTests {
 			if strings.HasSuffix(path, "_test.exs") {
 				findings = append(findings, checkPerTestDB(path, source, helpers)...)
+				local, err := filepath.Rel(dir, filepath.Join(root, filepath.FromSlash(path)))
+				if err != nil {
+					return nil, nil, err
+				}
+				if dataCases[dir] && !strings.HasPrefix(filepath.ToSlash(local), "test/support/") && !listed[dir][filepath.ToSlash(local)] {
+					findings = append(findings, checkHandwrittenDB(path, source)...)
+				}
 			}
 		}
 	}

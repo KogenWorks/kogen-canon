@@ -15,3 +15,4 @@
 - `per-test-db`: report tests creating databases directly or through test helpers, except lifecycle tests.
 - `swallowed-errors`: report discarded rescue and error tuple causes, except probes, cleanup and numeric defaults.
 - `home-config-defaults`: report home and example environment defaults in production runtime config.
+- `handwritten-test-db`: report tests managing their own database connections when their project defines a DataCase, unless they use DataCase or are listed in `test/serial_reasons.txt`.

@@ -86,7 +86,7 @@ Mix.env()
 	if !reflect.DeepEqual(lines, []int{6, 14, 16, 1, 2}) {
 		t.Fatal(lines)
 	}
-	if !reflect.DeepEqual(checks, []string{"exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults"}) {
+	if !reflect.DeepEqual(checks, []string{"exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults", "handwritten-test-db"}) {
 		t.Fatal(checks)
 	}
 	if len(checkExUnit("test/missing_test.exs", "use ExUnit.Case", false)) != 1 {
@@ -101,8 +101,8 @@ func TestCommandOutput(t *testing.T) {
 		code  int
 	}{
 		{"no stacks", map[string]string{"sample_test.go": "invalid", "lib/app.ex": "Mix.env()"}, "", 0},
-		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\ngo-direct-provider-api: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\n", 0},
-		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\n", 1},
+		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\ngo-direct-provider-api: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\nhandwritten-test-db: 0\n", 0},
+		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\nhandwritten-test-db: 0\n", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := fixture(t, tc.files)
@@ -149,11 +149,10 @@ func TestNestedManifestOwnership(t *testing.T) {
 	if !reflect.DeepEqual(counts, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
-	if len(checks) != 10 {
+	if len(checks) != 11 {
 		t.Fatal(checks)
 	}
 }
-
 func TestDirectProvider(t *testing.T) {
 	literals := []string{"api.openai.com", "api.anthropic.com", "generativelanguage.googleapis.com", "api.x.ai", "dashscope.aliyuncs.com", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "XAI_API_KEY", "DASHSCOPE_API_KEY"}
 	source := "package p\n" + strings.Join(literals, "\n") + "\n" + literals[0] + " " + literals[1] + "\n"
@@ -180,5 +179,66 @@ func TestDirectProvider(t *testing.T) {
 	want = append(want, finding{"go-direct-provider-api", "inner/a.go", 1, "direct model provider API or key reference"})
 	if !reflect.DeepEqual(provider, want) {
 		t.Fatalf("got %#v, want %#v", provider, want)
+	}
+}
+
+func TestHandwrittenTestDB(t *testing.T) {
+	calls := []string{"Repo.start_link()", "App.Repo.checkout()", "Sandbox.checkout()", "Sandbox.checkin()", "Sandbox.mode()", "Sandbox.start_owner!()", "Sandbox.stop_owner()", "Postgrex.start_link()", "MyXQL.start_link()", "Exqlite.Sqlite3.open()", "start_supervised(App.Repo)", "start_supervised! App.Repo"}
+	for _, call := range calls {
+		t.Run(call, func(t *testing.T) {
+			root := fixture(t, map[string]string{"mix.exs": "", "test/support/case.ex": "defmodule App.DataCase do\nend\n", "test/a_test.exs": "# Repo.checkout()\n\"Postgrex.start_link()\"\n" + call + "\nRepo.checkout()\n"})
+			got, _, err := checkRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var matches []finding
+			for _, f := range got {
+				if f.check == "handwritten-test-db" {
+					matches = append(matches, f)
+				}
+			}
+			if len(matches) != 1 || matches[0].line != 3 || matches[0].file != "test/a_test.exs" {
+				t.Fatalf("got %#v", matches)
+			}
+		})
+	}
+	root := fixture(t, map[string]string{
+		"mix.exs": "", "test/support/case.ex": "defmodule App.DataCase do\nend\n", "test/serial_reasons.txt": "# test/not_listed_test.exs\ntest/listed_test.exs reason\n",
+		"test/listed_test.exs": "Repo.checkout()", "test/not_listed_test.exs": "Repo.checkout()", "test/using_test.exs": "use App.DataCase\nRepo.checkout()", "test/text_test.exs": "# Repo.checkout()\n\"Sandbox.mode()\"", "test/support/ignored_test.exs": "Repo.checkout()",
+		"nested/mix.exs": "", "nested/test/a_test.exs": "Repo.checkout()",
+	})
+	got, _, err := checkRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var matches []finding
+	for _, f := range got {
+		if f.check == "handwritten-test-db" {
+			matches = append(matches, f)
+		}
+	}
+	if len(matches) != 1 || matches[0].file != "test/not_listed_test.exs" {
+		t.Fatalf("got %#v", matches)
+	}
+}
+
+func TestHandwrittenDBLiteralAndModuleBoundaries(t *testing.T) {
+	root := fixture(t, map[string]string{
+		"mix.exs": "", "test/support/case.ex": "defmodule App.DataCase do\nend\n",
+		"test/literals_test.exs": "~s(Repo.checkout())\n~S[Sandbox.mode()]\n~c{Postgrex.start_link()}\n~s(# Repo.checkout())\n",
+		"test/other_test.exs":    "start_supervised(App.Repo.Worker)\nRepo.checkout_later()\nuse App.DataCase.Helper\nRepo.checkout()\n",
+	})
+	got, _, err := checkRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var matches []finding
+	for _, f := range got {
+		if f.check == "handwritten-test-db" {
+			matches = append(matches, f)
+		}
+	}
+	if len(matches) != 1 || matches[0].file != "test/other_test.exs" || matches[0].line != 4 {
+		t.Fatalf("got %#v", matches)
 	}
 }
