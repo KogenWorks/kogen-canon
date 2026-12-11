@@ -3,6 +3,7 @@ rules/any/code.md	any	**/*	change,comment,fallback,remove,scope	370	rules	AC2:no
 rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	486	rules	AT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial	AT1:no;AT2:no;AT3:no;AT7:no;AT8:no
 rules/any/config.md	any	config/**,*.env*	config,env,seed	70	rules	AG2:none	AG2:unknown
 rules/any/ci.md	any	.github/**,Makefile	ci,slow,pipeline,runner	270	rules	AI2:none;AI3:none;AI4:none	AI2:unknown;AI3:unknown;AI4:unknown
+rules/any/reuse.md	any	*.go,*.ex,*.exs	duplicate,reuse,module	162	rules	AR1:duplicate-code-block	AR1:unknown
 rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case	248	rules	ES1:none;ES3:none;ES6:none	ES1:unknown;ES3:unknown;ES6:yes
 rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTime,params	367	rules	EI1:none;EI3:none;EI4:grep String.to_integer(params	EI1:yes;EI3:unknown;EI4:unknown
 rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	329	rules	EE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none	EE2:no;EE3:yes;EE4:no;EE5:no
@@ -33,7 +34,7 @@ recipes/elixir/stub-http-with-req-test.md	elixir	test/**,config/test.exs	Req.Tes
 recipes/go/table-driven-tests.md	go	*_test.go	table-driven,t.Run	339	recipes	-	-
 recipes/go/fix-slow-or-flaky-go-tests.md	go	*_test.go	slow,flaky,race,Sleep	409	recipes	-	-
 recipes/static-site/add-vite-page.md	static-site	vite.config.*,*.html	second page,rollupOptions	259	recipes	-	-
-checks/any.md	any	**/*	checks	710	checks	-	-
+checks/any.md	any	**/*	checks	816	checks	-	-
 checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	2443	checks	-	-
 checks/phoenix.md	phoenix	mix.exs,.github/**	checks,sandbox,migration	748	checks	-	-
 checks/go.md	go	go.mod,.github/**	vet,staticcheck,lint	1118	checks	-	-
@@ -50,3 +51,4 @@ checks/elixir.md#per-test-db	elixir	test/**/*_test.exs	per-test-db,database	107	
 checks/elixir.md#swallowed-errors	elixir	lib/**/*.ex	swallowed-errors,rescue	115	check	-	-
 checks/elixir.md#home-config-defaults	elixir	config/runtime.exs	home-config-defaults,get_env	101	check	-	-
 checks/elixir.md#handwritten-test-db	elixir	test/**/*_test.exs	handwritten-test-db,database,DataCase	186	check	-	-
+checks/any.md#duplicate-code-block	any	*.go,*.ex,*.exs	duplicate-code-block,reuse	106	check	-	-

@@ -144,6 +144,14 @@ func checkRepository(root string) ([]finding, []string, error) {
 			}
 		}
 	}
+	if len(goModules) > 0 || len(exModules) > 0 {
+		checks = append(checks, "duplicate-code-block")
+		found, err := duplicateBlocks(root)
+		if err != nil {
+			return nil, nil, err
+		}
+		findings = append(findings, found...)
+	}
 	return findings, checks, nil
 }
 

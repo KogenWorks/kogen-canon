@@ -1,0 +1,152 @@
+package main
+
+import (
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"unicode"
+)
+
+type blockLine struct {
+	text string
+	line int
+}
+type blockFile struct {
+	path  string
+	lines []blockLine
+}
+type blockPair struct {
+	first, second   string
+	line, otherLine int
+}
+
+func normalizedLines(source string, goFile bool) []blockLine {
+	var result []blockLine
+	block := false
+	var quote byte
+	escaped := false
+	for n, line := range strings.Split(source, "\n") {
+		var b strings.Builder
+		for i := 0; i < len(line); i++ {
+			c := line[i]
+			if block {
+				if c == '*' && i+1 < len(line) && line[i+1] == '/' {
+					block = false
+					i++
+				}
+				continue
+			}
+			if quote != 0 {
+				b.WriteByte(c)
+				if escaped {
+					escaped = false
+				} else if c == '\\' && quote != '`' {
+					escaped = true
+				} else if c == quote {
+					quote = 0
+				}
+				continue
+			}
+			if c == '"' || c == '\'' || (goFile && c == '`') {
+				quote = c
+				b.WriteByte(c)
+				continue
+			}
+			if goFile && c == '/' && i+1 < len(line) && line[i+1] == '*' {
+				block = true
+				i++
+				continue
+			}
+			if (goFile && c == '/' && i+1 < len(line) && line[i+1] == '/') || (!goFile && c == '#') {
+				break
+			}
+			b.WriteByte(c)
+		}
+		text := strings.Join(strings.FieldsFunc(b.String(), unicode.IsSpace), " ")
+		if text != "" {
+			result = append(result, blockLine{text, n + 1})
+		}
+	}
+	return result
+}
+
+func duplicateBlocks(root string) ([]finding, error) {
+	var files []blockFile
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.IsDir() {
+			if entry.Name() == "vendor" || entry.Name() == "generated" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		ext := filepath.Ext(path)
+		if ext != ".go" && ext != ".ex" && ext != ".exs" {
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		files = append(files, blockFile{filepath.ToSlash(rel), normalizedLines(string(data), ext == ".go")})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
+	var pairs []blockPair
+	for a := range files {
+		for b := a; b < len(files); b++ {
+			x, y := files[a], files[b]
+			for i := range x.lines {
+				for j := range y.lines {
+					if a == b && j <= i {
+						continue
+					}
+					if x.lines[i].text != y.lines[j].text {
+						continue
+					}
+					length := 0
+					for i+length < len(x.lines) && j+length < len(y.lines) && (a != b || i+length < j) && x.lines[i+length].text == y.lines[j+length].text {
+						length++
+					}
+					if length < 6 {
+						continue
+					}
+					if i > 0 && j > 0 && x.lines[i-1].text == y.lines[j-1].text && (a != b || length < j-i) {
+						continue
+					}
+					pairs = append(pairs, blockPair{x.path, y.path, x.lines[i].line, y.lines[j].line})
+				}
+			}
+		}
+	}
+	sort.Slice(pairs, func(i, j int) bool {
+		a, b := pairs[i], pairs[j]
+		if a.first != b.first {
+			return a.first < b.first
+		}
+		if a.line != b.line {
+			return a.line < b.line
+		}
+		if a.second != b.second {
+			return a.second < b.second
+		}
+		return a.otherLine < b.otherLine
+	})
+	var found []finding
+	for _, pair := range pairs {
+		found = append(found, finding{"duplicate-code-block", pair.first, pair.line, fmt.Sprintf("same block as %s:%d", pair.second, pair.otherLine)})
+	}
+	return found, nil
+}

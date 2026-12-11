@@ -46,7 +46,7 @@ func test() {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
-	if !reflect.DeepEqual(checks, []string{"go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api"}) {
+	if !reflect.DeepEqual(checks, []string{"go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api", "duplicate-code-block"}) {
 		t.Fatal(checks)
 	}
 }
@@ -86,7 +86,7 @@ Mix.env()
 	if !reflect.DeepEqual(lines, []int{6, 14, 16, 1, 2}) {
 		t.Fatal(lines)
 	}
-	if !reflect.DeepEqual(checks, []string{"exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults", "handwritten-test-db"}) {
+	if !reflect.DeepEqual(checks, []string{"exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults", "handwritten-test-db", "duplicate-code-block"}) {
 		t.Fatal(checks)
 	}
 	if len(checkExUnit("test/missing_test.exs", "use ExUnit.Case", false)) != 1 {
@@ -101,8 +101,8 @@ func TestCommandOutput(t *testing.T) {
 		code  int
 	}{
 		{"no stacks", map[string]string{"sample_test.go": "invalid", "lib/app.ex": "Mix.env()"}, "", 0},
-		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\ngo-direct-provider-api: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\nhandwritten-test-db: 0\n", 0},
-		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\nhandwritten-test-db: 0\n", 1},
+		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\ngo-direct-provider-api: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\nhandwritten-test-db: 0\nduplicate-code-block: 0\n", 0},
+		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\nhandwritten-test-db: 0\nduplicate-code-block: 0\n", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := fixture(t, tc.files)
@@ -149,7 +149,7 @@ func TestNestedManifestOwnership(t *testing.T) {
 	if !reflect.DeepEqual(counts, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
-	if len(checks) != 11 {
+	if len(checks) != 12 {
 		t.Fatal(checks)
 	}
 }
@@ -181,7 +181,6 @@ func TestDirectProvider(t *testing.T) {
 		t.Fatalf("got %#v, want %#v", provider, want)
 	}
 }
-
 func TestHandwrittenTestDB(t *testing.T) {
 	calls := []string{"Repo.start_link()", "App.Repo.checkout()", "Sandbox.checkout()", "Sandbox.checkin()", "Sandbox.mode()", "Sandbox.start_owner!()", "Sandbox.stop_owner()", "Postgrex.start_link()", "MyXQL.start_link()", "Exqlite.Sqlite3.open()", "start_supervised(App.Repo)", "start_supervised! App.Repo"}
 	for _, call := range calls {
@@ -221,7 +220,6 @@ func TestHandwrittenTestDB(t *testing.T) {
 		t.Fatalf("got %#v", matches)
 	}
 }
-
 func TestHandwrittenDBLiteralAndModuleBoundaries(t *testing.T) {
 	root := fixture(t, map[string]string{
 		"mix.exs": "", "test/support/case.ex": "defmodule App.DataCase do\nend\n",

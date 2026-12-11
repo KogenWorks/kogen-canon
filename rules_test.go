@@ -23,7 +23,6 @@ func rulesRun(t *testing.T, args ...string) []string {
 	}
 	return strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
 }
-
 func canonLines(t *testing.T) map[string]bool {
 	t.Helper()
 	lines := map[string]bool{}
@@ -50,12 +49,10 @@ func canonLines(t *testing.T) map[string]bool {
 	}
 	return lines
 }
-
 func ruleID(line string) string {
 	id, _, _ := strings.Cut(strings.TrimPrefix(line, "Breach: "), ".")
 	return id
 }
-
 func TestRulesPhases(t *testing.T) {
 	canon := canonLines(t)
 	for _, stack := range []struct {
@@ -165,7 +162,6 @@ func TestRulesPhases(t *testing.T) {
 		}
 	}
 }
-
 func TestRulesUsage(t *testing.T) {
 	root := fixture(t, map[string]string{"go.mod": ""})
 	for _, args := range [][]string{{"rules"}, {"rules", "--phase", "build"}, {"rules", root, root, "--phase", "build"}, {"rules", root, "--phase"}, {"rules", root, "--phase", "build", "--task"}, {"rules", root, "--phase", "shape"}, {"rules", root, "--phase", "other"}} {
@@ -185,7 +181,6 @@ func TestRulesUsage(t *testing.T) {
 		t.Fatalf("code=%d stdout=%q stderr=%q", code, out.String(), stderr.String())
 	}
 }
-
 func TestRulesTaskOrder(t *testing.T) {
 	root := fixture(t, map[string]string{"go.mod": "", "mix.exs": ""})
 	task := filepath.Join(t.TempDir(), "task.txt")
@@ -215,16 +210,15 @@ func TestRulesTaskOrder(t *testing.T) {
 		t.Fatalf("got %v want %q first and recipe", got, pm1)
 	}
 }
-
 func TestRulesCheckOrder(t *testing.T) {
 	for _, repo := range []struct {
 		files map[string]string
 		want  []string
 	}{
-		{map[string]string{"go.mod": ""}, []string{"Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: go-init (8 real problems)"}},
-		{map[string]string{"mix.exs": ""}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: elixir-env-in-lib (10 real problems)", "Check: per-test-db (6 real problems)", "Check: swallowed-errors (2 real problems)", "Check: home-config-defaults (2 real problems)"}},
-		{map[string]string{"go.mod": "", "mix.exs": phoenixMix}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: elixir-env-in-lib (10 real problems)", "Check: go-init (8 real problems)", "Check: per-test-db (6 real problems)", "Check: swallowed-errors (2 real problems)", "Check: home-config-defaults (2 real problems)"}},
-		{map[string]string{"package.json": "{}"}, nil},
+		{map[string]string{"go.mod": ""}, []string{"Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: go-init (8 real problems)", "Check: duplicate-code-block (0 real problems)"}},
+		{map[string]string{"mix.exs": ""}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: elixir-env-in-lib (10 real problems)", "Check: per-test-db (6 real problems)", "Check: swallowed-errors (2 real problems)", "Check: home-config-defaults (2 real problems)", "Check: duplicate-code-block (0 real problems)"}},
+		{map[string]string{"go.mod": "", "mix.exs": phoenixMix}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: elixir-env-in-lib (10 real problems)", "Check: go-init (8 real problems)", "Check: per-test-db (6 real problems)", "Check: swallowed-errors (2 real problems)", "Check: home-config-defaults (2 real problems)", "Check: duplicate-code-block (0 real problems)"}},
+		{map[string]string{"package.json": "{}"}, []string{"Check: duplicate-code-block (0 real problems)"}},
 	} {
 		root := fixture(t, repo.files)
 		for _, phase := range []string{"build", "review", "doctor"} {
@@ -242,13 +236,12 @@ func TestRulesCheckOrder(t *testing.T) {
 		}
 	}
 }
-
 func TestRulesFiles(t *testing.T) {
 	for _, tc := range []struct{ files, paths []string }{
-		{[]string{"main.go"}, []string{"rules/any/code.md", "rules/go/code.md"}},
-		{[]string{"pkg/store_test.go", "main.go"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/go/tests.md", "rules/go/code.md"}},
-		{[]string{"lib/shop/orders.ex"}, []string{"rules/any/code.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/config.md", "rules/elixir/otp.md", "rules/phoenix/ecto.md", "rules/phoenix/contexts.md", "rules/phoenix/suite-speed.md"}},
-		{[]string{"test/orders_live_test.exs"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/exunit.md", "rules/elixir/exunit-stubs.md", "rules/phoenix/sandbox.md", "rules/phoenix/sandbox-setup.md", "rules/phoenix/liveview-tests.md", "rules/phoenix/suite-speed.md"}},
+		{[]string{"main.go"}, []string{"rules/any/code.md", "rules/any/reuse.md", "rules/go/code.md"}},
+		{[]string{"pkg/store_test.go", "main.go"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/any/reuse.md", "rules/go/tests.md", "rules/go/code.md"}},
+		{[]string{"lib/shop/orders.ex"}, []string{"rules/any/code.md", "rules/any/reuse.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/config.md", "rules/elixir/otp.md", "rules/phoenix/ecto.md", "rules/phoenix/contexts.md", "rules/phoenix/suite-speed.md"}},
+		{[]string{"test/orders_live_test.exs"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/any/reuse.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/exunit.md", "rules/elixir/exunit-stubs.md", "rules/phoenix/sandbox.md", "rules/phoenix/sandbox-setup.md", "rules/phoenix/liveview-tests.md", "rules/phoenix/suite-speed.md"}},
 	} {
 		var want bytes.Buffer
 		for _, p := range tc.paths {

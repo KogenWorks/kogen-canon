@@ -4,3 +4,4 @@
 - No sleeps in tests: Elixir OptimumCredo SleepInTest; Go `grep -rn time.Sleep --include=*_test.go .`.
 - No swallowed errors: `grep -rnE 'rescue _|except:\s*pass|\|\| true'` prints nothing.
 - Gate runs once per revision: CI workflow lists one test job per revision; reuse the receipt for the SHA.
+- duplicate-code-block: repeated normalized Go and Elixir code blocks belong in a shared reusable module.
