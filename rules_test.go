@@ -63,8 +63,8 @@ func TestRulesPhases(t *testing.T) {
 	for _, stack := range []struct {
 		name  string
 		files map[string]string
-		first []string // ids printed first without a task
-		ids   string   // first letters of the rule ids this repository may print
+		first []string
+		ids   string
 	}{
 		{"go", map[string]string{"go.mod": ""}, []string{"GT1", "GT3", "GT4", "GC2", "GC6"}, "GA"},
 		{"elixir", map[string]string{"mix.exs": ""}, []string{"ES1", "EX1", "EX2", "EX3", "EX4"}, "EA"},
@@ -165,11 +165,7 @@ func TestRulesPhases(t *testing.T) {
 
 func TestRulesUsage(t *testing.T) {
 	root := fixture(t, map[string]string{"go.mod": ""})
-	for _, args := range [][]string{
-		{"rules"}, {"rules", "--phase", "build"}, {"rules", root, root, "--phase", "build"},
-		{"rules", root, "--phase"}, {"rules", root, "--phase", "build", "--task"},
-		{"rules", root}, {"rules", root, "--phase", "shape"}, {"rules", root, "--phase", "other"},
-	} {
+	for _, args := range [][]string{{"rules"}, {"rules", "--phase", "build"}, {"rules", root, root, "--phase", "build"}, {"rules", root, "--phase"}, {"rules", root, "--phase", "build", "--task"}, {"rules", root}, {"rules", root, "--phase", "shape"}, {"rules", root, "--phase", "other"}} {
 		var out, stderr bytes.Buffer
 		if code := run(args, &out, &stderr); code != 2 || out.Len() != 0 || strings.Count(stderr.String(), "\n") != 1 {
 			t.Fatalf("args=%v got code=%d stdout=%q stderr=%q want one-line error", args, code, out.String(), stderr.String())
@@ -206,7 +202,6 @@ func TestRulesTaskOrder(t *testing.T) {
 			}
 		}
 	}
-
 	phoenix := fixture(t, map[string]string{"mix.exs": phoenixMix})
 	migration := filepath.Join(t.TempDir(), "task.txt")
 	if err := os.WriteFile(migration, []byte("Add a migration that adds a column to the orders table."), 0644); err != nil {
@@ -227,9 +222,9 @@ func TestRulesCheckOrder(t *testing.T) {
 		files map[string]string
 		want  []string
 	}{
-		{map[string]string{"go.mod": ""}, []string{"Check: go-test-fixed-sleep (24 real problems)", "Check: go-unconditional-skip (18 real problems)"}},
+		{map[string]string{"go.mod": ""}, []string{"Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: go-init (8 real problems)"}},
 		{map[string]string{"mix.exs": ""}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: elixir-env-in-lib (10 real problems)"}},
-		{map[string]string{"go.mod": "", "mix.exs": phoenixMix}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: go-test-fixed-sleep (24 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: elixir-env-in-lib (10 real problems)"}},
+		{map[string]string{"go.mod": "", "mix.exs": phoenixMix}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: elixir-env-in-lib (10 real problems)", "Check: go-init (8 real problems)"}},
 		{map[string]string{"package.json": "{}"}, nil},
 	} {
 		root := fixture(t, repo.files)

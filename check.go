@@ -22,7 +22,7 @@ func checkRepository(root string) ([]finding, []string, error) {
 	_, goErr := os.Stat(filepath.Join(root, "go.mod"))
 	_, exErr := os.Stat(filepath.Join(root, "mix.exs"))
 	if goErr == nil {
-		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip")
+		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init")
 	}
 	if exErr == nil {
 		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib")
@@ -61,6 +61,8 @@ func checkRepository(root string) ([]finding, []string, error) {
 				return err
 			}
 			findings = append(findings, found...)
+		} else if goErr == nil && strings.HasSuffix(rel, ".go") {
+			findings = append(findings, checkGoProduction(path, rel)...)
 		}
 		if exErr == nil && ((strings.HasPrefix(rel, "test/") && strings.HasSuffix(rel, "_test.exs")) || (strings.HasPrefix(rel, "lib/") && strings.HasSuffix(rel, ".ex"))) {
 			data, err := os.ReadFile(path)

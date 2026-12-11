@@ -40,10 +40,7 @@ func test() {
  for range items { if ready { break }; time.Sleep(1) }
  for range items { time.Sleep(1) }
 }
-`,
-		".git/ignored_test.go": "invalid Go",
-		"ordinary.go":          "invalid Go",
-	})
+`, ".git/ignored_test.go": "invalid Go", "ordinary.go": "invalid Go"})
 	got, checks, err := checkRepository(root)
 	if err != nil {
 		t.Fatal(err)
@@ -57,17 +54,16 @@ func test() {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
-	if !reflect.DeepEqual(checks, []string{"go-test-fixed-sleep", "go-unconditional-skip"}) {
+	if !reflect.DeepEqual(checks, []string{"go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init"}) {
 		t.Fatal(checks)
 	}
 }
 
 func TestElixirChecks(t *testing.T) {
 	root := fixture(t, map[string]string{
-		"mix.exs":                 "",
-		"test/serial_reasons.txt": "# test/unlisted_test.exs\ntest/listed_test.exs needs global state\n",
-		"test/listed_test.exs":    "use ExUnit.Case, async: false\n",
-		"test/unlisted_test.exs":  "use ExUnit.Case\nuse App.DataCase, async: false\nuse ExUnit.Case,\n  async: true\nuse App.DataCase, async: true\nuse Other.Module\n",
+		"mix.exs": "", "test/serial_reasons.txt": "# test/unlisted_test.exs\ntest/listed_test.exs needs global state\n",
+		"test/listed_test.exs":   "use ExUnit.Case, async: false\n",
+		"test/unlisted_test.exs": "use ExUnit.Case\nuse App.DataCase, async: false\nuse ExUnit.Case,\n  async: true\nuse App.DataCase, async: true\nuse Other.Module\n",
 		"lib/app.ex": `defmodule App.Config do
  def env do
   System.get_env("CONFIG")
@@ -84,9 +80,7 @@ defmodule App.Worker do
  System.get_env("WORKER")
 end
 Mix.env()
-`,
-		"legacy_test.go": "invalid Go",
-	})
+`, "legacy_test.go": "invalid Go"})
 	got, checks, err := checkRepository(root)
 	if err != nil {
 		t.Fatal(err)
@@ -121,7 +115,7 @@ func TestCommandOutput(t *testing.T) {
 		code  int
 	}{
 		{"no stacks", map[string]string{"sample_test.go": "invalid", "lib/app.ex": "Mix.env()"}, "", 0},
-		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\n", 0},
+		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\n", 0},
 		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\n", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
