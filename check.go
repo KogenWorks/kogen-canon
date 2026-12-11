@@ -25,7 +25,7 @@ func checkRepository(root string) ([]finding, []string, error) {
 		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init")
 	}
 	if exErr == nil {
-		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib")
+		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults")
 	}
 	listed := map[string]bool{}
 	if exErr == nil {
@@ -40,6 +40,7 @@ func checkRepository(root string) ([]finding, []string, error) {
 			}
 		}
 	}
+	tests := map[string]string{}
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -64,19 +65,34 @@ func checkRepository(root string) ([]finding, []string, error) {
 		} else if goErr == nil && strings.HasSuffix(rel, ".go") {
 			findings = append(findings, checkGoProduction(path, rel)...)
 		}
-		if exErr == nil && ((strings.HasPrefix(rel, "test/") && strings.HasSuffix(rel, "_test.exs")) || (strings.HasPrefix(rel, "lib/") && strings.HasSuffix(rel, ".ex"))) {
+		if exErr == nil && ((strings.HasPrefix(rel, "test/") && (strings.HasSuffix(rel, ".ex") || strings.HasSuffix(rel, ".exs"))) || (strings.HasPrefix(rel, "lib/") && strings.HasSuffix(rel, ".ex")) || rel == "config/runtime.exs") {
 			data, err := os.ReadFile(path)
 			if err != nil {
 				return err
 			}
+			source := string(data)
 			if strings.HasPrefix(rel, "test/") {
-				findings = append(findings, checkExUnit(rel, string(data), listed[rel])...)
+				tests[rel] = source
+				if strings.HasSuffix(rel, "_test.exs") {
+					findings = append(findings, checkExUnit(rel, source, listed[rel])...)
+				}
+			} else if rel == "config/runtime.exs" {
+				findings = append(findings, checkHomeConfig(rel, source)...)
 			} else {
-				findings = append(findings, checkElixirEnv(rel, string(data))...)
+				findings = append(findings, checkElixirEnv(rel, source)...)
+				findings = append(findings, checkSwallowed(rel, source)...)
 			}
 		}
 		return nil
 	})
+	if err == nil {
+		helpers := dbHelpers(tests)
+		for path, source := range tests {
+			if strings.HasSuffix(path, "_test.exs") {
+				findings = append(findings, checkPerTestDB(path, source, helpers)...)
+			}
+		}
+	}
 	return findings, checks, err
 }
 

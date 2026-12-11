@@ -99,7 +99,7 @@ Mix.env()
 	if !reflect.DeepEqual(lines, []int{6, 14, 16, 1, 2}) {
 		t.Fatal(lines)
 	}
-	if len(checks) != 2 {
+	if !reflect.DeepEqual(checks, []string{"exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults"}) {
 		t.Fatal(checks)
 	}
 	if len(checkExUnit("test/missing_test.exs", "use ExUnit.Case", false)) != 1 {
@@ -115,8 +115,8 @@ func TestCommandOutput(t *testing.T) {
 		code  int
 	}{
 		{"no stacks", map[string]string{"sample_test.go": "invalid", "lib/app.ex": "Mix.env()"}, "", 0},
-		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\n", 0},
-		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\n", 1},
+		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\n", 0},
+		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\n", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := fixture(t, tc.files)

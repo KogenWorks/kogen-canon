@@ -223,8 +223,8 @@ func TestRulesCheckOrder(t *testing.T) {
 		want  []string
 	}{
 		{map[string]string{"go.mod": ""}, []string{"Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: go-init (8 real problems)"}},
-		{map[string]string{"mix.exs": ""}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: elixir-env-in-lib (10 real problems)"}},
-		{map[string]string{"go.mod": "", "mix.exs": phoenixMix}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: elixir-env-in-lib (10 real problems)", "Check: go-init (8 real problems)"}},
+		{map[string]string{"mix.exs": ""}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: elixir-env-in-lib (10 real problems)", "Check: per-test-db (6 real problems)", "Check: swallowed-errors (2 real problems)", "Check: home-config-defaults (2 real problems)"}},
+		{map[string]string{"go.mod": "", "mix.exs": phoenixMix}, []string{"Check: exunit-serial-without-reason (68 real problems)", "Check: go-test-fixed-sleep (24 real problems)", "Check: go-getenv (19 real problems)", "Check: go-unconditional-skip (18 real problems)", "Check: elixir-env-in-lib (10 real problems)", "Check: go-init (8 real problems)", "Check: per-test-db (6 real problems)", "Check: swallowed-errors (2 real problems)", "Check: home-config-defaults (2 real problems)"}},
 		{map[string]string{"package.json": "{}"}, nil},
 	} {
 		root := fixture(t, repo.files)

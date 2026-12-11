@@ -12,3 +12,6 @@
 - Boundaries: `mix xref graph --label compile-connected` to find wide compile reach.
 - `exunit-serial-without-reason`: report use of a module ending in Case in `test/**/*_test.exs` when async is absent or not true, unless the file is listed in `test/serial_reasons.txt` (first whitespace-separated field per line; # comments ignored).
 - `elixir-env-in-lib`: report each line containing `System.get_env` or `Mix.env` in `lib/**/*.ex` unless the innermost enclosing module name ends in Config or Release.
+- `per-test-db`: report tests creating databases directly or through test helpers, except lifecycle tests.
+- `swallowed-errors`: report discarded rescue and error tuple causes, except probes, cleanup and numeric defaults.
+- `home-config-defaults`: report home and example environment defaults in production runtime config.

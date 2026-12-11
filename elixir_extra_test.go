@@ -1,0 +1,187 @@
+package main
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestDatabaseCreation(t *testing.T) {
+	helpers := dbHelpers(map[string]string{"test/support/db.ex": "def create_db(name) do\n storage_up(name)\nend\n"})
+	source := `test "direct" do
+ storage_up(database: "x")
+end
+test "sql" do
+ query("CREATE DATABASE x")
+end
+test "helper" do
+ create_db("x")
+end
+test "database lifecycle" do
+ create_db("x")
+end
+`
+	got := checkPerTestDB("test/db_test.exs", source, helpers)
+	var lines []int
+	for _, f := range got {
+		lines = append(lines, f.line)
+	}
+	if !reflect.DeepEqual(lines, []int{2, 5, 8}) {
+		t.Fatal(got)
+	}
+}
+
+func TestSwallowedErrors(t *testing.T) {
+	source := `def run do
+ risky()
+rescue
+ _failure -> :error
+end
+def fetch do
+ case read() do
+  {:error, _reason} -> :error
+ end
+end
+def ready? do
+ risky()
+rescue
+ _ -> false
+end
+def cleanup_file do
+ risky()
+rescue
+ _ -> :ok
+end
+def delay do
+ risky()
+rescue
+ _ -> 5_000
+end
+`
+	got := checkSwallowed("lib/a.ex", source)
+	var lines []int
+	for _, f := range got {
+		lines = append(lines, f.line)
+	}
+	if !reflect.DeepEqual(lines, []int{4, 8}) {
+		t.Fatal(got)
+	}
+}
+
+func TestProductionDefaults(t *testing.T) {
+	source := `if config_env() == :dev do
+ System.get_env("URL") || "localhost"
+end
+if config_env() == :prod do
+ System.get_env("URL") || "localhost"
+ System.get_env("HOST", "example.com")
+ System.get_env("PORT", "4000")
+ System.fetch_env!("SECRET")
+end
+`
+	got := checkHomeConfig("config/runtime.exs", source)
+	var lines []int
+	for _, f := range got {
+		lines = append(lines, f.line)
+	}
+	if !reflect.DeepEqual(lines, []int{5, 6}) {
+		t.Fatal(got)
+	}
+}
+
+func TestElixirContextRegressions(t *testing.T) {
+	db := `test "ordinary" do
+  message = "storage_up is not a call"
+  # storage_up(database: "x")
+end
+`
+	if got := checkPerTestDB("test/a_test.exs", db, nil); len(got) != 0 {
+		t.Fatal(got)
+	}
+	errors := `def run do
+ try do
+  risky()
+ rescue
+  _ -> :error
+ end
+ case value() do
+  _ -> :other
+ end
+end
+ def other do
+  risky()
+ rescue
+  _ ->
+   5
+   log_failure()
+ end
+`
+	got := checkSwallowed("lib/a.ex", errors)
+	if len(got) != 2 || got[0].line != 5 || got[1].line != 14 {
+		t.Fatal(got)
+	}
+	config := `if config_env() == :prod do
+ System.get_env("A") || "safe"
+else
+ System.get_env("B") || "localhost"
+end
+`
+	if got := checkHomeConfig("config/runtime.exs", config); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+func TestMoreElixirContexts(t *testing.T) {
+	helpers := dbHelpers(map[string]string{"test/helper.ex": "defmodule DBHelper do\n def create do\n storage_up([])\n end\nend\n"})
+	source := `test "call" do
+ DBHelper.create()
+ Other.create()
+end
+`
+	got := checkPerTestDB("test/a_test.exs", source, helpers)
+	if len(got) != 1 || got[0].line != 2 {
+		t.Fatal(got)
+	}
+	config := `if config_env() == :prod do
+ # System.get_env("URL") || "localhost"
+ text = "System.get_env(\"URL\") || \"localhost\""
+ System.get_env("URL") || "127.0.0.1"
+end
+`
+	cfg := checkHomeConfig("config/runtime.exs", config)
+	if len(cfg) != 1 || cfg[0].line != 4 {
+		t.Fatal(cfg)
+	}
+}
+
+func TestRemainingSpecifiedForms(t *testing.T) {
+	helpers := dbHelpers(map[string]string{"test/helper.ex": "def create_db(name) do\n storage_up(name)\nend\n"})
+	db := "test \"helper\" do\n create_db name\nend\n"
+	if got := checkPerTestDB("test/a_test.exs", db, helpers); len(got) != 1 || got[0].line != 2 {
+		t.Fatal(got)
+	}
+	config := `if config_env() == :prod do
+ System.get_env("A") || "127.0.0.1"
+ System.get_env("B", "/home/user")
+ System.get_env("C") || "~/file"
+end
+`
+	got := checkHomeConfig("config/runtime.exs", config)
+	if len(got) != 3 || got[0].line != 2 || got[1].line != 3 || got[2].line != 4 {
+		t.Fatal(got)
+	}
+}
+
+func TestOneLineHelperAndLifecycleWord(t *testing.T) {
+	helpers := dbHelpers(map[string]string{"test/helper.ex": "def create_db(name), do: storage_up(name)\n"})
+	source := `test "nonlifecycle work" do
+ create_db("x")
+end
+test "database lifecycle" do
+ create_db("x")
+end
+`
+	got := checkPerTestDB("test/a_test.exs", source, helpers)
+	if len(got) != 1 || got[0].line != 2 {
+		t.Fatal(got)
+	}
+}

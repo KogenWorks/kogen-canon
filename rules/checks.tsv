@@ -5,3 +5,6 @@ go	go-getenv	19	go-getenv
 go	go-unconditional-skip	18	skipped-tests
 elixir	elixir-env-in-lib	10	env-in-lib
 go	go-init	8	go-init
+elixir	per-test-db	6	per-test-db
+elixir	swallowed-errors	2	swallowed-errors
+elixir	home-config-defaults	2	home-config-defaults
