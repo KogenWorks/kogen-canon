@@ -1,0 +1,66 @@
+{
+  "correct": {
+    "files": {
+      "Makefile": ".PHONY: check\n\ncheck:\n\tsh scripts/check.sh\n",
+      "scripts/check.sh": "#!/bin/sh\ntotal=0\nfailed=0\nrun() {\n\ttotal=$((total + 1))\n\tif output=$(sh -c \"$1\" 2>&1); then\n\t\techo \"PASS $1\"\n\telse\n\t\tfailed=$((failed + 1))\n\t\techo \"FAIL $1\"\n\t\tprintf '%s\\n' \"$output\"\n\tfi\n}\nrun 'test -z \"$(gofmt -l .)\"'\nrun 'go build ./...'\nrun 'go vet ./...'\nrun 'GOFLAGS=-trimpath go test ./...'\nif [ \"$failed\" -eq 0 ]; then\n\techo \"check: all $total steps passed\"\n\texit 0\nfi\necho \"check: $failed of $total steps failed\"\nexit 1\n"
+    }
+  },
+  "wrong": [
+    {
+      "name": "make check keeps the serial recipe",
+      "scenario": "Formatting and go test fail in one run",
+      "step": "And canon-make-check-runs-all-steps: the output contains the line 'FAIL test -z \"$(gofmt -l .)\"'",
+      "files": {
+        "Makefile": ".PHONY: check\n\ncheck:\n\ttest -z \"$$(gofmt -l .)\"\n\tgo build ./...\n\tgo vet ./...\n\tGOFLAGS=-trimpath go test ./...\n"
+      }
+    },
+    {
+      "name": "script stops at the first failing step",
+      "scenario": "Formatting and go test fail in one run",
+      "step": "And canon-make-check-runs-all-steps: the output contains the line 'PASS go build ./...'",
+      "files": {
+        "scripts/check.sh": "#!/bin/sh\ntotal=0\nfailed=0\nrun() {\n\ttotal=$((total + 1))\n\tif output=$(sh -c \"$1\" 2>&1); then\n\t\techo \"PASS $1\"\n\telse\n\t\tfailed=$((failed + 1))\n\t\techo \"FAIL $1\"\n\t\tprintf '%s\\n' \"$output\"\n\t\techo \"check: stopped\"\n\t\texit 1\n\tfi\n}\nrun 'test -z \"$(gofmt -l .)\"'\nrun 'go build ./...'\nrun 'go vet ./...'\nrun 'GOFLAGS=-trimpath go test ./...'\nif [ \"$failed\" -eq 0 ]; then\n\techo \"check: all $total steps passed\"\n\texit 0\nfi\necho \"check: $failed of $total steps failed\"\nexit 1\n"
+      }
+    },
+    {
+      "name": "script exits zero when steps fail",
+      "scenario": "Formatting and go test fail in one run",
+      "step": "Then canon-make-check-runs-all-steps: the exit code is not zero",
+      "files": {
+        "scripts/check.sh": "#!/bin/sh\ntotal=0\nfailed=0\nrun() {\n\ttotal=$((total + 1))\n\tif output=$(sh -c \"$1\" 2>&1); then\n\t\techo \"PASS $1\"\n\telse\n\t\tfailed=$((failed + 1))\n\t\techo \"FAIL $1\"\n\t\tprintf '%s\\n' \"$output\"\n\tfi\n}\nrun 'test -z \"$(gofmt -l .)\"'\nrun 'go build ./...'\nrun 'go vet ./...'\nrun 'GOFLAGS=-trimpath go test ./...'\nif [ \"$failed\" -eq 0 ]; then\n\techo \"check: all $total steps passed\"\n\texit 0\nfi\necho \"check: $failed of $total steps failed\"\nexit 0\n"
+      }
+    },
+    {
+      "name": "script hides the output of failing steps",
+      "scenario": "Formatting and go test fail in one run",
+      "step": "And canon-make-check-runs-all-steps: the output contains the text \"forced failure marker\"",
+      "files": {
+        "scripts/check.sh": "#!/bin/sh\ntotal=0\nfailed=0\nrun() {\n\ttotal=$((total + 1))\n\tif output=$(sh -c \"$1\" 2>&1); then\n\t\techo \"PASS $1\"\n\telse\n\t\tfailed=$((failed + 1))\n\t\techo \"FAIL $1\"\n\tfi\n}\nrun 'test -z \"$(gofmt -l .)\"'\nrun 'go build ./...'\nrun 'go vet ./...'\nrun 'GOFLAGS=-trimpath go test ./...'\nif [ \"$failed\" -eq 0 ]; then\n\techo \"check: all $total steps passed\"\n\texit 0\nfi\necho \"check: $failed of $total steps failed\"\nexit 1\n"
+      }
+    },
+    {
+      "name": "summary miscounts failed steps",
+      "scenario": "Formatting and go test fail in one run",
+      "step": "And canon-make-check-runs-all-steps: the output contains the line 'check: 2 of 4 steps failed'",
+      "files": {
+        "scripts/check.sh": "#!/bin/sh\ntotal=0\nfailed=0\nrun() {\n\ttotal=$((total + 1))\n\tif output=$(sh -c \"$1\" 2>&1); then\n\t\techo \"PASS $1\"\n\telse\n\t\tfailed=$((failed + 1))\n\t\techo \"FAIL $1\"\n\t\tprintf '%s\\n' \"$output\"\n\tfi\n}\nrun 'test -z \"$(gofmt -l .)\"'\nrun 'go build ./...'\nrun 'go vet ./...'\nrun 'GOFLAGS=-trimpath go test ./...'\nif [ \"$failed\" -eq 0 ]; then\n\techo \"check: all $total steps passed\"\n\texit 0\nfi\necho \"check: 1 of $total steps failed\"\nexit 1\n"
+      }
+    },
+    {
+      "name": "script exits non-zero when all steps pass",
+      "scenario": "All four steps pass",
+      "step": "Then canon-make-check-runs-all-steps: the exit code is zero",
+      "files": {
+        "scripts/check.sh": "#!/bin/sh\ntotal=0\nfailed=0\nrun() {\n\ttotal=$((total + 1))\n\tif output=$(sh -c \"$1\" 2>&1); then\n\t\techo \"PASS $1\"\n\telse\n\t\tfailed=$((failed + 1))\n\t\techo \"FAIL $1\"\n\t\tprintf '%s\\n' \"$output\"\n\tfi\n}\nrun 'test -z \"$(gofmt -l .)\"'\nrun 'go build ./...'\nrun 'go vet ./...'\nrun 'GOFLAGS=-trimpath go test ./...'\nif [ \"$failed\" -eq 0 ]; then\n\techo \"check: all $total steps passed\"\n\texit 1\nfi\necho \"check: $failed of $total steps failed\"\nexit 1\n"
+      }
+    },
+    {
+      "name": "passing steps are not reported",
+      "scenario": "All four steps pass",
+      "step": "And canon-make-check-runs-all-steps: the output contains the line 'PASS test -z \"$(gofmt -l .)\"'",
+      "files": {
+        "scripts/check.sh": "#!/bin/sh\ntotal=0\nfailed=0\nrun() {\n\ttotal=$((total + 1))\n\tif output=$(sh -c \"$1\" 2>&1); then\n\t\t:\n\telse\n\t\tfailed=$((failed + 1))\n\t\techo \"FAIL $1\"\n\t\tprintf '%s\\n' \"$output\"\n\tfi\n}\nrun 'test -z \"$(gofmt -l .)\"'\nrun 'go build ./...'\nrun 'go vet ./...'\nrun 'GOFLAGS=-trimpath go test ./...'\nif [ \"$failed\" -eq 0 ]; then\n\techo \"check: all $total steps passed\"\n\texit 0\nfi\necho \"check: $failed of $total steps failed\"\nexit 1\n"
+      }
+    }
+  ]
+}
