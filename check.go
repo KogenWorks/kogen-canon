@@ -44,8 +44,16 @@ func checkRepository(root string) ([]finding, []string, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	components := map[string]bool{}
+	for dir := range goModules {
+		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if err != nil {
+			return nil, nil, err
+		}
+		components[dir] = isKogenComponent(string(data))
+	}
 	if len(goModules) > 0 {
-		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init")
+		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api")
 	}
 	if len(exModules) > 0 {
 		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults")
@@ -81,6 +89,13 @@ func checkRepository(root string) ([]finding, []string, error) {
 			findings = append(findings, found...)
 		} else if goDir != "" && strings.HasSuffix(rel, ".go") {
 			findings = append(findings, checkGoProduction(path, rel)...)
+			if components[goDir] {
+				found, err := checkDirectProvider(path, rel)
+				if err != nil {
+					return nil, nil, err
+				}
+				findings = append(findings, found...)
+			}
 		}
 		exDir := manifestOwner(root, path, exModules)
 		if exDir == "" {

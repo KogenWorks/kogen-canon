@@ -46,7 +46,7 @@ func test() {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
-	if !reflect.DeepEqual(checks, []string{"go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init"}) {
+	if !reflect.DeepEqual(checks, []string{"go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api"}) {
 		t.Fatal(checks)
 	}
 }
@@ -101,7 +101,7 @@ func TestCommandOutput(t *testing.T) {
 		code  int
 	}{
 		{"no stacks", map[string]string{"sample_test.go": "invalid", "lib/app.ex": "Mix.env()"}, "", 0},
-		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\n", 0},
+		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\ngo-direct-provider-api: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\n", 0},
 		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\n", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -149,7 +149,36 @@ func TestNestedManifestOwnership(t *testing.T) {
 	if !reflect.DeepEqual(counts, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
-	if len(checks) != 9 {
+	if len(checks) != 10 {
 		t.Fatal(checks)
+	}
+}
+
+func TestDirectProvider(t *testing.T) {
+	literals := []string{"api.openai.com", "api.anthropic.com", "generativelanguage.googleapis.com", "api.x.ai", "dashscope.aliyuncs.com", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "XAI_API_KEY", "DASHSCOPE_API_KEY"}
+	source := "package p\n" + strings.Join(literals, "\n") + "\n" + literals[0] + " " + literals[1] + "\n"
+	root := fixture(t, map[string]string{
+		"go.mod": "module example.com/kogen-doctor\n", "all.go": source, "ignored_test.go": "package p\n// OPENAI_API_KEY\n", "ignored.txt": source,
+		"executor/go.mod": "module example.com/kogen-executor\n", "executor/a.go": source,
+		"other/go.mod": "module example.com/sample\n", "other/a.go": source,
+		"inner/go.mod": "module kogen\n", "inner/a.go": "// OPENAI_API_KEY\n",
+	})
+	got, _, err := checkRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var provider []finding
+	for _, f := range got {
+		if f.check == "go-direct-provider-api" {
+			provider = append(provider, f)
+		}
+	}
+	var want []finding
+	for i := 0; i < len(literals)+1; i++ {
+		want = append(want, finding{"go-direct-provider-api", "all.go", i + 2, "direct model provider API or key reference"})
+	}
+	want = append(want, finding{"go-direct-provider-api", "inner/a.go", 1, "direct model provider API or key reference"})
+	if !reflect.DeepEqual(provider, want) {
+		t.Fatalf("got %#v, want %#v", provider, want)
 	}
 }

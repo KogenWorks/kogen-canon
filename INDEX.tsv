@@ -36,7 +36,7 @@ recipes/static-site/add-vite-page.md	static-site	vite.config.*,*.html	second pag
 checks/any.md	any	**/*	checks	710	checks	-	-
 checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	2257	checks	-	-
 checks/phoenix.md	phoenix	mix.exs,.github/**	checks,sandbox,migration	748	checks	-	-
-checks/go.md	go	go.mod,.github/**	vet,staticcheck,lint	978	checks	-	-
+checks/go.md	go	go.mod,.github/**	vet,staticcheck,lint	1118	checks	-	-
 checks/static-site.md	static-site	package.json,.github/**	build,tailwind,checks	436	checks	-	-
 rules/phoenix/suite-speed.md	phoenix	test/**,config/test.exs,test/test_helper.exs,lib/**	own_check,sandbox,advisory lock,partition,CPU seconds,slow suite	1550	rules	PT1:grep;PT2:grep;PT3:grep;PT4:grep;PT5:none;PT6:none;PT7:time;PT8:mix test --slowest	PT1:no;PT2:no;PT3:no;PT4:no;PT5:no;PT6:no;PT7:no;PT8:no
 checks/go.md#go-test-fixed-sleep	go	**/*_test.go	go-test-fixed-sleep,time.Sleep	183	check	-	-
@@ -45,6 +45,7 @@ checks/elixir.md#exunit-serial-without-reason	elixir	test/**/*_test.exs	exunit-s
 checks/elixir.md#elixir-env-in-lib	elixir	lib/**/*.ex	elixir-env-in-lib,System.get_env,Mix.env	168	check	-	-
 checks/go.md#go-getenv	go	**/*.go	go-getenv,os.Getenv,os.LookupEnv	190	check	-	-
 checks/go.md#go-init	go	**/*.go	go-init,init	150	check	-	-
+checks/go.md#go-direct-provider-api	go	**/*.go	go-direct-provider-api,provider,api,key	140	check	-	-
 checks/elixir.md#per-test-db	elixir	test/**/*_test.exs	per-test-db,database	107	check	-	-
 checks/elixir.md#swallowed-errors	elixir	lib/**/*.ex	swallowed-errors,rescue	115	check	-	-
 checks/elixir.md#home-config-defaults	elixir	config/runtime.exs	home-config-defaults,get_env	101	check	-	-

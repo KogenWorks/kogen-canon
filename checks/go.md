@@ -9,3 +9,4 @@
 - `go-unconditional-skip`: report `t.Skip` in `_test.go` with no enclosing if; `t.Skipf` and `t.SkipNow` are excluded.
 - `go-getenv`: report environment reads in operation handlers or backend selection and production test-only switches; configuration adapters, release entry points and isolated harnesses are allowed.
 - `go-init`: report library init functions with import side effects or global hooks, excluding isolated harnesses and read-only table setup.
+- `go-direct-provider-api`: report provider hosts and API key names in non-test Go files of Kogen component modules, except kogen-executor.

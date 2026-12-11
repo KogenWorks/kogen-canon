@@ -1,0 +1,35 @@
+# Report direct model provider use in components
+
+Slug: canon-check-no-direct-provider-api
+Model: not applicable — the check reads a directory tree and prints findings; there is no persistent state or interacting rules
+Acceptance:
+- .kogen/intents/canon-check-no-direct-provider-api/acceptance.feature
+- features/steps/canon-check-no-direct-provider-api__check.js
+
+Every model call in every Kogen component goes through kogen-executor and its subscription sign-ins; no component other than kogen-executor calls a model provider's API or reads a provider API key. `kogen-canon check <repo-dir>` gains one coded Go check, `go-direct-provider-api`, that catches a component bypassing kogen-executor. It is added beside the existing coded checks; nothing is removed or weakened. The check is for Kogen's own repositories only: it does not apply to a repository that is not a Kogen component, and it does not apply to `kogen-executor` itself. `.kogen/project.yaml` is not edited.
+
+Behavior: every Go module found by the existing manifest discovery (a `go.mod` in `<repo-dir>` or a subfolder) is classified by the last element of its module path. A module is a Kogen component when that element is `kogen` or starts with `kogen-`, except `kogen-executor`. Within a Kogen component, every non-test `.go` file (a name not ending in `_test.go`) owned by that module is scanned line by line, and each line containing any of these literal texts is one finding: the provider hosts `api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `api.x.ai`, `dashscope.aliyuncs.com`, or the API key variable names `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `XAI_API_KEY`, `DASHSCOPE_API_KEY`. All findings of all files are reported in one pass, never stopping at the first. A finding is printed in the existing form `go-direct-provider-api <file>:<line> <reason>` with a slash-separated path relative to `<repo-dir>` and a nonempty one-line reason, and the existing exit conventions apply (exit 1 when any finding exists, otherwise 0). The check id is registered with the other Go checks, so its count line `go-direct-provider-api: <n>` is printed for every repository with a Go module, `0` for `kogen-executor` and for non-Kogen repositories.
+
+## Decisions
+- Every model call in every Kogen component goes through kogen-executor. No component other than kogen-executor calls a model provider's API or reads a provider API key; the check reports every violation with file and line in one pass. (evidence: check.go; main.go) (source: request)
+- The check id is `go-direct-provider-api`, registered in the Go checks list of `checkRepository` and printed with the existing `<check>: <count>` line, and it reuses the existing manifest discovery so `go.mod` files in subfolders are classified per module. (decision: D2, round 1) (evidence: check.go; go_checks.go; check_test.go) (assumption: the user confirms the id and that its zero count line is printed for every Go repository) (source: request)
+- A Kogen component is a Go module whose module path ends in an element equal to `kogen` or starting with `kogen-`, other than `kogen-executor`; the repository `kogen-executor` and every other module are skipped. This follows the owner decision that room principles are for Kogen's own repositories, not for every repository that uses canon. (decision: D3, round 1) (evidence: README.md; check.go) (source: request)
+- Detection is a literal substring match per line over non-test `.go` files, so a host or key variable name in a string literal or anywhere else in a production source line is a violation; `_test.go` files are not scanned. A line with several matches is one finding. (decision: D4, round 1) (assumption: the user confirms line-based literal matching of Go source files only, not other file types) (source: request)
+- The check is added to `INDEX.tsv` as a `checks/go.md#go-direct-provider-api` row of kind `check` and documented in `checks/go.md`, with byte counts kept consistent, following the existing coded checks. It is not added to `rules/checks.tsv`, whose real-problem counts come from a record that predates this incident, so the rules command output is unchanged. (decision: D5, round 1) (evidence: INDEX.tsv; checks/go.md; rules/checks.tsv; README.md) (assumption: the user confirms no `checks.tsv` row until a real-problem count exists) (source: request)
+- Add a coded Go check go-direct-provider-api to kogen-canon check, scanning non-test .go files of Kogen component modules (module path last element kogen or kogen-*, except kogen-executor) line by line for the listed provider hosts and API key variable names, reporting all findings in one pass. (decision: D1, round 1) (constraint: kogen-executor and non-Kogen modules are skipped) (constraint: test files are not scanned) (constraint: no comments, config knobs or fallbacks) (evidence: check.go; go_checks.go; main.go; check_test.go; INDEX.tsv; checks/go.md; rules/checks.tsv; README.md) (assumption: The check id, line-based literal matching of Go files only, and omitting a rules/checks.tsv row (no real-problem count exists) are shaper choices. In a scratch copy outside the checkout, the correct and seven wrong overlays gave the expected acceptance results; that is not retained Kogen evidence.) (source: request)
+
+## Source comparison
+- Addressed: detection of provider hosts and API key variables in non-test source of Kogen component repositories, reporting all violations with file and line in one pass; acceptance scenarios cover the kogen-doctor outcome, the kogen-executor outcome with the same lines, and the non-Kogen outcome, plus every listed host and variable.
+- Addressed: skipping `kogen-executor`; non-Kogen repositories do not fail.
+- Omitted: editing `.kogen/project.yaml` (out of scope and protected); no comments, docstrings, fallbacks or configuration knobs in the code; no setting for the host or variable lists.
+- Superseded: existing exact expectations of the Go check lists and zero count lines in `check_test.go` gain the new id; no check is removed.
+
+## Tests
+- Component classification by module path and the provider host and key variable matching over non-test source, including the skip of `kogen-executor` and of non-Kogen modules: add focused cases to the existing Go tests in `check_test.go` and update the expected check lists and zero-count output there (unit)
+- `kogen-canon check` on kogen-doctor, kogen-executor and non-Kogen fixtures reports exact findings, count lines and exit codes: executable fixture scenarios in acceptance.feature (scenario)
+- Check catalog and Go documentation name the new check: the existing rules and index tests keep passing with the new `INDEX.tsv` row and `checks/go.md` line (existing)
+- Configured project checks remain passing: existing configured checks (existing)
+- none: the check scans the files of one repository once, a repository scan necessarily reads every source file, so it has no data store or external service whose work could grow with the record count.
+
+## Feasibility
+- none
