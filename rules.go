@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -16,13 +17,67 @@ var canon embed.FS
 
 const rulesUsage = "usage: kogen-canon rules <repo-dir> --phase <build|review|doctor> [--task <file>]"
 
-// answerLimit is the most bytes the rules command prints.
-const answerLimit = 1500
-
 // stackOrder is the order in which stacks are ranked.
 var stackOrder = []string{"go", "phoenix", "elixir", "static-site", "any"}
 
+func matchGlob(pattern, name string) bool {
+	if !strings.Contains(pattern, "/") {
+		ok, _ := path.Match(pattern, path.Base(name))
+		return ok
+	}
+	var match func([]string, []string) bool
+	match = func(p, n []string) bool {
+		if len(p) == 0 {
+			return len(n) == 0
+		}
+		if p[0] == "**" {
+			return match(p[1:], n) || (len(n) > 0 && match(p, n[1:]))
+		}
+		if len(n) == 0 {
+			return false
+		}
+		ok, _ := path.Match(p[0], n[0])
+		return ok && match(p[1:], n[1:])
+	}
+	return match(strings.Split(pattern, "/"), strings.Split(name, "/"))
+}
+
 func runRules(args []string, out, errOut io.Writer) int {
+	if len(args) > 0 {
+		files := true
+		for _, arg := range args {
+			if strings.HasPrefix(arg, "--") {
+				files = false
+				break
+			}
+		}
+		if files {
+			index, _ := canon.ReadFile("INDEX.tsv")
+			for _, row := range strings.Split(strings.TrimSpace(string(index)), "\n")[1:] {
+				fields := strings.Split(row, "\t")
+				if fields[5] != "rules" {
+					continue
+				}
+				found := false
+				for _, glob := range strings.Split(fields[2], ",") {
+					for _, file := range args {
+						if matchGlob(glob, file) {
+							found = true
+							break
+						}
+					}
+					if found {
+						break
+					}
+				}
+				if found {
+					text, _ := canon.ReadFile(fields[0])
+					out.Write(text)
+				}
+			}
+			return 0
+		}
+	}
 	var root, phase, task string
 	var haveRoot, haveTask bool
 	for i := 0; i < len(args); i++ {
@@ -60,7 +115,6 @@ func runRules(args []string, out, errOut io.Writer) int {
 		}
 		taskText = strings.ToLower(string(data))
 	}
-
 	stacks := detectStacks(root)
 	entries := canonEntries(stacks, phase)
 	matches := func(e entry) bool {
@@ -96,27 +150,9 @@ func runRules(args []string, out, errOut io.Writer) int {
 		}
 		return a.seq < b.seq
 	})
-
-	// Check lines are counted first; entries are then taken whole in
-	// priority order until the first one that does not fit.
 	checks := checkLines(stacks)
-	size := 0
-	for _, line := range checks {
-		size += len(line) + 1
-	}
 	var build, review []string
 	for _, e := range entries {
-		cost := 0
-		if phase != "review" {
-			cost += len(e.build) + 1
-		}
-		if phase != "build" && e.review != "" {
-			cost += len(e.review) + 1
-		}
-		if size+cost > answerLimit {
-			break
-		}
-		size += cost
 		build = append(build, e.build)
 		if e.review != "" {
 			review = append(review, e.review)

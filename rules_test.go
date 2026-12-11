@@ -11,13 +11,12 @@ import (
 
 const phoenixMix = "defp deps, do: [{:phoenix, \"~> 1.8\"}]\n"
 
-// rulesRun runs the rules command and fails unless it succeeds silently within the byte bound.
 func rulesRun(t *testing.T, args ...string) []string {
 	t.Helper()
 	var out, stderr bytes.Buffer
 	code := run(append([]string{"rules"}, args...), &out, &stderr)
-	if code != 0 || stderr.Len() != 0 || out.Len() > 1500 {
-		t.Fatalf("args=%v got code=%d stdout=%d bytes %q stderr=%q; want success within 1500 bytes", args, code, out.Len(), out.String(), stderr.String())
+	if code != 0 || stderr.Len() != 0 {
+		t.Fatalf("args=%v got code=%d stdout=%q stderr=%q", args, code, out.String(), stderr.String())
 	}
 	if out.Len() == 0 {
 		return nil
@@ -25,7 +24,6 @@ func rulesRun(t *testing.T, args ...string) []string {
 	return strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
 }
 
-// canonLines reads every rule line ("ID. text", without a Check tail) and every recipe line from the canon files.
 func canonLines(t *testing.T) map[string]bool {
 	t.Helper()
 	lines := map[string]bool{}
@@ -84,7 +82,7 @@ func TestRulesPhases(t *testing.T) {
 						continue
 					case strings.HasPrefix(line, "Recipe "):
 						if phase == "review" || !canon[line] {
-							t.Fatalf("phase=%s got recipe line %q; want whole recipes outside review", phase, line)
+							t.Fatalf("phase=%s got recipe %q", phase, line)
 						}
 					case strings.HasPrefix(line, "Breach: "):
 						if phase == "build" {
@@ -92,24 +90,23 @@ func TestRulesPhases(t *testing.T) {
 						}
 					default:
 						if phase == "review" || !canon[line] {
-							t.Fatalf("phase=%s got %q; want a whole canon rule without a Check tail", phase, line)
+							t.Fatalf("phase=%s got %q", phase, line)
 						}
 					}
 					if !strings.HasPrefix(line, "Recipe ") && !strings.ContainsRune(stack.ids, rune(ruleID(line)[0])) {
-						t.Fatalf("got %q; want only %s rules", line, stack.name)
+						t.Fatalf("got %q want only %s rules", line, stack.name)
 					}
 					rules = append(rules, line)
 				}
 				if len(rules) < len(stack.first) {
-					t.Fatalf("phase=%s got %v want rules first %v", phase, lines, stack.first)
+					t.Fatalf("phase=%s got %v want first %v", phase, lines, stack.first)
 				}
 				for i, id := range stack.first {
 					if ruleID(rules[i]) != id {
-						t.Fatalf("phase=%s got %v want rules first %v", phase, lines, stack.first)
+						t.Fatalf("phase=%s got %v want first %v", phase, lines, stack.first)
 					}
 				}
 			}
-			// Doctor prints the build lines then the review lines of the same rules.
 			var buildIDs, reviewIDs []string
 			for _, line := range outputs["doctor"] {
 				switch {
@@ -117,17 +114,17 @@ func TestRulesPhases(t *testing.T) {
 					reviewIDs = append(reviewIDs, ruleID(line))
 				case strings.HasPrefix(line, "Recipe "), strings.HasPrefix(line, "Check: "):
 					if len(reviewIDs) > 0 && strings.HasPrefix(line, "Recipe ") {
-						t.Fatalf("got recipe %q after review lines", line)
+						t.Fatalf("recipe after review: %q", line)
 					}
 				default:
 					if len(reviewIDs) > 0 {
-						t.Fatalf("got build line %q after review lines", line)
+						t.Fatalf("build after review: %q", line)
 					}
 					buildIDs = append(buildIDs, ruleID(line))
 				}
 			}
 			if len(buildIDs) == 0 || !reflect.DeepEqual(buildIDs, reviewIDs) {
-				t.Fatalf("doctor build ids %v review ids %v; want the same rules in both blocks", buildIDs, reviewIDs)
+				t.Fatalf("build %v review %v", buildIDs, reviewIDs)
 			}
 			if stack.name == "elixir" {
 				build, review := strings.Join(outputs["build"], "\n"), strings.Join(outputs["review"], "\n")
@@ -135,20 +132,26 @@ func TestRulesPhases(t *testing.T) {
 					t.Fatalf("got %v want curated and canon wordings", outputs)
 				}
 			}
+			stacks := detectStacks(root)
+			entries := canonEntries(stacks, "build")
+			for _, e := range entries {
+				if !strings.Contains("\n"+strings.Join(outputs["build"], "\n")+"\n", "\n"+e.build+"\n") {
+					t.Errorf("missing entry %q", e.build)
+				}
+			}
 		})
 	}
 	root := fixture(t, map[string]string{"README.md": "x"})
 	for _, phase := range []string{"build", "review", "doctor"} {
 		if lines := rulesRun(t, "--phase", phase, root); len(lines) != 0 {
-			t.Fatalf("got %v want empty answer", lines)
+			t.Fatalf("got %v want empty", lines)
 		}
 	}
 	both := fixture(t, map[string]string{"go.mod": "", "mix.exs": ""})
 	lines := rulesRun(t, both, "--phase", "doctor")
 	if !strings.HasPrefix(lines[0], "GT1.") || !strings.HasPrefix(lines[5], "ES1.") {
-		t.Fatalf("got %v want Go then Elixir curated rules", lines)
+		t.Fatalf("got %v want Go then Elixir", lines)
 	}
-	// Every phase stays within the bound for a repository of every stack and a task matching most of the canon.
 	all := fixture(t, map[string]string{"go.mod": "", "mix.exs": phoenixMix, "package.json": "{}"})
 	task := filepath.Join(t.TempDir(), "task.txt")
 	if err := os.WriteFile(task, []byte("test migration sandbox LiveView context page async slow flaky Supervisor config ci"), 0644); err != nil {
@@ -165,10 +168,10 @@ func TestRulesPhases(t *testing.T) {
 
 func TestRulesUsage(t *testing.T) {
 	root := fixture(t, map[string]string{"go.mod": ""})
-	for _, args := range [][]string{{"rules"}, {"rules", "--phase", "build"}, {"rules", root, root, "--phase", "build"}, {"rules", root, "--phase"}, {"rules", root, "--phase", "build", "--task"}, {"rules", root}, {"rules", root, "--phase", "shape"}, {"rules", root, "--phase", "other"}} {
+	for _, args := range [][]string{{"rules"}, {"rules", "--phase", "build"}, {"rules", root, root, "--phase", "build"}, {"rules", root, "--phase"}, {"rules", root, "--phase", "build", "--task"}, {"rules", root, "--phase", "shape"}, {"rules", root, "--phase", "other"}} {
 		var out, stderr bytes.Buffer
 		if code := run(args, &out, &stderr); code != 2 || out.Len() != 0 || strings.Count(stderr.String(), "\n") != 1 {
-			t.Fatalf("args=%v got code=%d stdout=%q stderr=%q want one-line error", args, code, out.String(), stderr.String())
+			t.Fatalf("args=%v code=%d stdout=%q stderr=%q", args, code, out.String(), stderr.String())
 		}
 		for _, phase := range []string{"build", "review", "doctor"} {
 			if !strings.Contains(stderr.String(), phase) {
@@ -179,7 +182,7 @@ func TestRulesUsage(t *testing.T) {
 	missing := filepath.Join(root, "missing.txt")
 	var out, stderr bytes.Buffer
 	if code := run([]string{"rules", root, "--phase", "build", "--task", missing}, &out, &stderr); code != 2 || out.Len() != 0 || !strings.Contains(stderr.String(), missing) {
-		t.Fatalf("got code=%d stdout=%q stderr=%q want task read error", code, out.String(), stderr.String())
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, out.String(), stderr.String())
 	}
 }
 
@@ -189,16 +192,15 @@ func TestRulesTaskOrder(t *testing.T) {
 	if err := os.WriteFile(task, []byte("Fix ON_EXIT and CONTEXT and interfaces"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	// Matching entries (GC7 by its file's INDEX.tsv keywords), then curated rules, then the rest.
 	wantIDs := []string{"GC2", "GC6", "GC7", "EX4", "GT1", "GT3", "GT4", "ES1", "EX1", "EX2", "EX3"}
 	for _, phase := range []string{"build", "review"} {
 		got := rulesRun(t, root, "--task", task, "--phase", phase)
 		if len(got) < len(wantIDs) {
-			t.Fatalf("got %v want ids first %v", got, wantIDs)
+			t.Fatalf("got %v want %v", got, wantIDs)
 		}
 		for i, id := range wantIDs {
 			if ruleID(got[i]) != id {
-				t.Fatalf("phase=%s got %v want ids first %v", phase, got, wantIDs)
+				t.Fatalf("phase=%s got %v want %v", phase, got, wantIDs)
 			}
 		}
 	}
@@ -208,12 +210,9 @@ func TestRulesTaskOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	const pm1 = "PM1. Create schemas and migrations with `mix phx.gen.schema`; never hand-write a migration timestamp."
-	if got := rulesRun(t, phoenix, "--phase", "build"); strings.Contains(strings.Join(got, "\n"), "PM1.") {
-		t.Fatalf("got %v want no PM1 without a task", got)
-	}
 	got := rulesRun(t, phoenix, "--phase", "build", "--task", migration)
 	if got[0] != pm1 || !strings.Contains(strings.Join(got, "\n"), "Recipe add-reversible-migration: 1. `mix phx.gen.schema") {
-		t.Fatalf("got %v want %q first and the migration recipe", got, pm1)
+		t.Fatalf("got %v want %q first and recipe", got, pm1)
 	}
 }
 
@@ -238,8 +237,31 @@ func TestRulesCheckOrder(t *testing.T) {
 				}
 			}
 			if !reflect.DeepEqual(checks, repo.want) {
-				t.Fatalf("files=%v phase=%s got checks %v want %v at the end", repo.files, phase, checks, repo.want)
+				t.Fatalf("files=%v phase=%s got %v want %v", repo.files, phase, checks, repo.want)
 			}
+		}
+	}
+}
+
+func TestRulesFiles(t *testing.T) {
+	for _, tc := range []struct{ files, paths []string }{
+		{[]string{"main.go"}, []string{"rules/any/code.md", "rules/go/code.md"}},
+		{[]string{"pkg/store_test.go", "main.go"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/go/tests.md", "rules/go/code.md"}},
+		{[]string{"lib/shop/orders.ex"}, []string{"rules/any/code.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/config.md", "rules/elixir/otp.md", "rules/phoenix/ecto.md", "rules/phoenix/contexts.md", "rules/phoenix/suite-speed.md"}},
+		{[]string{"test/orders_live_test.exs"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/exunit.md", "rules/elixir/exunit-stubs.md", "rules/phoenix/sandbox.md", "rules/phoenix/sandbox-setup.md", "rules/phoenix/liveview-tests.md", "rules/phoenix/suite-speed.md"}},
+	} {
+		var want bytes.Buffer
+		for _, p := range tc.paths {
+			data, err := os.ReadFile(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want.Write(data)
+		}
+		var out, stderr bytes.Buffer
+		code := run(append([]string{"rules"}, tc.files...), &out, &stderr)
+		if code != 0 || stderr.Len() != 0 || !bytes.Equal(out.Bytes(), want.Bytes()) {
+			t.Fatalf("files=%v code=%d stderr=%q got %q want %q", tc.files, code, stderr.String(), out.String(), want.String())
 		}
 	}
 }
