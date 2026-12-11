@@ -19,28 +19,9 @@ type finding struct {
 func checkRepository(root string) ([]finding, []string, error) {
 	var findings []finding
 	var checks []string
-	_, goErr := os.Stat(filepath.Join(root, "go.mod"))
-	_, exErr := os.Stat(filepath.Join(root, "mix.exs"))
-	if goErr == nil {
-		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init")
-	}
-	if exErr == nil {
-		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults")
-	}
-	listed := map[string]bool{}
-	if exErr == nil {
-		data, err := os.ReadFile(filepath.Join(root, "test", "serial_reasons.txt"))
-		if err != nil && !os.IsNotExist(err) {
-			return nil, nil, err
-		}
-		for _, line := range strings.Split(string(data), "\n") {
-			fields := strings.Fields(line)
-			if len(fields) > 0 && !strings.HasPrefix(fields[0], "#") {
-				listed[fields[0]] = true
-			}
-		}
-	}
-	tests := map[string]string{}
+	var files []string
+	goModules := map[string]bool{}
+	exModules := map[string]bool{}
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -51,49 +32,104 @@ func checkRepository(root string) ([]finding, []string, error) {
 			}
 			return nil
 		}
+		files = append(files, path)
+		if entry.Name() == "go.mod" {
+			goModules[filepath.Dir(path)] = true
+		}
+		if entry.Name() == "mix.exs" {
+			exModules[filepath.Dir(path)] = true
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(goModules) > 0 {
+		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init")
+	}
+	if len(exModules) > 0 {
+		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults")
+	}
+	listed := map[string]map[string]bool{}
+	tests := map[string]map[string]string{}
+	for dir := range exModules {
+		listed[dir] = map[string]bool{}
+		tests[dir] = map[string]string{}
+		data, err := os.ReadFile(filepath.Join(dir, "test", "serial_reasons.txt"))
+		if err != nil && !os.IsNotExist(err) {
+			return nil, nil, err
+		}
+		for _, line := range strings.Split(string(data), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) > 0 && !strings.HasPrefix(fields[0], "#") {
+				listed[dir][fields[0]] = true
+			}
+		}
+	}
+	for _, path := range files {
 		rel, err := filepath.Rel(root, path)
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
 		rel = filepath.ToSlash(rel)
-		if goErr == nil && strings.HasSuffix(rel, "_test.go") {
+		goDir := manifestOwner(root, path, goModules)
+		if goDir != "" && strings.HasSuffix(rel, "_test.go") {
 			found, err := checkGo(path, rel)
 			if err != nil {
-				return err
+				return nil, nil, err
 			}
 			findings = append(findings, found...)
-		} else if goErr == nil && strings.HasSuffix(rel, ".go") {
+		} else if goDir != "" && strings.HasSuffix(rel, ".go") {
 			findings = append(findings, checkGoProduction(path, rel)...)
 		}
-		if exErr == nil && ((strings.HasPrefix(rel, "test/") && (strings.HasSuffix(rel, ".ex") || strings.HasSuffix(rel, ".exs"))) || (strings.HasPrefix(rel, "lib/") && strings.HasSuffix(rel, ".ex")) || rel == "config/runtime.exs") {
+		exDir := manifestOwner(root, path, exModules)
+		if exDir == "" {
+			continue
+		}
+		local, err := filepath.Rel(exDir, path)
+		if err != nil {
+			return nil, nil, err
+		}
+		local = filepath.ToSlash(local)
+		if (strings.HasPrefix(local, "test/") && (strings.HasSuffix(local, ".ex") || strings.HasSuffix(local, ".exs"))) || (strings.HasPrefix(local, "lib/") && strings.HasSuffix(local, ".ex")) || local == "config/runtime.exs" {
 			data, err := os.ReadFile(path)
 			if err != nil {
-				return err
+				return nil, nil, err
 			}
 			source := string(data)
-			if strings.HasPrefix(rel, "test/") {
-				tests[rel] = source
-				if strings.HasSuffix(rel, "_test.exs") {
-					findings = append(findings, checkExUnit(rel, source, listed[rel])...)
+			if strings.HasPrefix(local, "test/") {
+				tests[exDir][rel] = source
+				if strings.HasSuffix(local, "_test.exs") {
+					findings = append(findings, checkExUnit(rel, source, listed[exDir][local])...)
 				}
-			} else if rel == "config/runtime.exs" {
+			} else if local == "config/runtime.exs" {
 				findings = append(findings, checkHomeConfig(rel, source)...)
 			} else {
 				findings = append(findings, checkElixirEnv(rel, source)...)
 				findings = append(findings, checkSwallowed(rel, source)...)
 			}
 		}
-		return nil
-	})
-	if err == nil {
-		helpers := dbHelpers(tests)
-		for path, source := range tests {
+	}
+	for _, moduleTests := range tests {
+		helpers := dbHelpers(moduleTests)
+		for path, source := range moduleTests {
 			if strings.HasSuffix(path, "_test.exs") {
 				findings = append(findings, checkPerTestDB(path, source, helpers)...)
 			}
 		}
 	}
-	return findings, checks, err
+	return findings, checks, nil
+}
+
+func manifestOwner(root, path string, modules map[string]bool) string {
+	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
+		if modules[dir] {
+			return dir
+		}
+		if dir == root || filepath.Dir(dir) == dir {
+			return ""
+		}
+	}
 }
 
 func checkGo(path, rel string) ([]finding, error) {

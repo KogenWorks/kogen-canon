@@ -23,11 +23,8 @@ func fixture(t *testing.T, files map[string]string) string {
 	}
 	return root
 }
-
 func TestGoChecks(t *testing.T) {
-	root := fixture(t, map[string]string{
-		"go.mod": "module sample\n",
-		"nested/sample_test.go": `package sample
+	root := fixture(t, map[string]string{"go.mod": "module sample\n", "nested/sample_test.go": `package sample
 func test() {
  time.Sleep(1)
  t.Skip("always")
@@ -45,12 +42,7 @@ func test() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []finding{
-		{"go-test-fixed-sleep", "nested/sample_test.go", 3, "fixed sleep outside a condition-checking loop"},
-		{"go-unconditional-skip", "nested/sample_test.go", 4, "t.Skip outside an if statement"},
-		{"go-test-fixed-sleep", "nested/sample_test.go", 8, "fixed sleep outside a condition-checking loop"},
-		{"go-test-fixed-sleep", "nested/sample_test.go", 12, "fixed sleep outside a condition-checking loop"},
-	}
+	want := []finding{{"go-test-fixed-sleep", "nested/sample_test.go", 3, "fixed sleep outside a condition-checking loop"}, {"go-unconditional-skip", "nested/sample_test.go", 4, "t.Skip outside an if statement"}, {"go-test-fixed-sleep", "nested/sample_test.go", 8, "fixed sleep outside a condition-checking loop"}, {"go-test-fixed-sleep", "nested/sample_test.go", 12, "fixed sleep outside a condition-checking loop"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
@@ -58,13 +50,8 @@ func test() {
 		t.Fatal(checks)
 	}
 }
-
 func TestElixirChecks(t *testing.T) {
-	root := fixture(t, map[string]string{
-		"mix.exs": "", "test/serial_reasons.txt": "# test/unlisted_test.exs\ntest/listed_test.exs needs global state\n",
-		"test/listed_test.exs":   "use ExUnit.Case, async: false\n",
-		"test/unlisted_test.exs": "use ExUnit.Case\nuse App.DataCase, async: false\nuse ExUnit.Case,\n  async: true\nuse App.DataCase, async: true\nuse Other.Module\n",
-		"lib/app.ex": `defmodule App.Config do
+	root := fixture(t, map[string]string{"mix.exs": "", "test/serial_reasons.txt": "# test/unlisted_test.exs\ntest/listed_test.exs needs global state\n", "test/listed_test.exs": "use ExUnit.Case, async: false\n", "test/unlisted_test.exs": "use ExUnit.Case\nuse App.DataCase, async: false\nuse ExUnit.Case,\n  async: true\nuse App.DataCase, async: true\nuse Other.Module\n", "lib/app.ex": `defmodule App.Config do
  def env do
   System.get_env("CONFIG")
  end
@@ -106,7 +93,6 @@ Mix.env()
 		t.Fatal("missing reasons must list nothing")
 	}
 }
-
 func TestCommandOutput(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -128,7 +114,6 @@ func TestCommandOutput(t *testing.T) {
 		})
 	}
 }
-
 func TestUsage(t *testing.T) {
 	for _, args := range [][]string{nil, {"check"}, {"other", "."}, {"check", ".", "extra"}} {
 		var out, stderr bytes.Buffer
@@ -137,11 +122,34 @@ func TestUsage(t *testing.T) {
 		}
 	}
 }
-
 func TestExUnitAsyncMustBeTrue(t *testing.T) {
 	source := "use ExUnit.Case, async: false # async: true\nuse ExUnit.Case, async: true == false\nuse ExUnit.Case, async: true # accepted\n"
 	got := checkExUnit("test/example_test.exs", source, false)
 	if len(got) != 2 || got[0].line != 1 || got[1].line != 2 {
 		t.Fatalf("got %#v", got)
+	}
+}
+func TestNestedManifestOwnership(t *testing.T) {
+	root := fixture(t, map[string]string{
+		"go.mod": "", "nested/go.mod": "", "outer_test.go": "package p\nfunc f() { time.Sleep(1) }\n", "nested/inner_test.go": "package p\nfunc f() { time.Sleep(1) }\n",
+		"mix.exs": "", "test/nested/mix.exs": "", "test/serial_reasons.txt": "test/nested/test/a_test.exs parent reason\n",
+		"test/helper.ex":              "defmodule Helper do\n def create do\n  storage_up([])\n end\nend\n",
+		"test/outer_test.exs":         "use ExUnit.Case, async: true\ntest \"outer\" do\n Helper.create()\nend\n",
+		"test/nested/test/a_test.exs": "use ExUnit.Case\ntest \"inner\" do\n Helper.create()\nend\n",
+	})
+	got, checks, err := checkRepository(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for _, f := range got {
+		counts[f.check+" "+f.file]++
+	}
+	want := map[string]int{"go-test-fixed-sleep outer_test.go": 1, "go-test-fixed-sleep nested/inner_test.go": 1, "exunit-serial-without-reason test/nested/test/a_test.exs": 1, "per-test-db test/outer_test.exs": 1}
+	if !reflect.DeepEqual(counts, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+	if len(checks) != 9 {
+		t.Fatal(checks)
 	}
 }
