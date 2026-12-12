@@ -104,31 +104,31 @@ func duplicateBlocks(root string) ([]finding, error) {
 		return nil, err
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
+	type position struct{ file, line int }
+	index := make(map[[6]string][]position)
 	var pairs []blockPair
-	for a := range files {
-		for b := a; b < len(files); b++ {
-			x, y := files[a], files[b]
-			for i := range x.lines {
-				for j := range y.lines {
-					if a == b && j <= i {
-						continue
-					}
-					if x.lines[i].text != y.lines[j].text {
-						continue
-					}
-					length := 0
-					for i+length < len(x.lines) && j+length < len(y.lines) && (a != b || i+length < j) && x.lines[i+length].text == y.lines[j+length].text {
-						length++
-					}
-					if length < 6 {
-						continue
-					}
-					if i > 0 && j > 0 && x.lines[i-1].text == y.lines[j-1].text && (a != b || length < j-i) {
-						continue
-					}
-					pairs = append(pairs, blockPair{x.path, y.path, x.lines[i].line, y.lines[j].line})
-				}
+	for b, y := range files {
+		for j := 0; j+6 <= len(y.lines); j++ {
+			var key [6]string
+			for k := range key {
+				key[k] = y.lines[j+k].text
 			}
+			for _, pos := range index[key] {
+				a, i := pos.file, pos.line
+				x := files[a]
+				length := 0
+				for i+length < len(x.lines) && j+length < len(y.lines) && (a != b || i+length < j) && x.lines[i+length].text == y.lines[j+length].text {
+					length++
+				}
+				if length < 6 {
+					continue
+				}
+				if i > 0 && j > 0 && x.lines[i-1].text == y.lines[j-1].text && (a != b || length < j-i) {
+					continue
+				}
+				pairs = append(pairs, blockPair{x.path, y.path, x.lines[i].line, y.lines[j].line})
+			}
+			index[key] = append(index[key], position{b, j})
 		}
 	}
 	sort.Slice(pairs, func(i, j int) bool {

@@ -1,7 +1,11 @@
 package main
 
 import (
+	"fmt"
+	"path/filepath"
 	"reflect"
+	"sort"
+	"strings"
 	"testing"
 )
 
@@ -59,4 +63,83 @@ func TestDuplicateScanIncludesGitAndDeps(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v want %#v", got, want)
 	}
+}
+
+func TestDuplicateBlocksExhaustive(t *testing.T) {
+	block := "a\nb\nc\nd\ne\nf\n"
+	tests := []struct {
+		name  string
+		files map[string]string
+	}{
+		{"repeated runs", map[string]string{"a.ex": block + "g\nh\n" + block + "g\nh\ni\n"}},
+		{"overlapping", map[string]string{"a.ex": strings.Repeat(block, 3), "b.ex": strings.Repeat("q\nr\ns\nt\n", 3)}},
+		{"cross file comments and fragments", map[string]string{"a.ex": "# top\na\nb # comment\nc\n d\ne\nf\ntail\n", "b.go": "a\nb // comment\nc\nd\ne\nf\nother\n", "c.ex": "a\nb\nc\nd\ne\n"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			root := fixture(t, tc.files)
+			got, err := duplicateBlocks(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := exhaustiveBlocks(tc.files)
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("indexed findings: %#v; exhaustive findings: %#v", got, want)
+			}
+		})
+	}
+}
+
+func exhaustiveBlocks(sources map[string]string) []finding {
+	var files []blockFile
+	for path, source := range sources {
+		files = append(files, blockFile{path, normalizedLines(source, filepath.Ext(path) == ".go")})
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
+	var pairs []blockPair
+	for a := range files {
+		for b := a; b < len(files); b++ {
+			x, y := files[a], files[b]
+			for i := range x.lines {
+				for j := range y.lines {
+					if a == b && j <= i {
+						continue
+					}
+					if x.lines[i].text != y.lines[j].text {
+						continue
+					}
+					length := 0
+					for i+length < len(x.lines) && j+length < len(y.lines) && (a != b || i+length < j) && x.lines[i+length].text == y.lines[j+length].text {
+						length++
+					}
+					if length < 6 {
+						continue
+					}
+					if i > 0 && j > 0 && x.lines[i-1].text == y.lines[j-1].text && (a != b || length < j-i) {
+						continue
+					}
+					pairs = append(pairs, blockPair{x.path, y.path, x.lines[i].line, y.lines[j].line})
+				}
+			}
+		}
+	}
+	sort.Slice(pairs, func(i, j int) bool {
+		a, b := pairs[i], pairs[j]
+		if a.first != b.first {
+			return a.first < b.first
+		}
+		if a.line != b.line {
+			return a.line < b.line
+		}
+		if a.second != b.second {
+			return a.second < b.second
+		}
+		return a.otherLine < b.otherLine
+	})
+	var found []finding
+	for _, pair := range pairs {
+		found = append(found, finding{"duplicate-code-block", pair.first, pair.line, fmt.Sprintf("same block as %s:%d", pair.second, pair.otherLine)})
+	}
+	return found
 }
