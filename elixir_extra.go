@@ -77,8 +77,9 @@ func blockEnd(s string, start int) int {
 func dbHelpers(files map[string]string) map[string]bool {
 	helpers := map[string]bool{}
 	for _, s := range files {
+		masked := codeOnly(s)
 		for _, m := range defHead.FindAllStringSubmatchIndex(s, -1) {
-			if codeOnly(s)[m[0]:m[0]+3] != "def" {
+			if masked[m[0]:m[0]+3] != "def" {
 				continue
 			}
 			start := m[1] - 2
@@ -106,8 +107,9 @@ func dbHelpers(files map[string]string) map[string]bool {
 
 func checkPerTestDB(path, s string, helpers map[string]bool) []finding {
 	var out []finding
+	masked := codeOnly(s)
 	for _, m := range testHead.FindAllStringSubmatchIndex(s, -1) {
-		if codeOnly(s)[m[0]:m[0]+4] != "test" {
+		if masked[m[0]:m[0]+4] != "test" {
 			continue
 		}
 		if lifecycleWord.MatchString(s[m[2]:m[3]]) {
@@ -141,8 +143,9 @@ func checkPerTestDB(path, s string, helpers map[string]bool) []finding {
 
 func checkSwallowed(path, s string) []finding {
 	var out []finding
+	masked := codeOnly(s)
 	for _, m := range defHead.FindAllStringSubmatchIndex(s, -1) {
-		if codeOnly(s)[m[0]:m[0]+3] != "def" {
+		if masked[m[0]:m[0]+3] != "def" {
 			continue
 		}
 		if m[1] < len(s) && s[m[1]] == ':' {
