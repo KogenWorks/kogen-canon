@@ -42,3 +42,48 @@ Mix.env()
 		}
 	})
 }
+
+func TestElixirEnvSigils(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, module, literal string
+		lines                 []int
+	}{
+		{"slash", "Config", `~r/end/`, []int{5}},
+		{"escaped slash", "Config", `~r/a\/end/i`, []int{5}},
+		{"pipe", "Config", `~s|end|`, []int{5}},
+		{"regex escapes", "Config", `~r/\bend\b/`, []int{5}},
+		{"string", "Config", `"end"`, []int{5}},
+		{"literal call", "Helper", `~s|System.get_env("PORT")|`, []int{3, 5}},
+		{"raw call", "Helper", `~S|Mix.env()|`, []int{3, 5}},
+		{"hello", "Helper", `~s|hello|`, []int{3, 5}},
+		{"escaped pipe", "Helper", `~s|x\|Mix.env()|`, []int{3, 5}},
+		{"interpolation", "Helper", `~s|#{Mix.env()}|`, []int{2, 3, 5}},
+		{"regex interpolation", "Helper", `~r/#{Mix.env()}/`, []int{2, 3, 5}},
+		{"raw interpolation", "Helper", `~S|#{Mix.env()}|`, []int{3, 5}},
+		{"following code", "Helper", `~s|x|, Mix.env()`, []int{2, 3, 5}},
+		{"hash before sigil", "Helper", `~s|#|, ~s|Mix.env()|`, []int{3, 5}},
+		{"quote before sigil", "Helper", `~s|"|, ~s|Mix.env()|`, []int{3, 5}},
+		{"nested sigil interpolation", "Helper", `~s|#{ {~s/}/, Mix.env()} }|`, []int{2, 3, 5}},
+		{"nested sigil literal", "Helper", `~s|#{ ~s/Mix.env()/ }|`, []int{3, 5}},
+		{"raw regex interpolation", "Helper", `~R/#{Mix.env()}/`, []int{3, 5}},
+		{"release", "Release", `~R/end/`, []int{5}},
+		{"empty literal", "Helper", `~s||, Mix.env()`, []int{2, 3, 5}},
+		{"other letter", "Helper", `~x|Mix.env()|`, []int{2, 3, 5}},
+		{"other delimiter", "Helper", `~s<Mix.env()>`, []int{2, 3, 5}},
+		{"heredoc", "Helper", `~s"""Mix.env()"""`, []int{3, 5}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			source := "defmodule App." + tc.module + " do\n @text " + tc.literal + "\n def port, do: System.get_env(\"PORT\")\nend\nMix.env()\n"
+			var want []finding
+			for _, line := range tc.lines {
+				want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", line, "environment access outside a Config or Release module"})
+			}
+			if got := checkElixirEnv("lib/app.ex", source); !reflect.DeepEqual(got, want) {
+				t.Errorf("got %#v, want %#v", got, want)
+			}
+		})
+	}
+}

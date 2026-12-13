@@ -66,8 +66,66 @@ func checkExUnit(path, source string, listed bool) []finding {
 	return findings
 }
 
+func envCodeOnly(source string) string {
+	masked := []byte(source)
+	var code func(int, bool) int
+	code = func(i int, interpolation bool) int {
+		depth := 0
+		for i < len(source) {
+			if source[i] == '"' || source[i] == '\'' || source[i] == '#' {
+				if loc := quotedOrComment.FindStringIndex(source[i:]); loc != nil && loc[0] == 0 {
+					blankBytes(masked, i, i+loc[1])
+					i += loc[1]
+					continue
+				}
+			}
+			if interpolation {
+				if source[i] == '{' {
+					depth++
+				} else if source[i] == '}' {
+					if depth == 0 {
+						blankBytes(masked, i, i+1)
+						return i + 1
+					}
+					depth--
+				}
+			}
+			if source[i] != '~' || i+2 >= len(source) || !strings.ContainsRune("rRsS", rune(source[i+1])) || (source[i+2] != '/' && source[i+2] != '|') {
+				i++
+				continue
+			}
+			delim := source[i+2]
+			interpolate := source[i+1] == 'r' || source[i+1] == 's'
+			blankBytes(masked, i, i+3)
+			i += 3
+			for i < len(source) {
+				if source[i] == '\\' && i+1 < len(source) {
+					blankBytes(masked, i, i+2)
+					i += 2
+					continue
+				}
+				if source[i] == delim {
+					blankBytes(masked, i, i+1)
+					i++
+					break
+				}
+				if interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {
+					blankBytes(masked, i, i+2)
+					i = code(i+2, true)
+					continue
+				}
+				blankBytes(masked, i, i+1)
+				i++
+			}
+		}
+		return i
+	}
+	code(0, false)
+	return string(masked)
+}
+
 func checkElixirEnv(path, source string) []finding {
-	source = codeOnly(source)
+	source = envCodeOnly(source)
 	tokens := regexp.MustCompile(`\bdefmodule\s+([A-Za-z_][A-Za-z0-9_.]*)|\b(do|fn|end)\b(:?)`)
 	type scope struct{ module string }
 	var stack []scope
