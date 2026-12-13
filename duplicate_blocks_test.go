@@ -147,3 +147,36 @@ func exhaustiveBlocks(sources map[string]string) []finding {
 	}
 	return found
 }
+
+func TestDuplicateBlocksAfterElixirLiterals(t *testing.T) {
+	for _, literal := range []string{"~s(can't)", "~r/can't/", "?'", "?\""} {
+		for _, comments := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/comments=%t", literal, comments), func(t *testing.T) {
+				t.Parallel()
+				files := map[string]string{"mix.exs": "defmodule Sample.MixProject do\n use Mix.Project\n def project, do: [app: :sample, version: \"0.1.0\"]\nend\n"}
+				for _, name := range []string{"a", "b"} {
+					source := fmt.Sprintf("defmodule %s do\n  @label %s\n", strings.ToUpper(name), literal)
+					for i := 1; i <= 6; i++ {
+						if comments {
+							source += fmt.Sprintf("  # same note %d\n", i)
+						} else {
+							source += fmt.Sprintf("  def f%d, do: %d # %s\n", i, i, name)
+						}
+					}
+					files[name+".ex"] = source + "end\n"
+				}
+				got, _, err := checkRepository(fixture(t, files))
+				if err != nil {
+					t.Fatal(err)
+				}
+				var want []finding
+				if !comments {
+					want = []finding{{"duplicate-code-block", "a.ex", 2, "same block as b.ex:2"}}
+				}
+				if !reflect.DeepEqual(got, want) {
+					t.Fatalf("findings: %#v; expected: %#v", got, want)
+				}
+			})
+		}
+	}
+}
