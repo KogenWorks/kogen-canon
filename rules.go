@@ -203,20 +203,24 @@ func detectStacks(root string) map[string]bool {
 					return filepath.SkipDir
 				}
 			}
-			if entry.Name() == "go.mod" {
+			if entry.Type()&fs.ModeSymlink != 0 {
+				return nil
+			}
+			switch entry.Name() {
+			case "go.mod":
 				if _, err := os.Stat(path); err == nil {
 					stacks["go"] = true
-					return filepath.SkipAll
+				}
+			case "mix.exs":
+				if mix, err := os.ReadFile(path); err == nil {
+					stacks["elixir"] = true
+					if strings.Contains(string(mix), "{:phoenix,") {
+						stacks["phoenix"] = true
+					}
 				}
 			}
 			return nil
 		})
-	}
-	if mix, err := os.ReadFile(filepath.Join(root, "mix.exs")); err == nil {
-		stacks["elixir"] = true
-		if strings.Contains(string(mix), "{:phoenix,") {
-			stacks["phoenix"] = true
-		}
 	}
 	if _, err := os.Stat(filepath.Join(root, "package.json")); err == nil {
 		stacks["static-site"] = true
