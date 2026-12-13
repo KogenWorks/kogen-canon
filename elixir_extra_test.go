@@ -30,6 +30,85 @@ end
 	}
 }
 
+func TestSetupDatabaseCreation(t *testing.T) {
+	support := `defmodule Support do
+ def first do
+  second()
+ end
+ def second do
+  pg_ok!("createdb", [])
+ end
+ def seed do
+  pg_ok!("psql", [])
+ end
+end
+`
+	helpers := dbHelpers(map[string]string{"support.ex": support})
+	source := `defmodule Example do
+ setup %{name: name} do
+  Support.first()
+  System.cmd("createdb", [name])
+  Support.seed()
+  # Support.first()
+  message = "createdb and storage_up"
+ end
+ setup_all do
+  Support.first()
+ end
+ describe "database lifecycle" do
+  setup do
+   Support.first()
+  end
+ end
+ test "ordinary" do
+  Support.first()
+ end
+end
+`
+	got := checkPerTestDB("test/example_test.exs", source, helpers)
+	want := []finding{{"per-test-db", "test/example_test.exs", 3, "test creates a database"}, {"per-test-db", "test/example_test.exs", 4, "test creates a database"}, {"per-test-db", "test/example_test.exs", 18, "test creates a database"}}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for _, expected := range want {
+		found := false
+		for _, actual := range got {
+			found = found || actual == expected
+		}
+		if !found {
+			t.Errorf("got %v, want finding %v", got, expected)
+		}
+	}
+}
+
+func TestSetupAndTestDatabaseCalls(t *testing.T) {
+	source := `defmodule Example do
+ def first do
+  Example.second "name"
+ end
+ def second(name) do
+  System.cmd("createdb", [])
+ end
+ setup do
+  Example.first "name"
+  query("CREATE DATABASE x")
+ end
+ test "createdb" do
+  System.cmd("createdb", [])
+ end
+end
+`
+	helpers := dbHelpers(map[string]string{"example.exs": source})
+	findings := checkPerTestDB("test/example_test.exs", source, helpers)
+	var lines []int
+	for _, f := range findings {
+		lines = append(lines, f.line)
+	}
+	if !reflect.DeepEqual(lines, []int{13, 9, 10}) {
+		t.Fatal(findings)
+	}
+}
+
 func TestSwallowedErrors(t *testing.T) {
 	source := `def run do
  risky()

@@ -6,13 +6,13 @@ import (
 )
 
 var exTokens = regexp.MustCompile(`(?s)""".*?"""|'''.*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|\b(?:do|fn|end)\b:?`)
-var dbCall = regexp.MustCompile(`(?i)\bstorage_up\b|\bCREATE\s+DATABASE\b`)
+var dbCall = regexp.MustCompile(`(?i:\bstorage_up\b|\bCREATE\s+DATABASE\b)|"createdb"`)
 var quotedOrComment = regexp.MustCompile(`(?s)""".*?"""|'''.*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*`)
 
 // Mask non-code while retaining offsets and SQL statements in string literals.
 func dbSource(s string) string {
 	return quotedOrComment.ReplaceAllStringFunc(s, func(token string) string {
-		if token[0] != '#' && regexp.MustCompile(`(?i)\bCREATE\s+DATABASE\b`).MatchString(token) {
+		if token[0] != '#' && (token == `"createdb"` || regexp.MustCompile(`(?i)\bCREATE\s+DATABASE\b`).MatchString(token)) {
 			return token
 		}
 		return strings.Map(func(r rune) rune {
@@ -26,6 +26,8 @@ func dbSource(s string) string {
 
 var lifecycleWord = regexp.MustCompile(`(?i)\blifecycle\b`)
 var testHead = regexp.MustCompile(`\btest\s+"([^"\n]*)"[^\n]*?\bdo\b`)
+var setupHead = regexp.MustCompile(`(?m)^[ \t]*setup\b[^\n]*\bdo\b[ \t]*$`)
+var describeHead = regexp.MustCompile(`\bdescribe\s+"([^"\n]*)"[^\n]*?\bdo\b`)
 var defHead = regexp.MustCompile(`\bdefp?\s+([a-zA-Z_][\w!?]*)[^\n]*?\bdo\b`)
 var discarded = regexp.MustCompile(`^\s*(?:(_[\w]*)|\{\s*:error\s*,\s*(_[\w]*)\s*\})\s*->\s*(.*)$`)
 var numeric = regexp.MustCompile(`^[+-]?[0-9][0-9_]*(?:\.[0-9_]+)?\s*(?:#.*)?$`)
@@ -74,8 +76,38 @@ func blockEnd(s string, start int) int {
 	return len(s)
 }
 
+func createsDB(line, calls, module string, helpers map[string]bool) bool {
+	if dbCall.MatchString(line) {
+		return true
+	}
+	for name := range helpers {
+		call := regexp.QuoteMeta(name)
+		if module != "" && strings.HasPrefix(name, module+".") {
+			call = `(?:` + regexp.QuoteMeta(module+".") + `)?` + regexp.QuoteMeta(strings.TrimPrefix(name, module+"."))
+		}
+		re := regexp.MustCompile(`\b` + call + `(?:\s*\(|\s+[a-zA-Z_"0-9])`)
+		for _, loc := range re.FindAllStringIndex(calls, -1) {
+			if loc[0] == 0 || (calls[loc[0]-1] != '.' && calls[loc[0]-1] != ':') {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func dbCallSource(s string) string {
+	masked := []byte(codeOnly(s))
+	for _, loc := range quotedOrComment.FindAllStringIndex(s, -1) {
+		if s[loc[0]] != '#' {
+			masked[loc[0]] = '0'
+		}
+	}
+	return string(masked)
+}
+
 func dbHelpers(files map[string]string) map[string]bool {
-	helpers := map[string]bool{}
+	type function struct{ name, module, body, calls string }
+	var functions []function
 	for _, s := range files {
 		masked := codeOnly(s)
 		for _, m := range defHead.FindAllStringSubmatchIndex(s, -1) {
@@ -92,13 +124,21 @@ func dbHelpers(files map[string]string) map[string]bool {
 					end += m[1]
 				}
 			}
-			if dbCall.MatchString(dbSource(s[start:end])) {
-				name := s[m[2]:m[3]]
-				module := enclosingModule(s, m[0])
-				if module != "" {
-					name = module + "." + name
-				}
-				helpers[name] = true
+			name := s[m[2]:m[3]]
+			module := enclosingModule(s, m[0])
+			if module != "" {
+				name = module + "." + name
+			}
+			functions = append(functions, function{name, module, dbSource(s[start:end]), dbCallSource(s[start:end])})
+		}
+	}
+	helpers := map[string]bool{}
+	for changed := true; changed; {
+		changed = false
+		for _, f := range functions {
+			if !helpers[f.name] && createsDB(f.body, f.calls, f.module, helpers) {
+				helpers[f.name] = true
+				changed = true
 			}
 		}
 	}
@@ -108,32 +148,31 @@ func dbHelpers(files map[string]string) map[string]bool {
 func checkPerTestDB(path, s string, helpers map[string]bool) []finding {
 	var out []finding
 	masked := codeOnly(s)
+	var blocks [][2]int
 	for _, m := range testHead.FindAllStringSubmatchIndex(s, -1) {
-		if masked[m[0]:m[0]+4] != "test" {
-			continue
+		if masked[m[0]:m[0]+4] == "test" && !lifecycleWord.MatchString(s[m[2]:m[3]]) {
+			blocks = append(blocks, [2]int{m[0], m[1]})
 		}
-		if lifecycleWord.MatchString(s[m[2]:m[3]]) {
-			continue
-		}
-		start := m[1] - 2
-		end := blockEnd(s, start)
-		body := dbSource(s[m[1]:end])
-		for i, line := range strings.Split(body, "\n") {
-			found := dbCall.MatchString(strings.SplitN(line, "#", 2)[0])
-			for name := range helpers {
-				call := name
-				module := enclosingModule(s, m[0])
-				if module != "" && strings.HasPrefix(name, module+".") {
-					call = strings.TrimPrefix(name, module+".")
-				}
-				re := regexp.MustCompile(`\b` + regexp.QuoteMeta(call) + `(?:\s*\(|\s+[a-zA-Z_"0-9])`)
-				for _, loc := range re.FindAllStringIndex(line, -1) {
-					if loc[0] == 0 || (line[loc[0]-1] != '.' && line[loc[0]-1] != ':') {
-						found = true
-					}
-				}
+	}
+	for _, m := range setupHead.FindAllStringIndex(masked, -1) {
+		exempt := false
+		for _, d := range describeHead.FindAllStringSubmatchIndex(s[:m[0]], -1) {
+			if masked[d[0]:d[0]+8] == "describe" && lifecycleWord.MatchString(s[d[2]:d[3]]) && blockEnd(s, d[1]-2) > m[0] {
+				exempt = true
 			}
-			if found {
+		}
+		if !exempt {
+			blocks = append(blocks, [2]int{m[0], m[1]})
+		}
+	}
+	for _, m := range blocks {
+		start := strings.LastIndex(masked[m[0]:m[1]], "do") + m[0]
+		end := blockEnd(s, start)
+		module := enclosingModule(s, m[0])
+		body := s[m[1]:end]
+		calls := strings.Split(dbCallSource(body), "\n")
+		for i, line := range strings.Split(dbSource(body), "\n") {
+			if createsDB(line, calls[i], module, helpers) {
 				out = append(out, finding{"per-test-db", path, strings.Count(s[:m[1]], "\n") + i + 1, "test creates a database"})
 			}
 		}
