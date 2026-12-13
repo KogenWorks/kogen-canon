@@ -143,6 +143,40 @@ func TestExUnitAsyncMustBeTrue(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
+	for _, tc := range []struct {
+		name, source   string
+		listed, serial bool
+	}{
+		{"bracketed", "use Studio.DataCase, [async: true]", false, false},
+		{"last", "use ExUnit.Case, [tag: :slow, async: true ]", false, false},
+		{"first", "use ExUnit.Case, [async: true, tag: :fast]", false, false},
+		{"false", "use ExUnit.Case, [async: false]", false, true},
+		{"absent", "use ExUnit.Case, [tag: :slow]", false, true},
+		{"empty", "use ExUnit.Case, []", false, true},
+		{"dynamic", "use ExUnit.Case, [tag: :slow, async: enabled]", false, true},
+		{"trueish", "use ExUnit.Case, [async: trueish]", false, true},
+		{"conjunction", "use Studio.DataCase, [async: true && enabled]", false, true},
+		{"nested", "use ExUnit.Case, [tag: [async: true]]", false, true},
+		{"nested comma", "use ExUnit.Case, [tag: [async: true, level: 1]]", false, true},
+		{"nested tuple", "use ExUnit.Case, [tag: {:slow, async: true, level: 1}]", false, true},
+		{"nested call", "use ExUnit.Case, [tag: settings(:slow, async: true, level: 1)]", false, true},
+		{"list expression", "use ExUnit.Case, [async: true] ++ options", false, true},
+		{"two lists expression", "use ExUnit.Case, [async: true] ++ [tag: :slow]", false, true},
+		{"bare", "use ExUnit.Case, async: true", false, false},
+		{"multiline", "use ExUnit.Case,\n async: true", false, false},
+		{"listed", "use ExUnit.Case, [async: false]", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := checkExUnit("test/example_test.exs", "\n"+tc.source, tc.listed)
+			var want []finding
+			if tc.serial {
+				want = []finding{{"exunit-serial-without-reason", "test/example_test.exs", 2, "serial test module has no listed reason"}}
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("received %#v, expected %#v", got, want)
+			}
+		})
+	}
 }
 func TestNestedManifestOwnership(t *testing.T) {
 	root := fixture(t, map[string]string{
@@ -162,7 +196,7 @@ func TestNestedManifestOwnership(t *testing.T) {
 	}
 	want := map[string]int{"go-test-fixed-sleep outer_test.go": 1, "go-test-fixed-sleep nested/inner_test.go": 1, "exunit-serial-without-reason test/nested/test/a_test.exs": 1, "per-test-db test/outer_test.exs": 1}
 	if !reflect.DeepEqual(counts, want) {
-		t.Fatalf("got %#v, want %#v", got, want)
+		t.Fatalf("got %#v, want %#v", counts, want)
 	}
 	if len(checks) != 12 {
 		t.Fatal(checks)
@@ -199,21 +233,8 @@ func TestDirectProvider(t *testing.T) {
 		module string
 		want   bool
 	}{
-		{"example.org/kogen-doctor/v2", true},
-		{"example.org/kogen/v10", true},
-		{"kogen/v2", true},
-		{`"example.org/kogen-doctor/v99"`, true},
-		{"example.org/kogen-executor/v2", false},
-		{"example.org/sample/v2", false},
-		{"example.org/kogen-tools/other", false},
-		{"example.org/kogen-doctor/other", false},
-		{"example.org/kogen-doctor/v2/internal", false},
-		{"example.org/kogen-doctor/v2/v3", false},
-		{"example.org/kogen-doctor/v0", false},
-		{"example.org/kogen-doctor/v1", false},
-		{"example.org/kogen-doctor/v02", false},
-		{"example.org/kogen-doctor/v2beta", false},
-		{"example.org/kogen-doctor/2", false},
+		{"example.org/kogen-doctor/v2", true}, {"example.org/kogen/v10", true}, {"kogen/v2", true}, {`"example.org/kogen-doctor/v99"`, true},
+		{"example.org/kogen-executor/v2", false}, {"example.org/sample/v2", false}, {"example.org/kogen-tools/other", false}, {"example.org/kogen-doctor/other", false}, {"example.org/kogen-doctor/v2/internal", false}, {"example.org/kogen-doctor/v2/v3", false}, {"example.org/kogen-doctor/v0", false}, {"example.org/kogen-doctor/v1", false}, {"example.org/kogen-doctor/v02", false}, {"example.org/kogen-doctor/v2beta", false}, {"example.org/kogen-doctor/2", false},
 	} {
 		t.Run(tc.module, func(t *testing.T) {
 			root := fixture(t, map[string]string{"go.mod": "module " + tc.module + "\n", "a.go": "package a\nvar key = \"OPENAI_API_KEY\"\n"})

@@ -24,8 +24,42 @@ func checkExUnit(path, source string, listed bool) []finding {
 			i++
 			options += " " + lines[i]
 		}
-		option := asyncOption.FindStringSubmatch(strings.SplitN(options, "#", 2)[0])
-		if option == nil || strings.TrimSpace(option[1]) != "true" {
+		options = strings.SplitN(options, "#", 2)[0]
+		trimmed := strings.TrimSpace(options)
+		async := false
+		if strings.HasPrefix(trimmed, ",") && strings.HasPrefix(strings.TrimSpace(trimmed[1:]), "[") && strings.HasSuffix(trimmed, "]") {
+			list := strings.TrimSpace(trimmed[1:])[1:]
+			depth, entry := 0, 0
+		listEntries:
+			for j, c := range list {
+				switch c {
+				case '[', '{', '(':
+					depth++
+				case ']':
+					if depth == 0 {
+						if strings.TrimSpace(list[j+1:]) != "" {
+							option := asyncOption.FindStringSubmatch(options)
+							async = option != nil && strings.TrimSpace(option[1]) == "true"
+						} else {
+							async = async || strings.TrimSpace(list[entry:j]) == "async: true"
+						}
+						break listEntries
+					}
+					depth--
+				case '}', ')':
+					depth--
+				case ',':
+					if depth == 0 {
+						async = async || strings.TrimSpace(list[entry:j]) == "async: true"
+						entry = j + 1
+					}
+				}
+			}
+		} else {
+			option := asyncOption.FindStringSubmatch(options)
+			async = option != nil && strings.TrimSpace(option[1]) == "true"
+		}
+		if !async {
 			findings = append(findings, finding{"exunit-serial-without-reason", path, start + 1, "serial test module has no listed reason"})
 		}
 	}
