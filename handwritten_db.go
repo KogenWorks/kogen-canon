@@ -75,12 +75,28 @@ func handwrittenCode(source string) string {
 
 func checkHandwrittenDB(path, source string) []finding {
 	code := handwrittenCode(source)
-	if dataCaseUse.MatchString(code) {
-		return nil
+	type module struct{ start, end int }
+	var modules []module
+	for _, loc := range moduleHead.FindAllStringIndex(code, -1) {
+		modules = append(modules, module{loc[0], blockEnd(code, loc[1]-2)})
 	}
-	loc := handwrittenCall.FindStringIndex(code)
-	if loc == nil {
-		return nil
+	owner := func(at int) int {
+		id := -1
+		for i, m := range modules {
+			if m.start <= at && at < m.end {
+				id = i
+			}
+		}
+		return id
 	}
-	return []finding{{"handwritten-test-db", path, strings.Count(code[:loc[0]], "\n") + 1, "test manages its own database connection"}}
+	exempt := map[int]bool{}
+	for _, loc := range dataCaseUse.FindAllStringIndex(code, -1) {
+		exempt[owner(loc[0])] = true
+	}
+	for _, loc := range handwrittenCall.FindAllStringIndex(code, -1) {
+		if !exempt[owner(loc[0])] {
+			return []finding{{"handwritten-test-db", path, strings.Count(code[:loc[0]], "\n") + 1, "test manages its own database connection"}}
+		}
+	}
+	return nil
 }
