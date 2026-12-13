@@ -92,6 +92,20 @@ Mix.env()
 	if len(checkExUnit("test/missing_test.exs", "use ExUnit.Case", false)) != 1 {
 		t.Fatal("missing reasons must list nothing")
 	}
+	source := `defmodule App.Worker do
+ # System.get_env("EXAMPLE")
+ @moduledoc "Mix.env() and #{Mix.env()}"
+ @doc '''
+ Mix.env()
+ '''
+ def a, do: System.get_env("A") # Mix.env()
+ def b, do: Mix.env() # comment
+end
+`
+	want := []finding{{"elixir-env-in-lib", "lib/example.ex", 7, "environment access outside a Config or Release module"}, {"elixir-env-in-lib", "lib/example.ex", 8, "environment access outside a Config or Release module"}}
+	if got := checkElixirEnv("lib/example.ex", source); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
 }
 func TestCommandOutput(t *testing.T) {
 	for _, tc := range []struct {
@@ -123,10 +137,11 @@ func TestUsage(t *testing.T) {
 	}
 }
 func TestExUnitAsyncMustBeTrue(t *testing.T) {
-	source := "use ExUnit.Case, async: false # async: true\nuse ExUnit.Case, async: true == false\nuse ExUnit.Case, async: true # accepted\n"
+	source := "use ExUnit.Case, async: false # async: true\nuse ExUnit.Case, async: true == false\nuse ExUnit.Case, async: true # accepted\n@moduledoc '''\nuse ExUnit.Case\n'''\nuse ExUnit.Case # serial\nuse ExUnit.Case,\n async: true\n"
 	got := checkExUnit("test/example_test.exs", source, false)
-	if len(got) != 2 || got[0].line != 1 || got[1].line != 2 {
-		t.Fatalf("got %#v", got)
+	want := []finding{{"exunit-serial-without-reason", "test/example_test.exs", 1, "serial test module has no listed reason"}, {"exunit-serial-without-reason", "test/example_test.exs", 2, "serial test module has no listed reason"}, {"exunit-serial-without-reason", "test/example_test.exs", 7, "serial test module has no listed reason"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
 	}
 }
 func TestNestedManifestOwnership(t *testing.T) {

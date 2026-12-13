@@ -11,7 +11,7 @@ func checkExUnit(path, source string, listed bool) []finding {
 	}
 	useCase := regexp.MustCompile(`^\s*use\s+([A-Za-z_][A-Za-z0-9_.]*)\b(.*)$`)
 	asyncOption := regexp.MustCompile(`\basync:\s*([^,#\n]+)`)
-	lines := strings.Split(source, "\n")
+	lines := strings.Split(codeOnly(source), "\n")
 	var findings []finding
 	for i := 0; i < len(lines); i++ {
 		match := useCase.FindStringSubmatch(lines[i])
@@ -33,8 +33,8 @@ func checkExUnit(path, source string, listed bool) []finding {
 }
 
 func checkElixirEnv(path, source string) []finding {
-	// Strings and comments are tokens too, so their do/end text cannot alter scope.
-	tokens := regexp.MustCompile(`"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|\bdefmodule\s+([A-Za-z_][A-Za-z0-9_.]*)|\b(do|fn|end)\b(:?)`)
+	source = codeOnly(source)
+	tokens := regexp.MustCompile(`\bdefmodule\s+([A-Za-z_][A-Za-z0-9_.]*)|\b(do|fn|end)\b(:?)`)
 	type scope struct{ module string }
 	var stack []scope
 	pending := ""
@@ -43,7 +43,6 @@ func checkElixirEnv(path, source string) []finding {
 	matches := tokens.FindAllStringSubmatchIndex(source, -1)
 	next := 0
 	for lineNo, line := range strings.Split(source, "\n") {
-		// Process scope tokens before each call (and the rest of the line after it).
 		call := strings.Index(line, "System.get_env")
 		mix := strings.Index(line, "Mix.env")
 		if call < 0 || (mix >= 0 && mix < call) {
