@@ -80,3 +80,52 @@ func TestGoInitSiblingHook(t *testing.T) {
 		})
 	}
 }
+
+func TestGoInitHookVariable(t *testing.T) {
+	tests := []struct {
+		name, declaration, init string
+		want                    bool
+	}{
+		{"named function type", "type Hook func(); var onStart Hook", "onStart = func() {}", true},
+		{"parenthesized function type", "type Hook (func()); var onStart (Hook)", "onStart = func() {}", true},
+		{"generic function type", "type Hook[T, U any] func(T, U); var onStart Hook[int, string]", "onStart = func(int, string) {}", true},
+		{"generic single argument type", "type Hook[T any] func(T); var onStart Hook[int]", "onStart = func(int) {}", true},
+		{"named function alias", "type Hook = func(); var onStart Hook", "onStart = func() {}", true},
+		{"parenthesized function value", "func noop() {}; var onStart = (noop)", "onStart = noop", true},
+		{"function value", "func noop() {}; var onStart = noop", "onStart = noop", true},
+		{"typed group", "type Hook func(); var first, second Hook = nil, nil", "second = func() {}", true},
+		{"generic data type", "type Box[T any] struct{ value T }; var item Box[int]", "item = Box[int]{}", false},
+		{"first name of a group", "var count, cb = 1, func() {}", "count = 2", false},
+		{"second name of a group", "var count, cb = 1, func() {}", "cb = func() {}", true},
+		{"named data type", "type Count int; var count Count", "count = 1", false},
+		{"data value", "var size = 3; var limit = size", "limit = 2", false},
+		{"local closure", "", "local := func() {}; local()", false},
+		{"shadowed hook", "type Hook func(); var onStart Hook", "onStart := func() {}; onStart()", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			root := fixture(t, map[string]string{
+				"go.mod":          "module sample\n",
+				"library/hook.go": "package library\n" + tc.declaration + "\nfunc init() { " + tc.init + " }\n",
+			})
+			got, _, err := checkRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var locations []string
+			for _, f := range got {
+				if f.check == "go-init" {
+					locations = append(locations, fmt.Sprintf("%s:%d", f.file, f.line))
+				}
+			}
+			var want []string
+			if tc.want {
+				want = []string{"library/hook.go:3"}
+			}
+			if !reflect.DeepEqual(locations, want) {
+				t.Errorf("locations: %v; expected %v", locations, want)
+			}
+		})
+	}
+}
