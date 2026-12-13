@@ -21,13 +21,13 @@ rules/phoenix/contexts.md	phoenix	lib/**,config/**	context,scope,Oban,worker,Pho
 rules/go/tests.md	go	*_test.go	go test,t.Run,table,t.Parallel,TempDir	403	rules	GT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none	GT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown
 rules/go/code.md	go	*.go	error,context,panic,interface,init	231	rules	GC2:revive context-as-argument;GC6:none;GC7:gochecknoinits,gochecknoglobals	GC2:yes;GC6:yes;GC7:yes
 rules/static-site/build.md	static-site	package.json,vite.config.*,*.html,src/**	Tailwind,Vite,static,page,build	632	rules	WB2:none;WB4:none;WB5:none;WB6:none;WB7:none;WB8:none;WB9:none	WB2:yes;WB4:unknown;WB5:yes;WB6:unknown;WB7:unknown;WB8:unknown;WB9:unknown
-recipes/phoenix/move-suite-to-sql-sandbox.md	phoenix	test/**,config/test.exs	sandbox,DataCase,database clone,slow suite	1246	recipes	-	-
+recipes/phoenix/move-suite-to-sql-sandbox.md	phoenix	test/**,config/test.exs	sandbox,DataCase,database clone,slow suite	1356	recipes	-	-
 recipes/phoenix/test-processes-under-sandbox.md	phoenix	test/**	OwnershipError,Task,allow,checkout	670	recipes	-	-
-recipes/phoenix/partition-ci-suite.md	phoenix	.github/**,config/test.exs	partitions,CI,matrix	403	recipes	-	-
+recipes/phoenix/partition-ci-suite.md	phoenix	.github/**,config/test.exs	partitions,CI,matrix	553	recipes	-	-
 recipes/phoenix/add-reversible-migration.md	phoenix	priv/repo/migrations/**	migration,column,rollback	422	recipes	-	-
 recipes/phoenix/test-liveview-handler.md	phoenix	test/**/*_live_test.exs	LiveView,handler,phx-click	471	recipes	-	-
-recipes/elixir/parallelize-slow-exunit-suite.md	elixir	test/**	slow tests,async,parallel,serialised,query count	1626	recipes	-	-
-recipes/elixir/split-slow-test-module.md	elixir	test/**	slow module,split,describe	389	recipes	-	-
+recipes/elixir/parallelize-slow-exunit-suite.md	elixir	test/**	slow tests,async,parallel,serialised,query count	3027	recipes	-	-
+recipes/elixir/split-slow-test-module.md	elixir	test/**	slow module,split,describe	591	recipes	-	-
 recipes/elixir/serialize-shared-state-with-groups.md	elixir	test/**	put_env,group,global state	367	recipes	-	-
 recipes/elixir/reproduce-flaky-test.md	elixir	test/**	flaky,seed,repeat-until-failure	403	recipes	-	-
 recipes/elixir/stub-http-with-req-test.md	elixir	test/**,config/test.exs	Req.Test,HTTP,stub	331	recipes	-	-

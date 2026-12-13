@@ -6,6 +6,6 @@ Use when tests clone a database, start a repo per test, or lack `DataCase`/`Conn
 5. Pick one module that clones or starts a repo; replace its setup with `use <App>.DataCase, async: true`; delete the clone helper's use there.
 6. Run that module alone, then twice with `--seed 0` and a random seed.
 7. If a spawned process fails with a checkout error, add `Sandbox.allow(<App>.Repo, self(), pid)`; for `Task`, call it from the test process so `$callers` carries over.
-8. Repeat per module, oldest and slowest first (`mix test --slowest 20`).
+8. Repeat per module, oldest and slowest first (`mix test --slowest 20` for diagnosis only).
 9. When no caller remains, delete the clone helper and its `grep -rn` references.
-10. Run the full suite twice; compare wall time and the set of test names with the start.
+10. Run the full `mix test` twice under matched conditions; compare wall time and the set of test names with the start, following `recipes/elixir/parallelize-slow-exunit-suite.md`.
