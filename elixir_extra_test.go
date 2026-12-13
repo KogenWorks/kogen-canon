@@ -135,13 +135,25 @@ def delay do
 rescue
  _ -> 5_000
 end
+def example do
+ """
+ naïve 日本語
+ {:error, _reason} -> :error
+ rescue
+  _ -> :error
+ end do
+ """
+ case read() do
+  {:error, _reason} -> :error
+ end
+end
 `
 	got := checkSwallowed("lib/a.ex", source)
 	var lines []int
 	for _, f := range got {
 		lines = append(lines, f.line)
 	}
-	if !reflect.DeepEqual(lines, []int{4, 8}) {
+	if !reflect.DeepEqual(lines, []int{4, 8, 35}) {
 		t.Fatal(got)
 	}
 }

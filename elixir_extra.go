@@ -33,15 +33,19 @@ var discarded = regexp.MustCompile(`^\s*(?:(_[\w]*)|\{\s*:error\s*,\s*(_[\w]*)\s
 var numeric = regexp.MustCompile(`^[+-]?[0-9][0-9_]*(?:\.[0-9_]+)?\s*(?:#.*)?$`)
 var envFallback = regexp.MustCompile(`(?s)System\.get_env\s*\(\s*"(?:\\.|[^"\\])*"\s*(?:,\s*"([^"]*)"\s*\)|\)\s*\|\|\s*"([^"]*)")`)
 
+func blankBytes(b []byte, start, end int) {
+	for i := start; i < end; i++ {
+		if b[i] != '\n' {
+			b[i] = ' '
+		}
+	}
+}
+
 // codeOnly keeps byte offsets intact while hiding comments and strings.
 func codeOnly(s string) string {
 	b := []byte(s)
 	for _, loc := range quotedOrComment.FindAllStringIndex(s, -1) {
-		for i := loc[0]; i < loc[1]; i++ {
-			if b[i] != '\n' {
-				b[i] = ' '
-			}
-		}
+		blankBytes(b, loc[0], loc[1])
 	}
 	return string(b)
 }
@@ -183,6 +187,12 @@ func checkPerTestDB(path, s string, helpers map[string]bool) []finding {
 func checkSwallowed(path, s string) []finding {
 	var out []finding
 	masked := codeOnly(s)
+	heredocs := []byte(s)
+	for _, loc := range quotedOrComment.FindAllStringIndex(s, -1) {
+		if strings.HasPrefix(s[loc[0]:loc[1]], `"""`) || strings.HasPrefix(s[loc[0]:loc[1]], `'''`) {
+			blankBytes(heredocs, loc[0], loc[1])
+		}
+	}
 	for _, m := range defHead.FindAllStringSubmatchIndex(s, -1) {
 		if masked[m[0]:m[0]+3] != "def" {
 			continue
@@ -196,7 +206,7 @@ func checkSwallowed(path, s string) []finding {
 		}
 		start := m[1] - 2
 		end := blockEnd(s, start)
-		body := s[m[1]:end]
+		body := string(heredocs[m[1]:end])
 		rescueDepth := -1
 		depth := 1
 		lines := strings.Split(body, "\n")
