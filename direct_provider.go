@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -14,6 +15,9 @@ func isKogenComponent(manifest string) bool {
 			name := fields[1]
 			if unquoted, err := strconv.Unquote(name); err == nil {
 				name = unquoted
+			}
+			if matched, _ := regexp.MatchString(`^v([2-9]|[1-9][0-9]+)$`, path.Base(name)); matched {
+				name = path.Dir(name)
 			}
 			name = path.Base(name)
 			return name != "kogen-executor" && (name == "kogen" || strings.HasPrefix(name, "kogen-"))

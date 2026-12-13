@@ -195,6 +195,50 @@ func TestDirectProvider(t *testing.T) {
 	if !reflect.DeepEqual(provider, want) {
 		t.Fatalf("got %#v, want %#v", provider, want)
 	}
+	for _, tc := range []struct {
+		module string
+		want   bool
+	}{
+		{"example.org/kogen-doctor/v2", true},
+		{"example.org/kogen/v10", true},
+		{"kogen/v2", true},
+		{`"example.org/kogen-doctor/v99"`, true},
+		{"example.org/kogen-executor/v2", false},
+		{"example.org/sample/v2", false},
+		{"example.org/kogen-tools/other", false},
+		{"example.org/kogen-doctor/other", false},
+		{"example.org/kogen-doctor/v2/internal", false},
+		{"example.org/kogen-doctor/v2/v3", false},
+		{"example.org/kogen-doctor/v0", false},
+		{"example.org/kogen-doctor/v1", false},
+		{"example.org/kogen-doctor/v02", false},
+		{"example.org/kogen-doctor/v2beta", false},
+		{"example.org/kogen-doctor/2", false},
+	} {
+		t.Run(tc.module, func(t *testing.T) {
+			root := fixture(t, map[string]string{"go.mod": "module " + tc.module + "\n", "a.go": "package a\nvar key = \"OPENAI_API_KEY\"\n"})
+			got, _, err := checkRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			count := 0
+			for _, f := range got {
+				if f.check == "go-direct-provider-api" {
+					count++
+					if f.file != "a.go" || f.line != 2 {
+						t.Errorf("finding %#v; expected a.go:2", f)
+					}
+				}
+			}
+			want := 0
+			if tc.want {
+				want = 1
+			}
+			if count != want {
+				t.Errorf("%d findings; expected %d", count, want)
+			}
+		})
+	}
 }
 func TestHandwrittenTestDB(t *testing.T) {
 	calls := []string{"Repo.start_link()", "App.Repo.checkout()", "Sandbox.checkout()", "Sandbox.checkin()", "Sandbox.mode()", "Sandbox.start_owner!()", "Sandbox.stop_owner()", "Postgrex.start_link()", "MyXQL.start_link()", "Exqlite.Sqlite3.open()", "start_supervised(App.Repo)", "start_supervised! App.Repo"}
