@@ -26,7 +26,7 @@ recipes/phoenix/test-processes-under-sandbox.md	phoenix	test/**	OwnershipError,T
 recipes/phoenix/partition-ci-suite.md	phoenix	.github/**,config/test.exs	partitions,CI,matrix	403	recipes	-	-
 recipes/phoenix/add-reversible-migration.md	phoenix	priv/repo/migrations/**	migration,column,rollback	422	recipes	-	-
 recipes/phoenix/test-liveview-handler.md	phoenix	test/**/*_live_test.exs	LiveView,handler,phx-click	471	recipes	-	-
-recipes/elixir/parallelize-slow-exunit-suite.md	elixir	test/**	slow tests,async,parallel,serialised	716	recipes	-	-
+recipes/elixir/parallelize-slow-exunit-suite.md	elixir	test/**	slow tests,async,parallel,serialised,query count	1626	recipes	-	-
 recipes/elixir/split-slow-test-module.md	elixir	test/**	slow module,split,describe	389	recipes	-	-
 recipes/elixir/serialize-shared-state-with-groups.md	elixir	test/**	put_env,group,global state	367	recipes	-	-
 recipes/elixir/reproduce-flaky-test.md	elixir	test/**	flaky,seed,repeat-until-failure	403	recipes	-	-
