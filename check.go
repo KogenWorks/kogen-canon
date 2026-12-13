@@ -17,14 +17,22 @@ type finding struct {
 }
 
 func checkRepository(root string) ([]finding, []string, error) {
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, nil, err
+	}
 	var findings []finding
 	var checks []string
 	var files []string
+	scanned := map[string]bool{}
 	goModules := map[string]bool{}
 	exModules := map[string]bool{}
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			return nil
 		}
 		if entry.IsDir() {
 			skip, err := skipScanDirectory(path, entry)
@@ -37,6 +45,7 @@ func checkRepository(root string) ([]finding, []string, error) {
 			return nil
 		}
 		files = append(files, path)
+		scanned[path] = true
 		if entry.Name() == "go.mod" {
 			goModules[filepath.Dir(path)] = true
 		}
@@ -68,9 +77,14 @@ func checkRepository(root string) ([]finding, []string, error) {
 	for dir := range exModules {
 		listed[dir] = map[string]bool{}
 		tests[dir] = map[string]string{}
-		data, err := os.ReadFile(filepath.Join(dir, "test", "serial_reasons.txt"))
-		if err != nil && !os.IsNotExist(err) {
-			return nil, nil, err
+		var data []byte
+		reasons := filepath.Join(dir, "test", "serial_reasons.txt")
+		if scanned[reasons] {
+			var err error
+			data, err = os.ReadFile(reasons)
+			if err != nil {
+				return nil, nil, err
+			}
 		}
 		for _, line := range strings.Split(string(data), "\n") {
 			fields := strings.Fields(line)

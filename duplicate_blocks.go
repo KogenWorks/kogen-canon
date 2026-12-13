@@ -79,6 +79,9 @@ func duplicateBlocks(root string) ([]finding, error) {
 		if walkErr != nil {
 			return walkErr
 		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			return nil
+		}
 		if entry.IsDir() {
 			skip, err := skipScanDirectory(path, entry)
 			if err != nil {
