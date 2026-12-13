@@ -149,7 +149,7 @@ func exhaustiveBlocks(sources map[string]string) []finding {
 }
 
 func TestDuplicateBlocksAfterElixirLiterals(t *testing.T) {
-	for _, literal := range []string{"~s(can't)", "~r/can't/", "?'", "?\""} {
+	for _, literal := range []string{"~s(can't)", "~r/can't/", "?'", "?\"", `?\"`, `?\'`, "\"\"\"\n  one \" unmatched\n  \"\"\"", "'''\n  it's\n  '''"} {
 		for _, comments := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/comments=%t", literal, comments), func(t *testing.T) {
 				t.Parallel()
@@ -178,5 +178,22 @@ func TestDuplicateBlocksAfterElixirLiterals(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestDuplicateNormalizationHeredocs(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		want         []blockLine
+	}{
+		{"double sigil", "x = ~s\"\"\"  \n  # literal \" text\n  \"\"\" <> \"# string\" # comment\n# standalone\ny = 1 # trailing\n", []blockLine{{"x = ~s\"\"\"", 1}, {"# literal \" text", 2}, {"\"\"\" <> \"# string\"", 3}, {"y = 1", 5}}},
+		{"single sigil", "x = ~s'''\n  it's # literal\n  ''' # comment\n# standalone\ny = 1 # trailing\n", []blockLine{{"x = ~s'''", 1}, {"it's # literal", 2}, {"'''", 3}, {"y = 1", 5}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if result := normalizedLines(tc.source, false); !reflect.DeepEqual(result, tc.want) {
+				t.Fatalf("lines: %#v; expected: %#v", result, tc.want)
+			}
+		})
 	}
 }

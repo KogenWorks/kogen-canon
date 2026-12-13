@@ -27,10 +27,23 @@ func normalizedLines(source string, goFile bool) []blockLine {
 	var result []blockLine
 	block := false
 	var quote byte
+	var heredoc string
 	escaped := false
 	for n, line := range strings.Split(source, "\n") {
 		var b strings.Builder
-		for i := 0; i < len(line); i++ {
+		start := 0
+		if heredoc != "" {
+			trimmed := strings.TrimLeftFunc(line, unicode.IsSpace)
+			if strings.HasPrefix(trimmed, heredoc) {
+				start = len(line) - len(trimmed) + len(heredoc)
+				b.WriteString(line[:start])
+				heredoc = ""
+			} else {
+				b.WriteString(line)
+				start = len(line)
+			}
+		}
+		for i := start; i < len(line); i++ {
 			c := line[i]
 			if block {
 				if c == '*' && i+1 < len(line) && line[i+1] == '/' {
@@ -48,6 +61,11 @@ func normalizedLines(source string, goFile bool) []blockLine {
 				} else if c == quote {
 					quote = 0
 				}
+				continue
+			}
+			if !goFile && c == '?' && i+2 < len(line) && line[i+1] == '\\' && (line[i+2] == '\'' || line[i+2] == '"') {
+				b.WriteString(line[i : i+3])
+				i += 2
 				continue
 			}
 			if !goFile && c == '?' && i+1 < len(line) && (line[i+1] == '\'' || line[i+1] == '"' || line[i+1] == '#') {
@@ -71,6 +89,12 @@ func normalizedLines(source string, goFile bool) []blockLine {
 						continue
 					}
 				}
+			}
+			if !goFile && (c == '"' || c == '\'') && i+3 <= len(line) && line[i:i+3] == strings.Repeat(string(c), 3) && strings.TrimSpace(line[i+3:]) == "" {
+				heredoc = line[i : i+3]
+				b.WriteString(heredoc)
+				i += 2
+				continue
 			}
 			if c == '"' || c == '\'' || (goFile && c == '`') {
 				quote = c
