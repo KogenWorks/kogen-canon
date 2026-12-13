@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 )
@@ -274,5 +275,54 @@ end
 	got := checkPerTestDB("test/a_test.exs", source, helpers)
 	if len(got) != 1 || got[0].line != 2 {
 		t.Fatal(got)
+	}
+}
+
+func TestDatabaseBlocksWithAtomsAndFields(t *testing.T) {
+	source := `defmodule App.ExampleTest do
+  use App.DataCase, async: true
+  @kind :end
+  test "persists" do
+    _edge = %{end: 1}.end
+    System.cmd("createdb", ["example"])
+    Sandbox.checkout(App.Repo)
+  end
+end
+`
+	path := "test/example_test.exs"
+	want := []finding{{"per-test-db", path, 6, "test creates a database"}}
+	if got := checkPerTestDB(path, source, nil); !reflect.DeepEqual(got, want) {
+		t.Errorf("checkPerTestDB: %v; expected %v", got, want)
+	}
+	if got := checkHandwrittenDB(path, source); len(got) != 0 {
+		t.Errorf("checkHandwrittenDB: %v; expected no findings", got)
+	}
+}
+
+func TestDatabaseBlockWordForms(t *testing.T) {
+	for _, tc := range []struct{ name, expression string }{
+		{"atom end", ":end"}, {"atom do", ":do"}, {"atom fn", ":fn"},
+		{"field end", "m.end"}, {"field do", "m.do"}, {"field fn", "m.fn"},
+		{"key end", "[end: 1]"}, {"key do", "[do: 1]"}, {"key fn", "[fn: 1]"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fmt.Sprintf(`defmodule App.ExampleTest do
+  use App.DataCase
+  test "persists" do
+    _edge = %s
+    System.cmd("createdb", ["example"])
+    Sandbox.checkout(App.Repo)
+  end
+end
+`, tc.expression)
+			path := "test/example_test.exs"
+			expected := []finding{{"per-test-db", path, 5, "test creates a database"}}
+			if result := checkPerTestDB(path, source, nil); !reflect.DeepEqual(result, expected) {
+				t.Errorf("per-test-db: %v; expected %v", result, expected)
+			}
+			if result := checkHandwrittenDB(path, source); len(result) != 0 {
+				t.Errorf("handwritten-test-db: %v; expected no findings", result)
+			}
+		})
 	}
 }

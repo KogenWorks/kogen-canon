@@ -67,6 +67,9 @@ func blockEnd(s string, start int) int {
 	depth := 0
 	for _, loc := range exTokens.FindAllStringIndex(s[start:], -1) {
 		word := s[start+loc[0] : start+loc[1]]
+		if start+loc[0] > 0 && (s[start+loc[0]-1] == ':' || s[start+loc[0]-1] == '.') {
+			continue
+		}
 		switch word {
 		case "do", "fn":
 			depth++
