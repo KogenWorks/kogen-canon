@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 )
 
-func skipScanDirectory(path string, entry fs.DirEntry) (bool, error) {
-	if entry.Name() == ".git" {
+func skipScanDirectory(root, path string, entry fs.DirEntry) (bool, error) {
+	if entry.Name() == ".git" || path == filepath.Join(root, ".kogen", "local") {
 		return true, nil
 	}
 	if entry.Name() != "deps" && entry.Name() != "_build" {

@@ -83,7 +83,7 @@ func duplicateBlocks(root string) ([]finding, error) {
 			return nil
 		}
 		if entry.IsDir() {
-			skip, err := skipScanDirectory(path, entry)
+			skip, err := skipScanDirectory(root, path, entry)
 			if err != nil {
 				return err
 			}

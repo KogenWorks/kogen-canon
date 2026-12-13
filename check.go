@@ -35,7 +35,7 @@ func checkRepository(root string) ([]finding, []string, error) {
 			return nil
 		}
 		if entry.IsDir() {
-			skip, err := skipScanDirectory(path, entry)
+			skip, err := skipScanDirectory(root, path, entry)
 			if err != nil {
 				return err
 			}

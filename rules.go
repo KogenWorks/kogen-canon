@@ -195,7 +195,7 @@ func detectStacks(root string) map[string]bool {
 				return err
 			}
 			if entry.IsDir() {
-				skip, err := skipScanDirectory(path, entry)
+				skip, err := skipScanDirectory(walkRoot, path, entry)
 				if err != nil {
 					return err
 				}
