@@ -60,14 +60,21 @@ func checkElixirEnv(path, source string) []finding {
 					continue
 				}
 				word := source[m[4]:m[5]]
+				if m[4] > 0 && (source[m[4]-1] == ':' || source[m[4]-1] == '.') {
+					continue
+				}
+				if source[m[6]:m[7]] == ":" {
+					if word == "do" {
+						pending = ""
+					}
+					continue
+				}
 				if word == "end" {
 					if len(stack) > 0 {
 						stack = stack[:len(stack)-1]
 					}
-				} else if source[m[6]:m[7]] != ":" {
-					stack = append(stack, scope{pending})
-					pending = ""
 				} else {
+					stack = append(stack, scope{pending})
 					pending = ""
 				}
 			}
