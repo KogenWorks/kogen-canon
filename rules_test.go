@@ -258,3 +258,20 @@ func TestRulesFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestRulesSymlinkRepository(t *testing.T) {
+	for _, files := range []map[string]string{{"go.mod": ""}, {"cli/go.mod": ""}} {
+		root := fixture(t, files)
+		link := filepath.Join(t.TempDir(), "repository")
+		if err := os.Symlink(root, link); err != nil {
+			t.Fatal(err)
+		}
+		for _, phase := range []string{"build", "review", "doctor"} {
+			direct := rulesRun(t, root, "--phase", phase)
+			throughLink := rulesRun(t, link, "--phase", phase)
+			if len(direct) == 0 || !reflect.DeepEqual(direct, throughLink) {
+				t.Fatalf("files=%v phase=%s: symlink answer differs from repository", files, phase)
+			}
+		}
+	}
+}

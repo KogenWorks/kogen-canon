@@ -4,6 +4,7 @@ import (
 	"embed"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -187,8 +188,29 @@ type entry struct {
 // detectStacks returns the stacks of the repository at root; any joins when another stack is found.
 func detectStacks(root string) map[string]bool {
 	stacks := map[string]bool{}
-	if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {
-		stacks["go"] = true
+	walkRoot, err := filepath.EvalSymlinks(filepath.Clean(root))
+	if err == nil {
+		_ = filepath.WalkDir(walkRoot, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if entry.IsDir() {
+				skip, err := skipScanDirectory(path, entry)
+				if err != nil {
+					return err
+				}
+				if skip {
+					return filepath.SkipDir
+				}
+			}
+			if entry.Name() == "go.mod" {
+				if _, err := os.Stat(path); err == nil {
+					stacks["go"] = true
+					return filepath.SkipAll
+				}
+			}
+			return nil
+		})
 	}
 	if mix, err := os.ReadFile(filepath.Join(root, "mix.exs")); err == nil {
 		stacks["elixir"] = true
