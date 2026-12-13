@@ -8,4 +8,6 @@ go	go-init	8	go-init
 elixir	per-test-db	6	per-test-db
 elixir	swallowed-errors	2	swallowed-errors
 elixir	home-config-defaults	2	home-config-defaults
+go	go-direct-provider-api	0	none
+elixir	handwritten-test-db	0	none
 any	duplicate-code-block	0	none
