@@ -27,7 +27,11 @@ func checkRepository(root string) ([]finding, []string, error) {
 			return err
 		}
 		if entry.IsDir() {
-			if entry.Name() == ".git" {
+			skip, err := skipScanDirectory(path, entry)
+			if err != nil {
+				return err
+			}
+			if skip {
 				return filepath.SkipDir
 			}
 			return nil

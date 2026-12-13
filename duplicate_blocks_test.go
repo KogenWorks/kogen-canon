@@ -50,15 +50,19 @@ func TestDuplicateNormalization(t *testing.T) {
 
 func TestDuplicateScanIncludesGitAndDeps(t *testing.T) {
 	block := "one\ntwo\nthree\nfour\nfive\nsix\n"
-	root := fixture(t, map[string]string{"go.mod": "", ".git/a.ex": block, "deps/b.ex": block, "_build/c.ex": block})
+	root := fixture(t, map[string]string{
+		"go.mod": "", "app/mix.exs": "", ".git/a.ex": block,
+		"app/.git/a.ex": block, "app/deps/a.ex": block, "app/_build/a.ex": block,
+		"deps/b.ex": block, "_build/c.ex": block, "app/lib/deps/d.ex": block,
+	})
 	got, _, err := checkRepository(root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []finding{
-		{"duplicate-code-block", ".git/a.ex", 1, "same block as _build/c.ex:1"},
-		{"duplicate-code-block", ".git/a.ex", 1, "same block as deps/b.ex:1"},
+		{"duplicate-code-block", "_build/c.ex", 1, "same block as app/lib/deps/d.ex:1"},
 		{"duplicate-code-block", "_build/c.ex", 1, "same block as deps/b.ex:1"},
+		{"duplicate-code-block", "app/lib/deps/d.ex", 1, "same block as deps/b.ex:1"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v want %#v", got, want)

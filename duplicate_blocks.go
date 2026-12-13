@@ -80,7 +80,11 @@ func duplicateBlocks(root string) ([]finding, error) {
 			return walkErr
 		}
 		if entry.IsDir() {
-			if entry.Name() == "vendor" || entry.Name() == "generated" {
+			skip, err := skipScanDirectory(path, entry)
+			if err != nil {
+				return err
+			}
+			if skip || entry.Name() == "vendor" || entry.Name() == "generated" {
 				return filepath.SkipDir
 			}
 			return nil
