@@ -1,4 +1,8 @@
 1. List modules calling `Application.put_env`, `System.put_env`, named ETS, `File.cd!` or fixed paths.
-2. Give them one ExUnit `group:` so they run one after another while other modules stay async.
-3. Restore state with `on_exit` that captures values first (`self()` is not the test pid there).
-4. Prefer passing the value as an argument over changing global config.
+2. Inventory indirect readers, not only the writers, including each caller that expects missing configuration. Trace application settings read with `Application.get_env` and OS environment settings read with `System.get_env` from each setter through helpers and background tasks to the tests that reach them.
+3. A SQL Sandbox transaction rolls back rows only and cannot isolate application env, OS environment, named ETS, files, the working directory or processes started by a reader; a test with its own transaction still sees another module's setting.
+4. Check the conflict deterministically. In the writer's scope hold a harmless fake as the configured provider, run the unconfigured reader, and observe its result and whether it started the fake. Hold and release the writer with messages so the setting remains in place throughout the observation.
+5. Prefer an explicit argument for the dependency, or use an isolated peer with its own SQL Sandbox transaction. Otherwise give all conflicting readers and writers, not only the writers, the same narrow ExUnit `group:`; other modules stay async.
+6. Repeat the same observation after isolation with the fake held in the writer's scope; expect the unconfigured result and that the fake did not start.
+7. Restore state with `on_exit` that captures values first (`self()` is not the test pid there). Wait for every task the test owns before restoring the original value, including absence. Restore absence with `Application.delete_env` or `System.delete_env`, not by writing `nil`.
+8. Keep intentional race and provider tests. Do not use sleeps, retries, test removal or suite-wide serialization.

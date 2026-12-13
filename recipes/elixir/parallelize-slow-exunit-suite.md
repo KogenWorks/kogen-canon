@@ -2,7 +2,7 @@
 2. Find modules that are `async: false`: `grep -rL 'async: true' test --include=*_test.exs`.
 3. For each, name the shared resource it touches. None found: make it `async: true`.
 4. Resource is the database: use `recipes/phoenix/move-suite-to-sql-sandbox.md`. Follow its diagnosis of cross-test unique-key waits and unique keys for independent fixtures.
-5. Resource is app env, named ETS or files: give each such module the same `group:`; make the rest async. Group only modules that conflict on a resource.
+5. Resource is app env, named ETS or files: give each such module the same `group:`; make the rest async. Group only modules that conflict on a resource. Include indirect readers, including tests that expect missing configuration, not only the writers; see `recipes/elixir/serialize-shared-state-with-groups.md`.
 6. Split any single module over about 30 s by `describe` into several async modules (`recipes/elixir/split-slow-test-module.md`); balance new modules by measured duration, not test count. Tests inside one module run in order, except parameters of a parameterized module with `async: true` and `parameterize:` run concurrently on supporting versions (Elixir 1.18 onwards); otherwise only modules overlap.
 7. Before enabling async, isolate each query count assertion: the sandbox isolates rows, not a VM-wide telemetry handler. Attach a handler with a unique handler id for each count.
 8. Scope the count to the measured operation: count only events emitted by the test process or a process whose `$callers` contains the test pid. Include awaited child work such as `Task.async` and `Task.async_stream`; detach the handler in an `after` block even on failure.
