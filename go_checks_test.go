@@ -38,3 +38,45 @@ func TestGoEnvironmentAndInit(t *testing.T) {
 		t.Fatalf("got %v want %v", locations, want)
 	}
 }
+
+func TestGoInitSiblingHook(t *testing.T) {
+	tests := []struct {
+		name, sibling, declaration, init string
+		want                             bool
+	}{
+		{"sibling value", "library/hooks.go", "package library\nvar Hook = func() {}\n", "Hook = func() {}", true},
+		{"sibling type", "library/hooks.go", "package library\nvar Hook func()\n", "Hook = func() {}", true},
+		{"local variable", "library/hooks.go", "package library\nvar Hook func()\n", "Hook := func() {}; Hook()", false},
+		{"other directory", "elsewhere/hooks.go", "package library\nvar Hook func()\n", "Hook = func() {}", false},
+		{"other package", "library/hooks.go", "package foreign\nvar Hook func()\n", "Hook = func() {}", false},
+		{"sibling data", "library/hooks.go", "package library\nvar Hook int\n", "Hook = 1", false},
+		{"test sibling", "library/hooks_test.go", "package library\nvar Hook func()\n", "Hook = func() {}", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			root := fixture(t, map[string]string{
+				"go.mod":              "module sample\n",
+				tc.sibling:            tc.declaration,
+				"library/register.go": "package library\nfunc init() { " + tc.init + " }\n",
+			})
+			got, _, err := checkRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var locations []string
+			for _, f := range got {
+				if f.check == "go-init" {
+					locations = append(locations, fmt.Sprintf("%s:%d", f.file, f.line))
+				}
+			}
+			var want []string
+			if tc.want {
+				want = []string{"library/register.go:2"}
+			}
+			if !reflect.DeepEqual(locations, want) {
+				t.Errorf("locations: %v; expected %v", locations, want)
+			}
+		})
+	}
+}

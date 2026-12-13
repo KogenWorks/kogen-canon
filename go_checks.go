@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -67,16 +68,12 @@ func checkGoProduction(path, rel string) []finding {
 								sideEffect = true
 							}
 						}
-						if id, ok := lhs.(*ast.Ident); ok && id.Obj != nil && id.Obj.Kind == ast.Var && file.Scope.Objects[id.Name] == id.Obj {
-							if spec, ok := id.Obj.Decl.(*ast.ValueSpec); ok {
-								if _, ok := spec.Type.(*ast.FuncType); ok {
-									sideEffect = true
-								}
-								for _, value := range spec.Values {
-									if _, ok := value.(*ast.FuncLit); ok {
-										sideEffect = true
-									}
-								}
+						if id, ok := lhs.(*ast.Ident); ok {
+							if id.Obj != nil && id.Obj.Kind == ast.Var && file.Scope.Objects[id.Name] == id.Obj && goHook(id.Obj) {
+								sideEffect = true
+							}
+							if id.Obj == nil && node.Tok != token.DEFINE && siblingGoHook(path, file.Name.Name, id.Name) {
+								sideEffect = true
 							}
 						}
 					}
@@ -133,4 +130,38 @@ func checkGoProduction(path, rel string) []finding {
 		})
 	}
 	return findings
+}
+
+func goHook(obj *ast.Object) bool {
+	spec, ok := obj.Decl.(*ast.ValueSpec)
+	if !ok {
+		return false
+	}
+	if _, ok := spec.Type.(*ast.FuncType); ok {
+		return true
+	}
+	for _, value := range spec.Values {
+		if _, ok := value.(*ast.FuncLit); ok {
+			return true
+		}
+	}
+	return false
+}
+
+func siblingGoHook(path, pkg, name string) bool {
+	dir := filepath.Dir(path)
+	entries, _ := os.ReadDir(dir)
+	for _, entry := range entries {
+		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") || entry.Name() == filepath.Base(path) {
+			continue
+		}
+		file, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, entry.Name()), nil, 0)
+		if err != nil || file.Name.Name != pkg {
+			continue
+		}
+		if obj := file.Scope.Objects[name]; obj != nil && obj.Kind == ast.Var && goHook(obj) {
+			return true
+		}
+	}
+	return false
 }
