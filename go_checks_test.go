@@ -55,11 +55,7 @@ func TestGoInitSiblingHook(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			root := fixture(t, map[string]string{
-				"go.mod":              "module sample\n",
-				tc.sibling:            tc.declaration,
-				"library/register.go": "package library\nfunc init() { " + tc.init + " }\n",
-			})
+			root := fixture(t, map[string]string{"go.mod": "module sample\n", tc.sibling: tc.declaration, "library/register.go": "package library\nfunc init() { " + tc.init + " }\n"})
 			got, _, err := checkRepository(root)
 			if err != nil {
 				t.Fatal(err)
@@ -86,6 +82,16 @@ func TestGoInitHookVariable(t *testing.T) {
 		name, declaration, init string
 		want                    bool
 	}{
+		{"variable value", "func noop() {}; var first = noop; var onStart = first", "onStart = noop", true},
+		{"variable chain", "func noop() {}; var first = noop; var second = first; var onStart = second; var other = second", "onStart = noop; other = noop", true},
+		{"function conversion", "func noop() {}; var onStart = (func())(noop)", "onStart = noop", true},
+		{"named conversion", "type Hook func(); func noop() {}; var onStart = Hook(noop)", "onStart = noop", true},
+		{"grouped binding", "func noop() {}; var count, first = 1, noop; var onStart, total = first, count", "onStart = noop; total = 2", true},
+		{"grouped scalar", "func noop() {}; var count, first = 1, noop; var onStart, total = first, count", "count = 2; total = 3", false},
+		{"scalar chain", "var size = 3; var limit = size; var again = limit", "again = 2", false},
+		{"variable cycle", "var a = b; var b = a", "a = nil", false},
+		{"unknown value", "var a = missing", "a = nil", false},
+		{"shadowed chain", "func noop() {}; var first = noop; var onStart = first", "onStart := func() {}; onStart()", false},
 		{"named function type", "type Hook func(); var onStart Hook", "onStart = func() {}", true},
 		{"parenthesized function type", "type Hook (func()); var onStart (Hook)", "onStart = func() {}", true},
 		{"generic function type", "type Hook[T, U any] func(T, U); var onStart Hook[int, string]", "onStart = func(int, string) {}", true},
@@ -105,10 +111,7 @@ func TestGoInitHookVariable(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			root := fixture(t, map[string]string{
-				"go.mod":          "module sample\n",
-				"library/hook.go": "package library\n" + tc.declaration + "\nfunc init() { " + tc.init + " }\n",
-			})
+			root := fixture(t, map[string]string{"go.mod": "module sample\n", "library/hook.go": "package library\n" + tc.declaration + "\nfunc init() { " + tc.init + " }\n"})
 			got, _, err := checkRepository(root)
 			if err != nil {
 				t.Fatal(err)

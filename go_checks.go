@@ -155,12 +155,8 @@ func goPackageObjects(path string, file *ast.File) map[string]*ast.Object {
 
 func goHook(path string, file *ast.File, obj *ast.Object) bool {
 	objects := goPackageObjects(path, file)
-	spec, ok := obj.Decl.(*ast.ValueSpec)
-	if !ok {
-		return false
-	}
-	if spec.Type != nil {
-		typ := spec.Type
+	var functionType func(ast.Expr) bool
+	functionType = func(typ ast.Expr) bool {
 		seen := map[string]bool{}
 		for {
 			switch t := typ.(type) {
@@ -187,11 +183,23 @@ func goHook(path string, file *ast.File, obj *ast.Object) bool {
 			}
 		}
 	}
-	for i, name := range spec.Names {
-		if name.Name != obj.Name || i >= len(spec.Values) {
-			continue
+	seen := map[*ast.Object]bool{}
+	for obj != nil && obj.Kind == ast.Var && !seen[obj] {
+		seen[obj] = true
+		spec, ok := obj.Decl.(*ast.ValueSpec)
+		if !ok {
+			return false
 		}
-		value := spec.Values[i]
+		if spec.Type != nil {
+			return functionType(spec.Type)
+		}
+		var value ast.Expr
+		for i, name := range spec.Names {
+			if name.Name == obj.Name && i < len(spec.Values) {
+				value = spec.Values[i]
+				break
+			}
+		}
 		for {
 			paren, ok := value.(*ast.ParenExpr)
 			if !ok {
@@ -199,15 +207,19 @@ func goHook(path string, file *ast.File, obj *ast.Object) bool {
 			}
 			value = paren.X
 		}
-		switch value := value.(type) {
+		switch v := value.(type) {
 		case *ast.FuncLit:
 			return true
+		case *ast.CallExpr:
+			return functionType(v.Fun)
 		case *ast.Ident:
-			decl := objects[value.Name]
-			if decl != nil && decl.Kind == ast.Fun {
-				fn, ok := decl.Decl.(*ast.FuncDecl)
+			obj = objects[v.Name]
+			if obj != nil && obj.Kind == ast.Fun {
+				fn, ok := obj.Decl.(*ast.FuncDecl)
 				return ok && fn.Recv == nil
 			}
+		default:
+			return false
 		}
 	}
 	return false
