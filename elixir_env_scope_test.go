@@ -74,6 +74,14 @@ func TestElixirEnvSigils(t *testing.T) {
 		{"angle", "Helper", `~s<Mix.env()>`, []int{3, 5}},
 		{"heredoc", "Helper", `~s"""Mix.env()"""`, []int{3, 5}},
 		{"reproduction", "Helper", `~s(System.get_env("X"))`, []int{3, 5}},
+		{"nested string paren", "Helper", `~s(a (b) <> System.get_env("SECRET")`, []int{2, 3, 5}},
+		{"nested raw paren", "Helper", `~S(a (b) <> System.get_env("SECRET")`, []int{2, 3, 5}},
+		{"nested regex bracket", "Helper", `~r[a [b] |> System.get_env("SECRET")`, []int{2, 3, 5}},
+		{"nested raw regex bracket", "Helper", `~R[a [b] |> System.get_env("SECRET")`, []int{2, 3, 5}},
+		{"nested string brace", "Helper", `~s{a {b} <> System.get_env("SECRET")`, []int{2, 3, 5}},
+		{"nested raw brace", "Helper", `~S{a {b} <> System.get_env("SECRET")`, []int{2, 3, 5}},
+		{"nested regex angle", "Helper", `~r<a <b> |> System.get_env("SECRET")`, []int{2, 3, 5}},
+		{"nested raw regex angle", "Helper", `~R<a <b> |> System.get_env("SECRET")`, []int{2, 3, 5}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -98,20 +106,31 @@ func TestElixirEnvSigils(t *testing.T) {
 				t.Parallel()
 				prefix := "~" + letter + delimiter.open
 				lower := letter == "s" || letter == "r"
+				paired := delimiter.open != delimiter.close
 				source := "defmodule App do\n" +
 					" @literal " + prefix + "System.get_env System.fetch_env Mix.env" + delimiter.close + "\n" +
 					" @interpolation " + prefix + "#{System.get_env}" + delimiter.close + "\n"
-				if lower {
-					source += " @escaped " + prefix + "before\\" + delimiter.close + " Mix.env" + delimiter.close + "\n"
+				if lower || paired {
+					source += " @escaped " + prefix + "before\\" + delimiter.close + "\n Mix.env\n" + delimiter.close + ", System.fetch_env\n"
 				} else {
 					source += " @after " + prefix + "\\" + delimiter.close + ", System.fetch_env\n"
 				}
-				source += "end\n"
-				line := 4
-				if lower {
-					line = 3
+				if paired {
+					source += " @double " + prefix + "before\\\\" + delimiter.close + ", System.get_env\n"
 				}
-				want := []finding{{"elixir-env-in-lib", "lib/app.ex", line, "environment access outside a Config or Release module"}}
+				source += "end\n"
+				var want []finding
+				if lower {
+					want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", 3, "environment access outside a Config or Release module"})
+				}
+				line := 4
+				if lower || paired {
+					line = 6
+				}
+				want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", line, "environment access outside a Config or Release module"})
+				if paired {
+					want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", 7, "environment access outside a Config or Release module"})
+				}
 				if got := checkElixirEnv("lib/app.ex", source); !reflect.DeepEqual(got, want) {
 					t.Errorf("got %#v, want %#v", got, want)
 				}

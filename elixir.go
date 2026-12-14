@@ -127,9 +127,8 @@ func envCodeOnly(source string) string {
 			interpolate := source[i+1] == 'r' || source[i+1] == 's'
 			blankBytes(masked, i, i+3)
 			i += 3
-			nesting := 0
 			for i < len(source) {
-				if interpolate && source[i] == '\\' && i+1 < len(source) {
+				if (interpolate || open != delim) && source[i] == '\\' && i+1 < len(source) {
 					blankBytes(masked, i, i+2)
 					i += 2
 					continue
@@ -137,19 +136,12 @@ func envCodeOnly(source string) string {
 				if source[i] == delim {
 					blankBytes(masked, i, i+1)
 					i++
-					if nesting == 0 {
-						break
-					}
-					nesting--
-					continue
+					break
 				}
 				if interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {
 					blankBytes(masked, i, i+2)
 					i = code(i+2, true)
 					continue
-				}
-				if open != delim && source[i] == open {
-					nesting++
 				}
 				blankBytes(masked, i, i+1)
 				i++
