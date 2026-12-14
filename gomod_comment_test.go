@@ -64,6 +64,13 @@ func TestIsKogenComponentQuotedSlashes(t *testing.T) {
 		{"compact single line", "module(github.com/KogenWorks/kogen-doctor)\n", true},
 		{"compact multiline", "module(\n\tgithub.com/KogenWorks/kogen-doctor\n)", true},
 		{"compact quoted", `module("github.com/KogenWorks/kogen-doctor")`, true},
+		{"compact backtick block", "module(`github.com/KogenWorks/kogen-doctor`)", true},
+		{"compact double component", "module\"github.com/KogenWorks/kogen-doctor\"\n", true},
+		{"compact backtick component", "module`github.com/KogenWorks/kogen-doctor`\n", true},
+		{"compact double executor", `module"github.com/KogenWorks/kogen-executor"`, false},
+		{"compact backtick executor", "module`github.com/KogenWorks/kogen-executor`", false},
+		{"compact double other", `module"github.com/KogenWorks/sample"`, false},
+		{"compact backtick other", "module`github.com/KogenWorks/sample`", false},
 		{"compact other", "module(github.com/KogenWorks/sample)", false},
 		{"compact executor", "module(github.com/KogenWorks/kogen-executor)", false},
 	} {
