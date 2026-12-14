@@ -1,3 +1,3 @@
-1. Seed data, then open the real entry page as the intended user. Never supply the link under test from a fixture.
-2. Wait for the visible control, activate it and assert the destination content. In Playwright, wait for the locator instead of networkidle.
-3. Remove the control in a disposable copy. The journey must fail there even if the destination still works. Restore it and rerun.
+1. Seed data and open the real page. Never supply the control under test from a fixture.
+2. Locate the visible control by role and exact approved name. For keyboard checks, verify focus on that same control before pressing Enter. Assert the resulting content or state. In Playwright, wait for the locator instead of networkidle.
+3. In a disposable copy, misroute that control and leave a different link to the correct destination. Require failure. Remove the original and require failure again. Restore it and rerun.

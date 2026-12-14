@@ -62,4 +62,4 @@ recipes/postgresql/diagnose-lock-contention.md	postgresql	test/**,tests/**,featu
 recipes/postgresql/diagnose-deadlocks.md	postgresql	test/**,tests/**,features/**	deadlock,40p01,lock upgrade,drop trigger	422	recipes	-	-
 recipes/postgresql/reuse-migrated-test-databases.md	postgresql	test/**,tests/**,features/**	database template,migrated database,database clone,database creation,per-test database,slow suite,slow tests	427	recipes	-	-
 recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox,ownershiperror,ecto,checkout,async tests,parallel	386	recipes	-	-
-recipes/any/verify-browser-journey.md	any	test/**,tests/**,features/**	playwright,browser journey,browser test,keyboard navigation,networkidle	387	recipes	-	-
+recipes/any/verify-browser-journey.md	any	test/**,tests/**,features/**	playwright,browser journey,browser test,keyboard navigation,networkidle	517	recipes	-	-
