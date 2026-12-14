@@ -200,16 +200,40 @@ func TestDuplicateNormalizationRawSigils(t *testing.T) {
 		name, source string
 		want         []blockLine
 	}{
-		{"double quote", "x = ~S\"path\\\"\n# comment here\ny = 1\n", []blockLine{{"x = ~S\"path\\\"", 1}, {"y = 1", 3}}},
-		{"slash", "x = ~R/dir\\/\n# comment here\ny = 1\n", []blockLine{{"x = ~R/dir\\/", 1}, {"y = 1", 3}}},
-		{"apostrophe", "x = ~C'a\\'\n# comment here\ny = 1\n", []blockLine{{"x = ~C'a\\'", 1}, {"y = 1", 3}}},
-		{"mixed", "x = ~s\"a\\\"b\"\ny = ~s\"a\\\"#b\" # outside\nz = ~S\"path\\\" # outside\nw = ~s\"a\\\"#c\" # outside\n", []blockLine{{"x = ~s\"a\\\"b\"", 1}, {"y = ~s\"a\\\"#b\"", 2}, {"z = ~S\"path\\\"", 3}, {"w = ~s\"a\\\"#c\"", 4}}},
-		{"digit names", "# comment\nx = ~S2/value # inside/ # outside\ny = ~S2T0/value # content/ # outside\nz = ~S2/can't\\/ # outside\n", []blockLine{{"x = ~S2/value # inside/", 2}, {"y = ~S2T0/value # content/", 3}, {"z = ~S2/can't\\/", 4}}},
+		{"double quote", "x = ~S\"path\"\n# comment here\ny = 1\n", []blockLine{{`x = ~S"path"`, 1}, {"y = 1", 3}}},
+		{"slash", "x = ~R/dir/\n# comment here\ny = 1\n", []blockLine{{"x = ~R/dir/", 1}, {"y = 1", 3}}},
+		{"apostrophe", "x = ~C'a'\n# comment here\ny = 1\n", []blockLine{{"x = ~C'a'", 1}, {"y = 1", 3}}},
+		{"mixed", "x = ~s\"a\\\"b\"\ny = ~s\"a\\\"#b\" # outside\nz = ~S\"path\" # outside\nw = ~s\"a\\\"#c\" # outside\n", []blockLine{{`x = ~s"a\"b"`, 1}, {`y = ~s"a\"#b"`, 2}, {`z = ~S"path"`, 3}, {`w = ~s"a\"#c"`, 4}}},
+		{"digit names", "# comment\nx = ~S2/value # inside/ # outside\ny = ~S2T0/value # content/ # outside\nz = ~S2/can't/ # outside\n", []blockLine{{"x = ~S2/value # inside/", 2}, {"y = ~S2T0/value # content/", 3}, {"z = ~S2/can't/", 4}}},
 		{"invalid names", "# comment\na = ~ss/value # outside/\nb = ~s2/value # outside/\nc = ~Ss/value # outside/\nd = ~2S/value # outside/\ne = ~_S/value # outside/\n", []blockLine{{"a = ~ss/value", 2}, {"b = ~s2/value", 3}, {"c = ~Ss/value", 4}, {"d = ~2S/value", 5}, {"e = ~_S/value", 6}}},
+		{"escaped closers", "x = ~S\"hello \\\" # not a comment\"\n# comment\ny = ~S(hello \\) # still inside) # outside\nz = ~R/hello \\/ # still inside/ # outside\nw = ~S\"path\\\\\" # outside\n", []blockLine{{`x = ~S"hello \" # not a comment"`, 1}, {`y = ~S(hello \) # still inside)`, 3}, {`z = ~R/hello \/ # still inside/`, 4}, {`w = ~S"path\\"`, 5}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			if got := normalizedLines(tc.source, false); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("got %#v want %#v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestDuplicateBlocksRawSigilEscapes(t *testing.T) {
+	for _, tc := range []struct {
+		name, first, second string
+		want                []finding
+	}{
+		{"quoted distinct", `x = ~S"hello \" # first"`, `x = ~S"hello \" # second"`, nil},
+		{"paired distinct", `x = ~S(hello \) # first)`, `x = ~S(hello \) # second)`, nil},
+		{"outside comments", `x = ~S"hello \" # same" # first`, `x = ~S"hello \" # same" # second`, []finding{{"duplicate-code-block", "a.ex", 1, "same block as b.ex:1"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			tail := "\none\ntwo\nthree\nfour\nfive\n"
+			got, err := duplicateBlocks(fixture(t, map[string]string{"a.ex": tc.first + tail, "b.ex": tc.second + tail}))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("got %#v want %#v", got, tc.want)
 			}
 		})
