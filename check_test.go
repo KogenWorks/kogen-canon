@@ -31,6 +31,8 @@ func test() {
  if short { t.Skip("conditional") }
  t.Skipf("ignored")
  t.SkipNow()
+ if short { t.Skipf("conditional") }
+ if short { t.SkipNow() }
  for i := 0; i < 3; i++ { time.Sleep(1) }
  for !ready { time.Sleep(1) }
  for { if ready { break }; time.Sleep(1) }
@@ -42,7 +44,7 @@ func test() {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []finding{{"go-test-fixed-sleep", "nested/sample_test.go", 3, "fixed sleep outside a condition-checking loop"}, {"go-unconditional-skip", "nested/sample_test.go", 4, "t.Skip outside an if statement"}, {"go-test-fixed-sleep", "nested/sample_test.go", 8, "fixed sleep outside a condition-checking loop"}, {"go-test-fixed-sleep", "nested/sample_test.go", 12, "fixed sleep outside a condition-checking loop"}}
+	want := []finding{{"go-test-fixed-sleep", "nested/sample_test.go", 3, "fixed sleep outside a condition-checking loop"}, {"go-unconditional-skip", "nested/sample_test.go", 4, "t.Skip outside an if statement"}, {"go-unconditional-skip", "nested/sample_test.go", 6, "t.Skipf outside an if statement"}, {"go-unconditional-skip", "nested/sample_test.go", 7, "t.SkipNow outside an if statement"}, {"go-test-fixed-sleep", "nested/sample_test.go", 10, "fixed sleep outside a condition-checking loop"}, {"go-test-fixed-sleep", "nested/sample_test.go", 14, "fixed sleep outside a condition-checking loop"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
