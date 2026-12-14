@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 type blockLine struct {
@@ -65,15 +66,20 @@ func normalizedLines(source string, goFile bool) []blockLine {
 				}
 				continue
 			}
-			if !goFile && c == '?' && i+2 < len(line) && line[i+1] == '\\' && (line[i+2] == '\'' || line[i+2] == '"') {
-				b.WriteString(line[i : i+3])
-				i += 2
-				continue
-			}
-			if !goFile && c == '?' && i+1 < len(line) && (line[i+1] == '\'' || line[i+1] == '"' || line[i+1] == '#') {
-				b.WriteString(line[i : i+2])
-				i++
-				continue
+			if !goFile && c == '?' {
+				prev, _ := utf8.DecodeLastRuneInString(line[:i])
+				if i == 0 || !(unicode.IsLetter(prev) || unicode.IsDigit(prev) || prev == '_' || prev == '?' || prev == '!') {
+					if i+2 < len(line) && line[i+1] == '\\' && (line[i+2] == '\'' || line[i+2] == '"' || line[i+2] == '#') {
+						b.WriteString(line[i : i+3])
+						i += 2
+						continue
+					}
+					if i+1 < len(line) && (line[i+1] == '\'' || line[i+1] == '"' || line[i+1] == '#') {
+						b.WriteString(line[i : i+2])
+						i++
+						continue
+					}
+				}
 			}
 			if !goFile && c == '~' {
 				j := i + 1

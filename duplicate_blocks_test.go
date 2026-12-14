@@ -11,30 +11,16 @@ import (
 
 func TestDuplicateBlocks(t *testing.T) {
 	block := "one\ntwo\nthree\nfour\nfive\nsix\n"
-	root := fixture(t, map[string]string{
-		"a.ex":        "# comment\none\ntwo # comment\nthree\nfour\nfive\nsix\nend_a\n" + block,
-		"b.ex":        "one\ntwo\nthree\nfour\nfive\nsix\nend_b\n",
-		"c.go":        "one\ntwo /* comment */\nthree\nfour\nfive\nsix\nend_c\n",
-		"vendor/v.go": block, "generated/g.ex": block,
-		"short.ex": "one\ntwo\nthree\nfour\nfive\n",
-	})
+	root := fixture(t, map[string]string{"a.ex": "# comment\none\ntwo # comment\nthree\nfour\nfive\nsix\nend_a\n" + block, "b.ex": "one\ntwo\nthree\nfour\nfive\nsix\nend_b\n", "c.go": "one\ntwo /* comment */\nthree\nfour\nfive\nsix\nend_c\n", "vendor/v.go": block, "generated/g.ex": block, "short.ex": "one\ntwo\nthree\nfour\nfive\n"})
 	got, err := duplicateBlocks(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []finding{
-		{"duplicate-code-block", "a.ex", 2, "same block as a.ex:9"},
-		{"duplicate-code-block", "a.ex", 2, "same block as b.ex:1"},
-		{"duplicate-code-block", "a.ex", 2, "same block as c.go:1"},
-		{"duplicate-code-block", "a.ex", 9, "same block as b.ex:1"},
-		{"duplicate-code-block", "a.ex", 9, "same block as c.go:1"},
-		{"duplicate-code-block", "b.ex", 1, "same block as c.go:1"},
-	}
+	want := []finding{{"duplicate-code-block", "a.ex", 2, "same block as a.ex:9"}, {"duplicate-code-block", "a.ex", 2, "same block as b.ex:1"}, {"duplicate-code-block", "a.ex", 2, "same block as c.go:1"}, {"duplicate-code-block", "a.ex", 9, "same block as b.ex:1"}, {"duplicate-code-block", "a.ex", 9, "same block as c.go:1"}, {"duplicate-code-block", "b.ex", 1, "same block as c.go:1"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v want %#v", got, want)
 	}
 }
-
 func TestDuplicateNormalization(t *testing.T) {
 	source := "// comment\nx := \"// not a comment\"\n/* comment\nstill comment */\ny := `/* text */`\n  a   b // trailing\n"
 	want := []blockLine{{"x := \"// not a comment\"", 2}, {"y := `/* text */`", 5}, {"a b", 6}}
@@ -47,28 +33,36 @@ func TestDuplicateNormalization(t *testing.T) {
 		t.Fatalf("got %#v want %#v", got, want)
 	}
 }
-
+func TestDuplicateNormalizationElixirCharacters(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		want         []blockLine
+	}{
+		{"escaped hash", "a = ?\\# + 1\nb = ?\\# + 2\n", []blockLine{{`a = ?\# + 1`, 1}, {`b = ?\# + 2`, 2}}},
+		{"predicate comments", "valid?#comment one\nvalid?#comment two\n", []blockLine{{"valid?", 1}, {"valid?", 2}}},
+		{"predicate quotes", "empty?\"# string\" # outside\nempty?'# charlist' # outside\n", []blockLine{{`empty?"# string"`, 1}, {"empty?'# charlist'", 2}}},
+		{"standalone literals", "a = ?\" + 1 # trailing\nb = ?' + 2 # trailing\nc = ?# + 3 # trailing\nd = ?\\\" + 4 # trailing\ne = ?\\' + 5 # trailing\n", []blockLine{{`a = ?" + 1`, 1}, {"b = ?' + 2", 2}, {"c = ?# + 3", 3}, {`d = ?\" + 4`, 4}, {`e = ?\' + 5`, 5}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := normalizedLines(tc.source, false); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("got %#v want %#v", got, tc.want)
+			}
+		})
+	}
+}
 func TestDuplicateScanIncludesGitAndDeps(t *testing.T) {
 	block := "one\ntwo\nthree\nfour\nfive\nsix\n"
-	root := fixture(t, map[string]string{
-		"go.mod": "", "app/mix.exs": "", ".git/a.ex": block,
-		"app/.git/a.ex": block, "app/deps/a.ex": block, "app/_build/a.ex": block,
-		"deps/b.ex": block, "_build/c.ex": block, "app/lib/deps/d.ex": block,
-	})
+	root := fixture(t, map[string]string{"go.mod": "", "app/mix.exs": "", ".git/a.ex": block, "app/.git/a.ex": block, "app/deps/a.ex": block, "app/_build/a.ex": block, "deps/b.ex": block, "_build/c.ex": block, "app/lib/deps/d.ex": block})
 	got, _, err := checkRepository(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []finding{
-		{"duplicate-code-block", "_build/c.ex", 1, "same block as app/lib/deps/d.ex:1"},
-		{"duplicate-code-block", "_build/c.ex", 1, "same block as deps/b.ex:1"},
-		{"duplicate-code-block", "app/lib/deps/d.ex", 1, "same block as deps/b.ex:1"},
-	}
+	want := []finding{{"duplicate-code-block", "_build/c.ex", 1, "same block as app/lib/deps/d.ex:1"}, {"duplicate-code-block", "_build/c.ex", 1, "same block as deps/b.ex:1"}, {"duplicate-code-block", "app/lib/deps/d.ex", 1, "same block as deps/b.ex:1"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v want %#v", got, want)
 	}
 }
-
 func TestDuplicateBlocksExhaustive(t *testing.T) {
 	block := "a\nb\nc\nd\ne\nf\n"
 	tests := []struct {
@@ -94,7 +88,6 @@ func TestDuplicateBlocksExhaustive(t *testing.T) {
 		})
 	}
 }
-
 func exhaustiveBlocks(sources map[string]string) []finding {
 	var files []blockFile
 	for path, source := range sources {
@@ -147,7 +140,6 @@ func exhaustiveBlocks(sources map[string]string) []finding {
 	}
 	return found
 }
-
 func TestDuplicateBlocksAfterElixirLiterals(t *testing.T) {
 	for _, literal := range []string{"~s(can't)", "~r/can't/", "?'", "?\"", `?\"`, `?\'`, "\"\"\"\n  one \" unmatched\n  \"\"\"", "'''\n  it's\n  '''"} {
 		for _, comments := range []bool{false, true} {
@@ -180,7 +172,6 @@ func TestDuplicateBlocksAfterElixirLiterals(t *testing.T) {
 		}
 	}
 }
-
 func TestDuplicateNormalizationHeredocs(t *testing.T) {
 	for _, tc := range []struct {
 		name, source string
@@ -197,7 +188,6 @@ func TestDuplicateNormalizationHeredocs(t *testing.T) {
 		})
 	}
 }
-
 func TestDuplicateNormalizationRawSigils(t *testing.T) {
 	for _, tc := range []struct {
 		name, source string
