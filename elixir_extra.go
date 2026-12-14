@@ -212,9 +212,13 @@ func checkSwallowed(path, s string) []finding {
 		depth := 1
 		lines := strings.Split(body, "\n")
 		for i, line := range lines {
-			if strings.TrimSpace(line) == "rescue" {
+			header := strings.TrimSpace(codeOnly(line))
+			if header == "rescue" {
 				rescueDepth = depth
 				continue
+			}
+			if (header == "else" || header == "after") && rescueDepth == depth {
+				rescueDepth = -1
 			}
 			for _, loc := range elixirTokens(exTokens, line) {
 				switch line[loc[0]:loc[1]] {
