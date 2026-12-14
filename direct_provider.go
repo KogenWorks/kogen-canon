@@ -80,6 +80,7 @@ func isRustKogenComponent(manifest string) bool {
 	var quote byte
 	nameLine := regexp.MustCompile(`^((?:package|"package"|'package')[ \t]*\.[ \t]*)?(?:name|"name"|'name')\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
 	multiline := regexp.MustCompile(`^((?:package|"package"|'package')[ \t]*\.[ \t]*)?(?:name|"name"|'name')[ \t]*=[ \t]*("""|''')`)
+	inlinePackage := regexp.MustCompile(`^(?:package|"package"|'package')[ \t]*=[ \t]*\{`)
 	lines := strings.Split(manifest, "\n")
 	for i := 0; i < len(lines); i++ {
 		line := strings.TrimSpace(lines[i])
@@ -93,6 +94,11 @@ func isRustKogenComponent(manifest string) bool {
 			key := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, "["), "]"))
 			inPackage = strings.HasSuffix(header, "]") && (key == "package" || key == `"package"` || key == "'package'")
 		} else if depth == 0 {
+			if loc := inlinePackage.FindStringIndex(line); inRoot && loc != nil {
+				if name, found := rustInlinePackageName(line[loc[1]:] + "\n" + strings.Join(lines[i+1:], "\n")); found {
+					return isKogenName(name)
+				}
+			}
 			if match := nameLine.FindStringSubmatch(line); match != nil && ((inRoot && match[1] != "") || (inPackage && match[1] == "")) {
 				return isKogenName(match[2] + match[3] + match[4] + match[5])
 			}

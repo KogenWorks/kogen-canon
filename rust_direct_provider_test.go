@@ -155,3 +155,36 @@ func TestRustDottedPackageName(t *testing.T) {
 		})
 	}
 }
+
+func TestRustInlinePackageName(t *testing.T) {
+	cases := []struct {
+		name, manifest string
+		want           bool
+	}{
+		{"bare", `package = { name = "kogen-context", version = "0.1.0" }`, true},
+		{"edition", `package = { name = "kogen-context", version = "0.1.0", edition = "2021" }`, true},
+		{"double", `"package" = { "name" = "kogen-context", version = "0.1.0" }`, true},
+		{"single", `'package' = { 'name' = 'kogen-context', version = "0.1.0" }`, true},
+		{"later mixed", `package = { version = "0.1.0", "name" = 'kogen-context' }`, true},
+		{"executor bare", `package = { name = "kogen-executor" }`, false},
+		{"executor double", `"package" = { "name" = "kogen-executor" }`, false},
+		{"executor single", `'package' = { 'name' = 'kogen-executor' }`, false},
+		{"other bare", `package = { name = "my-app" }`, false},
+		{"other double", `"package" = { description = 'Example: name = "kogen-context"', "name" = "my-app" }`, false},
+		{"other single", `'package' = { 'name' = 'my-app' }`, false},
+		{"nested member", `package = { metadata = { name = "kogen-context" }, name = "my-app" }`, false},
+		{"empty name", `package = { name = "" }`, false},
+		{"escaped component", `package = { name = "ko\u0067en-context" }`, true},
+		{"escaped executor", `package = { name = "kogen-\u0065xecutor" }`, false},
+		{"multiline name", "package = { name = \"\"\"kogen-context\"\"\" }", true},
+		{"multiline other entry", "package = { description = \"\"\"hello\nworld\"\"\", name = 'kogen-context' }", true},
+		{"other table", "[dependencies]\npackage = { name = \"kogen-context\" }", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isRustKogenComponent(tc.manifest); got != tc.want {
+				t.Errorf("got %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
