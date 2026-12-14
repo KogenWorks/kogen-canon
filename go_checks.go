@@ -74,12 +74,16 @@ func checkGoProduction(path, rel string) []finding {
 						if strings.HasPrefix(name, "TEST_") || strings.HasSuffix(name, "_TEST") || strings.Contains(name, "_TEST_") {
 							testOnly = true
 						}
+						if strings.Contains(name, "BACKEND") {
+							backend = true
+						}
 						return ""
 					})
 				}
 			}
 			packageConfig := newAPI && (file.Name.Name == "config" || file.Name.Name == "configuration")
-			if testOnly || (!config && !packageConfig && !(release && file.Name.Name == "main") && (operation || backend)) {
+			backendExpansion := sel.Sel.Name == "ExpandEnv" && backend && (file.Name.Name != "main" || release)
+			if testOnly || (!config && !packageConfig && (!(release && file.Name.Name == "main") && (operation || (!newAPI && backend)) || backendExpansion)) {
 				findings = append(findings, finding{"go-getenv", rel, positions.Position(call.Pos()).Line, "environment read in operation or test-only switch in production"})
 			}
 			return true

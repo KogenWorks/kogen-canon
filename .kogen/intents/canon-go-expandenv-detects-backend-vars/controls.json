@@ -1,0 +1,84 @@
+{
+  "correct": {
+    "files": {
+      "go_checks.go": {
+        "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -71,6 +71,7 @@\n \t\t\t\tif sel.Sel.Name == \"ExpandEnv\" {\n \t\t\t\t\tos.Expand(value, func(name string) string {\n \t\t\t\t\t\tname = strings.ToUpper(name)\n+\t\t\t\t\t\tbackend = backend || ((file.Name.Name != \"main\" || release) && strings.Contains(name, \"BACKEND\"))\n \t\t\t\t\t\tif strings.HasPrefix(name, \"TEST_\") || strings.HasSuffix(name, \"_TEST\") || strings.Contains(name, \"_TEST_\") {\n \t\t\t\t\t\t\ttestOnly = true\n \t\t\t\t\t\t}\n@@ -79,7 +80,7 @@\n \t\t\t\t}\n \t\t\t}\n \t\t\tpackageConfig := newAPI && (file.Name.Name == \"config\" || file.Name.Name == \"configuration\")\n-\t\t\tif testOnly || (!config && !packageConfig && !(release && file.Name.Name == \"main\") && (operation || backend)) {\n+\t\t\tif testOnly || (!config && !packageConfig && (!(release && file.Name.Name == \"main\") || (sel.Sel.Name == \"ExpandEnv\" && backend)) && (operation || backend)) {\n \t\t\t\tfindings = append(findings, finding{\"go-getenv\", rel, positions.Position(call.Pos()).Line, \"environment read in operation or test-only switch in production\"})\n \t\t\t}\n \t\t\treturn true\n"
+      },
+      "go_expand_environment_test.go": {
+        "patch": "--- a/go_expand_environment_test.go\n+++ b/go_expand_environment_test.go\n@@ -12,7 +12,7 @@\n \t\tlines              []int\n \t}{\n \t\t{\"operations\", \"service/file.go\", \"package service\\nimport (\\\"os\\\"; env \\\"os\\\"; \\\"net/http\\\")\\nfunc handleReq() { _ = os.ExpandEnv(\\\"$FOO\\\"); _ = os.Environ() }\\nfunc Run(_ *http.Request) { _ = env.ExpandEnv(\\\"$FOO\\\"); _ = env.Environ() }\\nfunc serve() { _ = env.Environ() }\\nfunc backend() { _ = env.ExpandEnv(\\\"$FOO\\\") }\\n\", []int{3, 3, 4, 4, 5, 6}},\n-\t\t{\"references\", \"library/file.go\", \"package library\\nimport o \\\"os\\\"\\nvar first = o.ExpandEnv(\\\"$test_flag\\\")\\nfunc Load(value string) {\\n_ = o.ExpandEnv(\\\"${TEST_FLAG}\\\")\\n_ = o.ExpandEnv(\\\"$B_TEST\\\")\\n_ = o.ExpandEnv(\\\"${A_TEST_B}/$TEST_FLAG\\\")\\n_ = o.ExpandEnv(\\\"TEST_FLAG A_TEST_B B_TEST $COLOR\\\")\\n_ = o.ExpandEnv(value)\\n_ = o.Environ()\\n_ = o.ExpandEnv(\\\"$BACKEND\\\")\\n_ = o.ExpandEnv(\\\"$$TEST_FLAG ${TEST_FLAG\\\")\\n}\\n\", []int{3, 5, 6, 7}},\n+\t\t{\"references\", \"library/file.go\", \"package library\\nimport o \\\"os\\\"\\nvar first = o.ExpandEnv(\\\"$test_flag\\\")\\nfunc Load(value string) {\\n_ = o.ExpandEnv(\\\"${TEST_FLAG}\\\")\\n_ = o.ExpandEnv(\\\"$B_TEST\\\")\\n_ = o.ExpandEnv(\\\"${A_TEST_B}/$TEST_FLAG\\\")\\n_ = o.ExpandEnv(\\\"TEST_FLAG A_TEST_B B_TEST $COLOR\\\")\\n_ = o.ExpandEnv(value)\\n_ = o.Environ()\\n_ = o.ExpandEnv(\\\"$BACKEND\\\")\\n_ = o.ExpandEnv(\\\"$$TEST_FLAG ${TEST_FLAG\\\")\\n}\\n\", []int{3, 5, 6, 7, 11}},\n \t\t{\"shadowed import\", \"library/file.go\", \"package library\\nimport o \\\"os\\\"\\nvar _ = o.Environ\\nfunc Handle(o struct { ExpandEnv func(string) string; Environ func() []string }) { _ = o.ExpandEnv(\\\"$TEST_FLAG\\\"); _ = o.Environ() }\\n\", nil},\n \t\t{\"empty expansion\", \"library/file.go\", \"package library\\nimport \\\"os\\\"\\nvar _ = os.ExpandEnv(\\\"\\\")\\nfunc Handle() { _ = os.ExpandEnv(\\\"\\\") }\\n\", []int{4}},\n \t\t{\"config package\", \"settings/file.go\", \"package config\\nimport \\\"os\\\"\\nvar x = os.ExpandEnv(\\\"$TEST_CONFIG\\\")\\nfunc Handle() { _ = os.ExpandEnv(\\\"$FOO\\\"); _ = os.Environ() }\\n\", []int{3}},\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "only braced references are reported",
+      "scenario": "Report backend variable references but not ordinary text",
+      "step": "Then canon-go-expandenv-detects-backend-vars: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -71,7 +71,7 @@\n \t\t\t\tif sel.Sel.Name == \"ExpandEnv\" {\n \t\t\t\t\tos.Expand(value, func(name string) string {\n \t\t\t\t\t\tname = strings.ToUpper(name)\n-\t\t\t\t\t\tbackend = backend || ((file.Name.Name != \"main\" || release) && strings.Contains(name, \"BACKEND\"))\n+\t\t\t\t\t\tbackend = backend || ((file.Name.Name != \"main\" || release) && strings.Contains(name, \"BACKEND\") && strings.Contains(upper, \"${\"+name+\"}\"))\n \t\t\t\t\t\tif strings.HasPrefix(name, \"TEST_\") || strings.HasSuffix(name, \"_TEST\") || strings.Contains(name, \"_TEST_\") {\n \t\t\t\t\t\t\ttestOnly = true\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "matching is case-sensitive",
+      "scenario": "Report backend variable references but not ordinary text",
+      "step": "Then canon-go-expandenv-detects-backend-vars: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -70,8 +70,8 @@\n \t\t\t\ttestOnly, backend = false, false\n \t\t\t\tif sel.Sel.Name == \"ExpandEnv\" {\n \t\t\t\t\tos.Expand(value, func(name string) string {\n+\t\t\t\t\t\tbackend = backend || ((file.Name.Name != \"main\" || release) && strings.Contains(name, \"BACKEND\"))\n \t\t\t\t\t\tname = strings.ToUpper(name)\n-\t\t\t\t\t\tbackend = backend || ((file.Name.Name != \"main\" || release) && strings.Contains(name, \"BACKEND\"))\n \t\t\t\t\t\tif strings.HasPrefix(name, \"TEST_\") || strings.HasSuffix(name, \"_TEST\") || strings.Contains(name, \"_TEST_\") {\n \t\t\t\t\t\t\ttestOnly = true\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "ordinary text triggers a finding",
+      "scenario": "Report backend variable references but not ordinary text",
+      "step": "Then canon-go-expandenv-detects-backend-vars: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -67,7 +67,7 @@\n \t\t\t\tif id.Obj != nil {\n \t\t\t\t\treturn true\n \t\t\t\t}\n-\t\t\t\ttestOnly, backend = false, false\n+\t\t\t\ttestOnly, backend = false, sel.Sel.Name == \"ExpandEnv\" && (file.Name.Name != \"main\" || release) && strings.Contains(upper, \"BACKEND\")\n \t\t\t\tif sel.Sel.Name == \"ExpandEnv\" {\n \t\t\t\t\tos.Expand(value, func(name string) string {\n \t\t\t\t\t\tname = strings.ToUpper(name)\n"
+        }
+      }
+    },
+    {
+      "name": "shadowed os triggers a backend finding",
+      "scenario": "Limit backend findings by package directory and receiver",
+      "step": "Then canon-go-expandenv-detects-backend-vars: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -64,9 +64,6 @@\n \t\t\tbackend := strings.Contains(upper, \"BACKEND\")\n \t\t\tnewAPI := sel.Sel.Name == \"ExpandEnv\" || sel.Sel.Name == \"Environ\"\n \t\t\tif newAPI {\n-\t\t\t\tif id.Obj != nil {\n-\t\t\t\t\treturn true\n-\t\t\t\t}\n \t\t\t\ttestOnly, backend = false, false\n \t\t\t\tif sel.Sel.Name == \"ExpandEnv\" {\n \t\t\t\t\tos.Expand(value, func(name string) string {\n@@ -78,6 +75,9 @@\n \t\t\t\t\t\treturn \"\"\n \t\t\t\t\t})\n \t\t\t\t}\n+\t\t\t}\n+\t\t\tif newAPI && id.Obj != nil && !backend {\n+\t\t\t\treturn true\n \t\t\t}\n \t\t\tpackageConfig := newAPI && (file.Name.Name == \"config\" || file.Name.Name == \"configuration\")\n \t\t\tif testOnly || (!config && !packageConfig && (!(release && file.Name.Name == \"main\") || (sel.Sel.Name == \"ExpandEnv\" && backend)) && (operation || backend)) {\n"
+        }
+      }
+    },
+    {
+      "name": "configuration package exemptions are lost for backend names",
+      "scenario": "Limit backend findings by package directory and receiver",
+      "step": "Then canon-go-expandenv-detects-backend-vars: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -80,7 +80,7 @@\n \t\t\t\t}\n \t\t\t}\n \t\t\tpackageConfig := newAPI && (file.Name.Name == \"config\" || file.Name.Name == \"configuration\")\n-\t\t\tif testOnly || (!config && !packageConfig && (!(release && file.Name.Name == \"main\") || (sel.Sel.Name == \"ExpandEnv\" && backend)) && (operation || backend)) {\n+\t\t\tif testOnly || (!config && (!packageConfig || backend) && (!(release && file.Name.Name == \"main\") || (sel.Sel.Name == \"ExpandEnv\" && backend)) && (operation || backend)) {\n \t\t\t\tfindings = append(findings, finding{\"go-getenv\", rel, positions.Position(call.Pos()).Line, \"environment read in operation or test-only switch in production\"})\n \t\t\t}\n \t\t\treturn true\n"
+        }
+      }
+    },
+    {
+      "name": "configuration directory exemptions are lost for backend names",
+      "scenario": "Limit backend findings by package directory and receiver",
+      "step": "Then canon-go-expandenv-detects-backend-vars: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -80,7 +80,7 @@\n \t\t\t\t}\n \t\t\t}\n \t\t\tpackageConfig := newAPI && (file.Name.Name == \"config\" || file.Name.Name == \"configuration\")\n-\t\t\tif testOnly || (!config && !packageConfig && (!(release && file.Name.Name == \"main\") || (sel.Sel.Name == \"ExpandEnv\" && backend)) && (operation || backend)) {\n+\t\t\tif testOnly || ((!config || backend) && !packageConfig && (!(release && file.Name.Name == \"main\") || (sel.Sel.Name == \"ExpandEnv\" && backend)) && (operation || backend)) {\n \t\t\t\tfindings = append(findings, finding{\"go-getenv\", rel, positions.Position(call.Pos()).Line, \"environment read in operation or test-only switch in production\"})\n \t\t\t}\n \t\t\treturn true\n"
+        }
+      }
+    },
+    {
+      "name": "non-release main triggers a backend finding",
+      "scenario": "Limit backend findings by package directory and receiver",
+      "step": "Then canon-go-expandenv-detects-backend-vars: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -71,7 +71,7 @@\n \t\t\t\tif sel.Sel.Name == \"ExpandEnv\" {\n \t\t\t\t\tos.Expand(value, func(name string) string {\n \t\t\t\t\t\tname = strings.ToUpper(name)\n-\t\t\t\t\t\tbackend = backend || ((file.Name.Name != \"main\" || release) && strings.Contains(name, \"BACKEND\"))\n+\t\t\t\t\t\tbackend = backend || (strings.Contains(name, \"BACKEND\"))\n \t\t\t\t\t\tif strings.HasPrefix(name, \"TEST_\") || strings.HasSuffix(name, \"_TEST\") || strings.Contains(name, \"_TEST_\") {\n \t\t\t\t\t\t\ttestOnly = true\n \t\t\t\t\t\t}\n"
+        }
+      }
+    }
+  ]
+}
