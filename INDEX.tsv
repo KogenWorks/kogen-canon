@@ -58,7 +58,7 @@ recipes/any/share-expensive-test-preparation.md	any	test/**,tests/**,features/**
 recipes/any/measure-test-suite-improvements.md	any	test/**,tests/**,features/**	slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,benchmark	365	recipes	-	-
 recipes/cucumber/parallelize-acceptance-scenarios.md	cucumber	test/**,tests/**,features/**	cucumber,parallel,acceptance suite,slow scenarios,slow suite	376	recipes	-	-
 recipes/cucumber/isolate-worker-state.md	cucumber	test/**,tests/**,features/**	cucumber,parallel,scenario state,scenario isolation,flaky scenario	361	recipes	-	-
-recipes/postgresql/diagnose-lock-contention.md	postgresql	test/**,tests/**,features/**	lock wait,lock contention,transactionid,unique key,unique-key,blocked query,slow suite,slow tests,deadlock,exclusivelock,table lock	907	recipes	-	-
+recipes/postgresql/diagnose-lock-contention.md	postgresql	test/**,tests/**,features/**	lock wait,lock contention,transactionid,unique key,unique-key,blocked query,slow suite,slow tests,deadlock,exclusivelock,table lock	1022	recipes	-	-
 recipes/postgresql/diagnose-deadlocks.md	postgresql	test/**,tests/**,features/**	deadlock,40p01,lock upgrade,drop trigger	422	recipes	-	-
 recipes/postgresql/reuse-migrated-test-databases.md	postgresql	test/**,tests/**,features/**	database template,migrated database,database clone,database creation,per-test database,slow suite,slow tests	786	recipes	-	-
 recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox,ownershiperror,ecto,checkout,async tests,parallel	805	recipes	-	-
