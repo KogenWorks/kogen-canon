@@ -211,8 +211,9 @@ func checkSwallowed(path, s string) []finding {
 		rescueDepth := -1
 		depth := 1
 		lines := strings.Split(body, "\n")
+		codeLines := strings.Split(masked[m[1]:end], "\n")
 		for i, line := range lines {
-			header := strings.TrimSpace(codeOnly(line))
+			header := strings.TrimSpace(codeLines[i])
 			if header == "rescue" {
 				rescueDepth = depth
 				continue
@@ -220,8 +221,8 @@ func checkSwallowed(path, s string) []finding {
 			if (header == "else" || header == "after") && rescueDepth == depth {
 				rescueDepth = -1
 			}
-			for _, loc := range elixirTokens(exTokens, line) {
-				switch line[loc[0]:loc[1]] {
+			for _, loc := range elixirTokens(exTokens, codeLines[i]) {
+				switch codeLines[i][loc[0]:loc[1]] {
 				case "do", "fn":
 					depth++
 				case "end":
@@ -232,7 +233,7 @@ func checkSwallowed(path, s string) []finding {
 				}
 			}
 			clause := discarded.FindStringSubmatch(line)
-			if clause == nil || (clause[1] != "" && rescueDepth < 0) {
+			if clause == nil || !discarded.MatchString(codeLines[i]) || (clause[1] != "" && rescueDepth < 0) {
 				continue
 			}
 			value := strings.TrimSpace(clause[3])
