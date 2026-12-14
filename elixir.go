@@ -5,12 +5,26 @@ import (
 	"strings"
 )
 
+func bracketBalance(text string) int {
+	balance := 0
+	for _, c := range text {
+		switch c {
+		case '[', '(', '{':
+			balance++
+		case ']', ')', '}':
+			balance--
+		}
+	}
+	return balance
+}
+
 func checkExUnit(path, source string, listed bool) []finding {
 	if listed {
 		return nil
 	}
 	useCase := regexp.MustCompile(`^\s*use\s+([A-Za-z_][A-Za-z0-9_.]*)\b(.*)$`)
 	asyncOption := regexp.MustCompile(`\basync:\s*([^,#\n]+)`)
+	multilineAsync := regexp.MustCompile(`^async:\s*true$`)
 	lines := strings.Split(codeOnly(source), "\n")
 	var findings []finding
 	for i := 0; i < len(lines); i++ {
@@ -20,7 +34,7 @@ func checkExUnit(path, source string, listed bool) []finding {
 		}
 		start := i
 		options := match[2]
-		for strings.HasSuffix(strings.TrimSpace(lines[i]), ",") && i+1 < len(lines) {
+		for (bracketBalance(options) > 0 || strings.HasSuffix(strings.TrimSpace(lines[i]), ",")) && i+1 < len(lines) {
 			i++
 			options += " " + lines[i]
 		}
@@ -30,6 +44,10 @@ func checkExUnit(path, source string, listed bool) []finding {
 		if strings.HasPrefix(trimmed, ",") && strings.HasPrefix(strings.TrimSpace(trimmed[1:]), "[") && strings.HasSuffix(trimmed, "]") {
 			list := strings.TrimSpace(trimmed[1:])[1:]
 			depth, entry := 0, 0
+			isAsync := func(value string) bool {
+				value = strings.TrimSpace(value)
+				return value == "async: true" || (i > start && multilineAsync.MatchString(value))
+			}
 		listEntries:
 			for j, c := range list {
 				switch c {
@@ -41,7 +59,7 @@ func checkExUnit(path, source string, listed bool) []finding {
 							option := asyncOption.FindStringSubmatch(options)
 							async = option != nil && strings.TrimSpace(option[1]) == "true"
 						} else {
-							async = async || strings.TrimSpace(list[entry:j]) == "async: true"
+							async = async || isAsync(list[entry:j])
 						}
 						break listEntries
 					}
@@ -50,7 +68,7 @@ func checkExUnit(path, source string, listed bool) []finding {
 					depth--
 				case ',':
 					if depth == 0 {
-						async = async || strings.TrimSpace(list[entry:j]) == "async: true"
+						async = async || isAsync(list[entry:j])
 						entry = j + 1
 					}
 				}

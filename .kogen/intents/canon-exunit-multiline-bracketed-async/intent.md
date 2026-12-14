@@ -1,0 +1,36 @@
+# Recognize multi-line bracketed ExUnit async
+
+Slug: canon-exunit-multiline-bracketed-async
+Model: not applicable — the change makes one pure text check read a bracketed option list that spans lines; it has no persistent state or interacting rules
+Acceptance:
+- .kogen/intents/canon-exunit-multiline-bracketed-async/acceptance.feature
+- features/steps/canon-exunit-multiline-bracketed-async__check.js
+
+`kogen-canon check` reports `exunit-serial-without-reason` for a test module whose `use ...Case, [...]` option list spans several lines, even when the list holds `"async: true"`. A test module `test/demo_test.exs` containing `use ExUnit.Case, [\n  async: true\n]` (the `use` line on line 2 of the file, then `  async: true`, then `]`, one per line) makes the command print `exunit-serial-without-reason test/demo_test.exs:2 serial test module has no listed reason` and exit 1 today; after the change it prints no such finding and exits 0. `checkExUnit` in `elixir.go` only reads a following line when the line ends with a comma, and inside a bracketed list it accepts only the exact text `"async: true"`, so extra spaces after `async:` are also reported.
+
+The check reads the options of a `use ...Case` line across following lines until every bracket opened by `[`, `(` or `{` is closed, and still across lines that end with a comma. It recognizes `async: true` inside a multi-line bracketed `use ...Case, [...]` option list regardless of spaces after `async:`. Serial modules stay reported: a multi-line bracketed list without `async: true`, with `async: false`, with `async: true` only nested inside another option (on one line or several), or followed by a list expression. A module that follows a multi-line list is reported on its own line. Single-line bracketed and unbracketed `use ...Case` forms keep their existing behaviour. Nothing else changes: no rule, message, option, setting, fallback or comment is added.
+
+## Decisions
+- The continuation rule is: after the `use ...Case` line, keep joining the next line while the options text holds an unclosed `[`, `(` or `{`, or while the last joined line ends with a comma (the existing rule). One small helper counts the bracket balance of a text; there is no parser. (constraint: no rule, message, option or dependency changes) (evidence: elixir.go) (source: request)
+- Inside a multi-line bracketed list a top-level entry counts as async only when it is `async:`, any spaces, then `true` and nothing else, so `"async: true"` with any spacing after the colon counts. An entry such as `tag: [async: true]`, `async: false` or `async: trueish` does not count. (decision: D2, round 1) (constraint: nested async stays serial) (evidence: elixir.go; check_test.go) (source: request)
+- Single-line bracketed and unbracketed `use ...Case` forms keep their existing behaviour, as pinned by `TestExUnitAsyncMustBeTrue`, which stays unchanged and must pass; acceptance pins single-line and unbracketed cases that already behave the requested way and does not pin spacing in a single-line list. List expressions such as `[async: true] ++ [tag: :slow]` stay serial. (decision: D3, round 1) (evidence: check_test.go; elixir.go) (source: request)
+- Go regressions are added in a new file `exunit_multiline_test.go` as one table-driven test `TestExUnitMultilineBracketedAsync` calling `checkExUnit` directly: multi-line bracketed `async: true` (no finding), multi-line bracketed `async:  true` with extra spaces (no finding), multi-line `async: false` and omitted `async` (one finding on the `use` line), nested multi-line `async: true` inside another option (finding), and a serial `use` after a multi-line list (finding on its own line). Acceptance runs only the existing `TestExUnitAsyncMustBeTrue` by name. (decision: D4, round 1) (constraint: acceptance runs no test the Build has to write) (evidence: check_test.go; features/steps/keep-checks-after-elixir-quote-characters__check.js) (source: request)
+- Acceptance runs the real `kogen-canon check` binary on fixture repositories and compares the exact list of `exunit-serial-without-reason <file>:<line>` findings and the exit code. Fixture files in a scenario differ in content so the duplicate-code check adds no finding. Every asynchronous step declares `{ timeout: -1 }` and spawns children without deadlines. (decision: D5, round 1) (constraint: no hard limits) (evidence: features/steps/keep-checks-after-elixir-quote-characters__check.js; check.go) (source: request)
+- Nothing is added beyond the requested outcomes, following the owner decisions that Kogen has no hard limits and that reusable modules come before a library; no AGENTS.md or GEMINI.md file is created. (decision: D6, round 1) (evidence: README.md) (source: request)
+- Continue reading a `use ...Case` option text across following lines while a `[`, `(` or `{` is unclosed or the last joined line ends with a comma; a top-level bracketed entry counts as async only when it matches `async:` + whitespace + `true`. (decision: D1, round 1) (constraint: no rule, message, option or dependency changes) (constraint: single-line and unbracketed behavior pinned by TestExUnitAsyncMustBeTrue unchanged) (evidence: elixir.go; check_test.go) (assumption: A scratch copy outside the checkout passed all 5 scenarios and go test ./..., and each of 6 wrong overlays failed its named scenario and step; this is not retained Kogen evidence.) (source: request)
+
+## Source comparison
+- Addressed: multi-line bracketed `use ExUnit.Case, [\n  async: true\n]` is no longer reported as `exunit-serial-without-reason test/demo_test.exs:2 serial test module has no listed reason`, and extra spaces after `async:` in a multi-line list are accepted (scenarios 1 and 2).
+- Addressed: multi-line bracketed lists without `async: true`, with `async: false`, with nested `async: true` or followed by a list expression are still reported (scenario 3), and a serial module after a multi-line list is reported on its own line (scenario 4).
+- Addressed: single-line bracketed and unbracketed forms keep their existing behaviour (scenario 5 and the existing `TestExUnitAsyncMustBeTrue`).
+- Addressed: Go tests for multi-line `async: true`, `async: false`, omitted `async` and extra spacing (`TestExUnitMultilineBracketedAsync`); every check of `.kogen/project.yaml` passes through `go test ./...`, `gofmt`, `go vet` and `go build`.
+- Omitted: comments, fallbacks, options and anything beyond the outcomes above.
+
+## Tests
+- Multi-line bracketed lists with `async: true` (any spacing after `async:`) are not reported; multi-line lists without async, with `async: false` or with nested async are reported; a serial module after a list keeps its own line: add `TestExUnitMultilineBracketedAsync` to `exunit_multiline_test.go` (unit)
+- The same behavior through `kogen-canon check`, including the reported `test/demo_test.exs` example: scenarios 1 to 4 of acceptance.feature (scenario)
+- Single-line bracketed and unbracketed forms keep their behaviour: scenario 5 of acceptance.feature and `TestExUnitAsyncMustBeTrue` (existing)
+- none: the check reads each file of one repository once and has no data store or external service whose work could grow with the record count.
+
+## Feasibility
+- none
