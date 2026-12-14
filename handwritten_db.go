@@ -28,10 +28,21 @@ func handwrittenCode(source string) string {
 		if i+2 >= len(b) {
 			break
 		}
-		if b[i] != '~' || !strings.ContainsRune("sScC", rune(b[i+1])) {
+		if b[i] != '~' {
 			continue
 		}
-		open := b[i+2]
+		nameEnd := i + 1
+		if b[nameEnd] >= 'a' && b[nameEnd] <= 'z' {
+			nameEnd++
+		} else {
+			for nameEnd < len(b) && (b[nameEnd] >= 'A' && b[nameEnd] <= 'Z' || nameEnd > i+1 && b[nameEnd] >= '0' && b[nameEnd] <= '9') {
+				nameEnd++
+			}
+		}
+		if nameEnd == i+1 || nameEnd >= len(b) {
+			continue
+		}
+		open := b[nameEnd]
 		close := open
 		switch open {
 		case '(':
@@ -43,16 +54,16 @@ func handwrittenCode(source string) string {
 		case '<':
 			close = '>'
 		case '\'', '"':
-			if i+4 < len(b) && b[i+3] == open && b[i+4] == open {
+			if nameEnd+2 < len(b) && b[nameEnd+1] == open && b[nameEnd+2] == open {
 				continue
 			}
 		case '/', '|':
 		default:
 			continue
 		}
-		j := i + 3
+		j := nameEnd + 1
 		for ; j < len(b); j++ {
-			if b[j] == '\\' && (b[i+1] == 's' || b[i+1] == 'c') {
+			if b[j] == '\\' && b[i+1] >= 'a' && b[i+1] <= 'z' {
 				j++
 				continue
 			}

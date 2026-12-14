@@ -77,3 +77,39 @@ func TestHandwrittenDBNonNestingSigils(t *testing.T) {
 		})
 	}
 }
+
+func TestHandwrittenDBAllSigils(t *testing.T) {
+	const path = "test/demo_test.exs"
+	reproduction := "defmodule DemoTest do\n  def x, do: ~w(Repo.start_link)\n  def y, do: ~r/Sandbox.checkout/\nend\n"
+	if got := checkHandwrittenDB(path, reproduction); len(got) != 0 {
+		t.Fatalf("got %#v; want no findings", got)
+	}
+	tests := []struct{ name, sigil, call string }{
+		{"word", "~w(Repo.start_link)", "Sandbox.checkout(App.Repo)"},
+		{"raw word", "~W(Sandbox.checkout)", "Repo.start_link()"},
+		{"regex", "~r/Sandbox.checkout/", "Repo.start_link()"},
+		{"raw regex", "~R/Repo.start_link/", "Sandbox.checkout(App.Repo)"},
+		{"multi-letter", "~SQL[MyXQL.start_link]", "Repo.start_link()"},
+		{"multi-letter with digit", "~SQL2[MyXQL.start_link]", "Repo.start_link()"},
+		{"custom", "~q{Exqlite.Sqlite3.open}", "Sandbox.checkout(App.Repo)"},
+		{"escaped regex", `~r/prefix\/Sandbox.checkout/i`, "Repo.start_link()"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := "defmodule DemoTest do\n  def value, do: " + tc.sigil + "\nend\n"
+			if got := checkHandwrittenDB(path, source); len(got) != 0 {
+				t.Fatalf("got %#v; want no findings", got)
+			}
+			want := []finding{{"handwritten-test-db", path, 3, "test manages its own database connection"}}
+			source = "defmodule DemoTest do\n  value = " + tc.sigil + "\n  " + tc.call + "\nend\n"
+			if got := checkHandwrittenDB(path, source); !reflect.DeepEqual(got, want) {
+				t.Fatalf("got %#v; want %#v", got, want)
+			}
+			want[0].line = 2
+			source = "defmodule DemoTest do\n  def value, do: {" + tc.sigil + ", " + tc.call + "}\nend\n"
+			if got := checkHandwrittenDB(path, source); !reflect.DeepEqual(got, want) {
+				t.Fatalf("got %#v; want %#v", got, want)
+			}
+		})
+	}
+}
