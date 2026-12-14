@@ -113,3 +113,10 @@ parallel installed checks (3b0bb25), concurrent schema tests (dbe479a9)
 and Canon's existing ExUnit and Phoenix SQL Sandbox examples. Worker counts
 are comparison points, not defaults. Database cloning is an isolation option,
 not a measured speedup for other projects.
+
+Studio, 14 December 2026. One application database passed 1,759 tests on
+seeds 47123 and 447163. Concurrent product IDs collided across workspaces.
+The coordination tests now check distinct PostgreSQL backends. The installed
+fixture trial reproduced connection exhaustion with four daemon pools and
+18 ordinary slots. Smaller pools preserved four workers and all 21 scenarios.
+These results support isolation and capacity checks. No speedup is implied.

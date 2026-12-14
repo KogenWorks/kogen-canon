@@ -1,3 +1,4 @@
-1. Use a private database only when a rollback cannot model the behavior under test. Keep migration tests on their original upgrade path.
-2. Migrate an empty test template once per schema and configuration. Close all connections to it before cloning a unique database per isolated worker.
-3. Reset mutable state between tests. Close worker connections before dropping their clones. Rebuild the template when migrations change.
+1. Start with one disposable database. Roll back ordinary tests. Give concurrent fixtures distinct values for every globally unique key, even when their workspace IDs differ.
+2. For committed writes, try a private schema per case. Set the search path on every connection, including external clients. Assert current_schema() before seeding and scope catalog queries to that schema.
+3. Run real migrations for upgrade tests. If a test changes database-wide state, isolate it in a separate database. Close clients before cloning a migrated template or dropping a clone.
+4. Budget connections across all worker pools, seeders and observers. Leave room for maintenance. Check for leaked roles, schemas and clients after success and failure. Measure wall time separately from database count.
