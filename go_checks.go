@@ -39,7 +39,43 @@ func checkGoProduction(path, rel string) []finding {
 		imports[alias] = name
 	}
 	var findings []finding
+	scanEnv := func(root ast.Node, operation bool) {
+		ast.Inspect(root, func(n ast.Node) bool {
+			call, ok := n.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			sel, ok := call.Fun.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			id, ok := sel.X.(*ast.Ident)
+			if !ok || imports[id.Name] != "os" || (sel.Sel.Name != "Getenv" && sel.Sel.Name != "LookupEnv") {
+				return true
+			}
+			value := ""
+			if len(call.Args) > 0 {
+				if lit, ok := call.Args[0].(*ast.BasicLit); ok {
+					value, _ = strconv.Unquote(lit.Value)
+					value = strings.ToUpper(value)
+				}
+			}
+			testOnly := strings.HasPrefix(value, "TEST_") || strings.HasSuffix(value, "_TEST") || strings.Contains(value, "_TEST_")
+			backend := strings.Contains(value, "BACKEND")
+			if testOnly || (!config && !(release && file.Name.Name == "main") && (operation || backend)) {
+				findings = append(findings, finding{"go-getenv", rel, positions.Position(call.Pos()).Line, "environment read in operation or test-only switch in production"})
+			}
+			return true
+		})
+	}
 	for _, decl := range file.Decls {
+		if vars, ok := decl.(*ast.GenDecl); ok && vars.Tok == token.VAR && !harness {
+			for _, spec := range vars.Specs {
+				for _, value := range spec.(*ast.ValueSpec).Values {
+					scanEnv(value, false)
+				}
+			}
+		}
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Body == nil {
 			continue
@@ -101,33 +137,7 @@ func checkGoProduction(path, rel string) []finding {
 				})
 			}
 		}
-		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok {
-				return true
-			}
-			id, ok := sel.X.(*ast.Ident)
-			if !ok || imports[id.Name] != "os" || (sel.Sel.Name != "Getenv" && sel.Sel.Name != "LookupEnv") {
-				return true
-			}
-			value := ""
-			if len(call.Args) > 0 {
-				if lit, ok := call.Args[0].(*ast.BasicLit); ok {
-					value, _ = strconv.Unquote(lit.Value)
-					value = strings.ToUpper(value)
-				}
-			}
-			testOnly := strings.HasPrefix(value, "TEST_") || strings.HasSuffix(value, "_TEST") || strings.Contains(value, "_TEST_")
-			backend := strings.Contains(value, "BACKEND")
-			if testOnly || (!config && !(release && file.Name.Name == "main") && (operation || backend)) {
-				findings = append(findings, finding{"go-getenv", rel, positions.Position(call.Pos()).Line, "environment read in operation or test-only switch in production"})
-			}
-			return true
-		})
+		scanEnv(fn.Body, operation)
 	}
 	return findings
 }
