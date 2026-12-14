@@ -43,6 +43,10 @@ func TestIndependentRecipeRouting(t *testing.T) {
 					t.Errorf("%q missing the fixture lock diagnostic", prompt)
 				}
 			}
+			race := build("Test a write race")
+			if strings.Contains(race, "Recipe isolate-sandbox-owners:") != tc.ecto {
+				t.Error("write race should route the Ecto owner recipe only for Ecto")
+			}
 			css := build("Adjust CSS padding")
 			if strings.Contains(css, "Recipe ") || !strings.Contains(css, "AT1.") {
 				t.Fatal("CSS should retain rules without test recipes")

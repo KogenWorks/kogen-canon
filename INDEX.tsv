@@ -61,4 +61,4 @@ recipes/cucumber/isolate-worker-state.md	cucumber	test/**,tests/**,features/**	c
 recipes/postgresql/diagnose-lock-contention.md	postgresql	test/**,tests/**,features/**	lock wait,lock contention,transactionid,unique key,unique-key,blocked query,slow suite,slow tests,deadlock,exclusivelock,table lock	1022	recipes	-	-
 recipes/postgresql/diagnose-deadlocks.md	postgresql	test/**,tests/**,features/**	deadlock,40p01,lock upgrade,drop trigger	422	recipes	-	-
 recipes/postgresql/reuse-migrated-test-databases.md	postgresql	test/**,tests/**,features/**	database template,migrated database,database clone,database creation,per-test database,slow suite,slow tests	786	recipes	-	-
-recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox,ownershiperror,ecto,checkout,async tests,parallel	805	recipes	-	-
+recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox,ownershiperror,ecto,checkout,async tests,parallel,write race	954	recipes	-	-

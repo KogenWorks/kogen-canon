@@ -128,3 +128,8 @@ insert. That single-module trial passed 1,769 tests. Extending direct inserts
 to other fixtures exposed SQLSTATE 40P01 at lock_operator_session
 during Room authorization. The setup-only measurement missed the
 later lock upgrade. The direct-insert change was withdrawn.
+
+Independent writer barrier: Studio coordination tests and the 14 December 2026
+probe in ~/Areas/Kogen/research/studio-db-drop-20261214/evidence.md. Two
+backends produced one winner; a one-connection pool timed out before release.
+The barrier does not prove SQL overlap.
