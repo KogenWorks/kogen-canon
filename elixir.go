@@ -154,6 +154,10 @@ func checkElixirEnv(path, source string) []finding {
 	next := 0
 	for lineNo, line := range strings.Split(source, "\n") {
 		call := strings.Index(line, "System.get_env")
+		fetch := strings.Index(line, "System.fetch_env")
+		if call < 0 || (fetch >= 0 && fetch < call) {
+			call = fetch
+		}
 		mix := strings.Index(line, "Mix.env")
 		if call < 0 || (mix >= 0 && mix < call) {
 			call = mix

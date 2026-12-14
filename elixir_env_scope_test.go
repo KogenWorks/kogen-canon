@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"strconv"
 	"testing"
 )
 
@@ -83,6 +84,28 @@ func TestElixirEnvSigils(t *testing.T) {
 			}
 			if got := checkElixirEnv("lib/app.ex", source); !reflect.DeepEqual(got, want) {
 				t.Errorf("got %#v, want %#v", got, want)
+			}
+		})
+	}
+}
+
+func TestElixirEnvFetch(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, call string
+	}{
+		{"fetch", `System.fetch_env("SECRET_KEY")`},
+		{"fetch bang", `System.fetch_env!("SECRET_KEY")`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			source := "defmodule App.Config do\n " + tc.call + "\nend\n" +
+				"defmodule App.Release do\n " + tc.call + "\nend\n" +
+				"defmodule App do\n @text " + strconv.Quote(tc.call) + "\n # " + tc.call + "\n @sigil ~s|" + tc.call + "|\n " + tc.call + "\nend\n"
+			want := []finding{{"elixir-env-in-lib", "lib/app.ex", 11, "environment access outside a Config or Release module"}}
+			if got := checkElixirEnv("lib/app.ex", source); !reflect.DeepEqual(got, want) {
+				t.Errorf("findings: %#v; expected %#v", got, want)
 			}
 		})
 	}
