@@ -11,17 +11,15 @@ var quotedOrComment = regexp.MustCompile(`(?s)""".*?"""|'''.*?'''|"(?:\\.|[^"\\]
 
 // Mask non-code while retaining offsets and SQL statements in string literals.
 func dbSource(s string) string {
-	return quotedOrComment.ReplaceAllStringFunc(s, func(token string) string {
+	b := []byte(s)
+	for _, loc := range elixirTokens(quotedOrComment, s) {
+		token := s[loc[0]:loc[1]]
 		if token[0] != '#' && (token == `"createdb"` || regexp.MustCompile(`(?i)\bCREATE\s+DATABASE\b`).MatchString(token)) {
-			return token
+			continue
 		}
-		return strings.Map(func(r rune) rune {
-			if r == '\n' {
-				return r
-			}
-			return ' '
-		}, token)
-	})
+		blankBytes(b, loc[0], loc[1])
+	}
+	return string(b)
 }
 
 var lifecycleWord = regexp.MustCompile(`(?i)\blifecycle\b`)
@@ -44,7 +42,7 @@ func blankBytes(b []byte, start, end int) {
 // codeOnly keeps byte offsets intact while hiding comments and strings.
 func codeOnly(s string) string {
 	b := []byte(s)
-	for _, loc := range quotedOrComment.FindAllStringIndex(s, -1) {
+	for _, loc := range elixirTokens(quotedOrComment, s) {
 		blankBytes(b, loc[0], loc[1])
 	}
 	return string(b)
@@ -65,7 +63,7 @@ func enclosingModule(s string, at int) string {
 // blockEnd finds the matching end, ignoring quoted strings and comments.
 func blockEnd(s string, start int) int {
 	depth := 0
-	for _, loc := range exTokens.FindAllStringIndex(s[start:], -1) {
+	for _, loc := range elixirTokens(exTokens, s[start:]) {
 		word := s[start+loc[0] : start+loc[1]]
 		if start+loc[0] > 0 && (s[start+loc[0]-1] == ':' || s[start+loc[0]-1] == '.') {
 			continue
@@ -104,7 +102,7 @@ func createsDB(line, calls, module string, helpers map[string]bool) bool {
 
 func dbCallSource(s string) string {
 	masked := []byte(codeOnly(s))
-	for _, loc := range quotedOrComment.FindAllStringIndex(s, -1) {
+	for _, loc := range elixirTokens(quotedOrComment, s) {
 		if s[loc[0]] != '#' {
 			masked[loc[0]] = '0'
 		}
@@ -191,7 +189,7 @@ func checkSwallowed(path, s string) []finding {
 	var out []finding
 	masked := codeOnly(s)
 	heredocs := []byte(s)
-	for _, loc := range quotedOrComment.FindAllStringIndex(s, -1) {
+	for _, loc := range elixirTokens(quotedOrComment, s) {
 		if strings.HasPrefix(s[loc[0]:loc[1]], `"""`) || strings.HasPrefix(s[loc[0]:loc[1]], `'''`) {
 			blankBytes(heredocs, loc[0], loc[1])
 		}
@@ -218,8 +216,8 @@ func checkSwallowed(path, s string) []finding {
 				rescueDepth = depth
 				continue
 			}
-			for _, token := range exTokens.FindAllString(line, -1) {
-				switch token {
+			for _, loc := range elixirTokens(exTokens, line) {
+				switch line[loc[0]:loc[1]] {
 				case "do", "fn":
 					depth++
 				case "end":
@@ -265,7 +263,7 @@ func checkHomeConfig(path, s string) []finding {
 		start := m[1] - 2
 		end := blockEnd(s, start)
 		depth := 1
-		for _, loc := range regexp.MustCompile(`(?s)""".*?"""|'''.*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|\b(?:do|fn|end|else)\b:?`).FindAllStringIndex(s[m[1]:end], -1) {
+		for _, loc := range elixirTokens(regexp.MustCompile(`(?s)""".*?"""|'''.*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|\b(?:do|fn|end|else)\b:?`), s[m[1]:end]) {
 			token := s[m[1]+loc[0] : m[1]+loc[1]]
 			switch token {
 			case "do", "fn":

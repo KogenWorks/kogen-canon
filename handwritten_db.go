@@ -12,7 +12,7 @@ var handwrittenCall = regexp.MustCompile(`\b(?:(?:[A-Z][\w]*\.)*Repo\.(?:start_l
 func handwrittenCode(source string) string {
 	b := []byte(source)
 	for i := 0; i < len(b); i++ {
-		if strings.ContainsRune("\"'#", rune(b[i])) {
+		if strings.ContainsRune("\"'#", rune(b[i])) && !quoteCharacter(source, i) {
 			loc := quotedOrComment.FindStringIndex(source[i:])
 			if loc == nil || loc[0] != 0 {
 				continue

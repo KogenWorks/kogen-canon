@@ -72,7 +72,7 @@ func envCodeOnly(source string) string {
 	code = func(i int, interpolation bool) int {
 		depth := 0
 		for i < len(source) {
-			if source[i] == '"' || source[i] == '\'' || source[i] == '#' {
+			if (source[i] == '"' || source[i] == '\'' || source[i] == '#') && !quoteCharacter(source, i) {
 				if loc := quotedOrComment.FindStringIndex(source[i:]); loc != nil && loc[0] == 0 {
 					blankBytes(masked, i, i+loc[1])
 					i += loc[1]
