@@ -24,7 +24,7 @@ func checkExUnit(path, source string, listed bool) []finding {
 	}
 	useCase := regexp.MustCompile(`^\s*use\s+([A-Za-z_][A-Za-z0-9_.]*)\b(.*)$`)
 	asyncOption := regexp.MustCompile(`\basync:\s*([^,#\n]+)`)
-	multilineAsync := regexp.MustCompile(`^async:\s*true$`)
+	bracketedAsync := regexp.MustCompile(`^async:[ \t]*true$`)
 	lines := strings.Split(codeOnly(source), "\n")
 	var findings []finding
 	for i := 0; i < len(lines); i++ {
@@ -46,7 +46,7 @@ func checkExUnit(path, source string, listed bool) []finding {
 			depth, entry := 0, 0
 			isAsync := func(value string) bool {
 				value = strings.TrimSpace(value)
-				return value == "async: true" || (i > start && multilineAsync.MatchString(value))
+				return bracketedAsync.MatchString(value)
 			}
 		listEntries:
 			for j, c := range list {

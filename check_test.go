@@ -237,6 +237,9 @@ func TestExUnitAsyncMustBeTrue(t *testing.T) {
 		listed, serial bool
 	}{
 		{"bracketed", "use Studio.DataCase, [async: true]", false, false},
+		{"bracketed spaces", "use ExUnit.Case, [async:  true]", false, false},
+		{"bracketed tab", "use ExUnit.Case, [async:\ttrue]", false, false},
+		{"bracketed spaced false", "use ExUnit.Case, [async:  false]", false, true},
 		{"last", "use ExUnit.Case, [tag: :slow, async: true ]", false, false},
 		{"first", "use ExUnit.Case, [async: true, tag: :fast]", false, false},
 		{"false", "use ExUnit.Case, [async: false]", false, true},
