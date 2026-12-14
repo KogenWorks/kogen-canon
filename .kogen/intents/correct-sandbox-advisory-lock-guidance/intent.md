@@ -1,0 +1,40 @@
+# Correct sandbox advisory-lock guidance
+
+Slug: correct-sandbox-advisory-lock-guidance
+Model: not applicable — this corrects rendered guidance and its metadata, not a state transition in Canon or PostgreSQL.
+Acceptance:
+- .kogen/intents/correct-sandbox-advisory-lock-guidance/acceptance.feature
+- features/steps/correct-sandbox-advisory-lock-guidance__steps.js
+- features/steps/correct-sandbox-advisory-lock-guidance__observer/output.cjs
+- features/steps/correct-sandbox-advisory-lock-guidance__observer/qualify.cjs
+
+At Canon main `0c8b26ac3cae6ebfa1ee46b5025e030fed91f26e`, Phoenix suite-speed rule PT3 conflates transaction advisory locks, isolation settings and locks that survive a transaction, then tells sandbox tests to turn locking off. Correct PT3 so tests retain production lock semantics and can exercise real contention. The Build, Review and Doctor answers must agree on the corrected guidance.
+
+## Decisions
+- Keep PT3. A `pg_advisory_xact_lock` is released at transaction end; session-level advisory locks such as `pg_advisory_lock` persist until explicitly unlocked or the session ends. `SET TRANSACTION` applies to the current transaction; setting its isolation level is not acquiring a lock. (evidence: rules/phoenix/suite-speed.md) (source: request)
+- A sandbox owner can keep its transaction open longer than an operation, creating real contention. Exercise intended contention with independent transactions on separate connections. Preserve production lock semantics; do not globally switch off locks to make tests pass. Retain the existing grep as a way to locate uses, not as a prohibition or a coded check. (evidence: rules/phoenix/suite-speed.md; recipes/ecto/isolate-sandbox-owners.md; recipes/postgresql/diagnose-lock-contention.md) (source: request)
+- Build and Doctor render the corrected PT3 guidance. Review renders a `Breach: PT3.` entry that agrees with that guidance, and Doctor includes the breach too. (constraint: preserve PT3 and all unrelated rules and recipes) (evidence: rules.go; rules/phases.tsv; rules/phoenix/suite-speed.md; README.md) (source: request)
+- Replace the obsolete PT3 rationale in SOURCES.md with the two supplied PostgreSQL references; preserve other rules' provenance. Correct the suite-speed INDEX.tsv byte count to the actual file size; preserve other columns and entries. (evidence: SOURCES.md; INDEX.tsv; rules/phoenix/suite-speed.md) (source: request)
+- Use the existing Cucumber runner and a local synthetic Mix manifest with Phoenix and postgrex dependency names and inert fixture values, as in the existing routing test; neither Mix nor a PostgreSQL service is required. `kogen-canon rules <repo-dir> --phase <build|review|doctor>` must exit 0 with empty stderr and the expected phase-specific lines on stdout. Run `make check` and the configured acceptance for the final candidate. (evidence: README.md; rules.go; main.go; .kogen/project.yaml; scripts/check.sh; Makefile; go.mod; recipe_routing_test.go) (source: request)
+- Use PT3's existing single source and phase rendering: Build prints the guidance, Review prints it with the `Breach: ` prefix, and Doctor prints both. Do not add a phase override, change routing, or change Go code. (decision: D1, round 1) (constraint: preserve PT3 and all unrelated rules and recipes) (evidence: rules.go; rules/phases.tsv; rules/phoenix/suite-speed.md; README.md) (source: request)
+- Build and Doctor render the corrected PT3 guidance. Review renders a `Breach: PT3.` entry that agrees with that guidance, and Doctor includes the breach too. (decision: D2, round 1) (constraint: preserve PT3 and all unrelated rules and recipes) (evidence: rules.go; rules/phases.tsv; rules/phoenix/suite-speed.md; README.md) (source: request)
+
+## Source comparison
+- Superseded: the PT3 clause at the requested Canon revision, quoted in the acceptance counterexample, is wrong both about lock and isolation scope and about disabling locks. The CLI scenario rejects that clause in every phase and requires the replacement PT3 line in Build and Doctor and its breach form in Review and Doctor. There is no fallback guidance or lock switch.
+- Addressed: the transaction-lock, session-lock and `SET TRANSACTION` claims in the request are stated individually in the replacement and tested together at the CLI boundary. PostgreSQL documentation retrieved at [Explicit Locking: Advisory Locks](https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS) and [SET TRANSACTION](https://www.postgresql.org/docs/current/sql-set-transaction.html) confirms the scopes. The former links to the [Advisory Lock Functions](https://www.postgresql.org/docs/current/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS) reference, also retrieved, which identifies `pg_advisory_xact_lock` as transaction-level. The provenance scenario requires the two supplied references on PT3's entry.
+- Addressed: the Canon guidance mirrors the request's still-open sandbox transaction and intended contention examples. It tells tests to keep production locking and use independent transactions rather than sharing one sandbox owner's transaction. It preserves recipe routing and the unrelated rule and recipe Markdown; the scope scenario uses a digest captured at Shape rather than a Git diff in Verify.
+- Addressed: the metadata scenario checks the indexed bytes against the actual suite-speed file (the old row stated 1550 for a 1410-byte file), with the path, stack, globs, keywords, kind and per-rule metadata kept. The existing configured checks remain in place and `make check` is required.
+- Omitted by scope: live SQL, changes to application or Canon executable code, edits to recipes or unrelated rules, and any new dependencies, settings or service requirements. There is no documentation or code change outside PT3 and its relevant metadata, except for the regression acceptance artifacts.
+
+## Tests
+- Correct transaction/session scopes, sandbox contention and unchanged production locking on the actual CLI: The rules command distinguishes lock and transaction scopes in all phases (scenario)
+- Old false instruction absent and Review in agreement: The rules command distinguishes lock and transaction scopes in all phases (regression)
+- Byte count and preserved index routing metadata: The suite-speed index row remains accurate (regression)
+- Updated PT3 provenance: PT3 provenance cites the PostgreSQL scope references (regression)
+- Unrelated rule and recipe text unchanged: All unrelated rules and recipes are preserved (regression)
+- Existing repository gates remain green: make check (existing)
+
+## Feasibility
+- Shape ran `make check` on the unchanged tree; all four checks passed. The real binary on a synthetic Mix manifest rendered the incorrect PT3 in all three phases and rendered `Recipe diagnose-lock-contention:` in Build and Doctor only. The suite-speed file was 1410 bytes before the change. (probe: exit 0, 16.2 s)
+- Shape captured the unrelated Markdown digest without PT3 for use in a clean checkout and generated bounded correct/wrong overlays. The correct overlay applied in scratch, its index matched the 1839-byte suite-speed file, and `make check` passed all four checks. (probe: exit 0, 8.0 s for the overlay check)
+- evidence: {"id":"pt3-cli-observer","kind":"observer","inputs":[".kogen/intents/correct-sandbox-advisory-lock-guidance/acceptance.feature",".kogen/intents/correct-sandbox-advisory-lock-guidance/controls.json","recipes/postgresql/diagnose-lock-contention.md","features/steps/correct-sandbox-advisory-lock-guidance__observer/qualify.cjs"],"observers":["features/steps/correct-sandbox-advisory-lock-guidance__observer/output.cjs"],"checks":[{"name":"good","command":"\"$KOGEN_NODE\" features/steps/correct-sandbox-advisory-lock-guidance__observer/qualify.cjs good","exit":0,"output":"accepted correct Build, Review and Doctor output\n"},{"name":"bad","command":"\"$KOGEN_NODE\" features/steps/correct-sandbox-advisory-lock-guidance__observer/qualify.cjs bad","exit":23,"output":"rejected stale guidance, incorrect scopes and contention advice, conflicting Review and missing PostgreSQL routing\n"}]}
