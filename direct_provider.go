@@ -20,6 +20,7 @@ func isKogenName(name string) bool {
 }
 
 func isKogenComponent(manifest string) bool {
+	manifest = strings.TrimPrefix(manifest, "\uFEFF")
 	inModule := false
 	for _, line := range strings.Split(manifest, "\n") {
 		var quote byte
@@ -72,6 +73,7 @@ func isKogenComponent(manifest string) bool {
 }
 
 func isRustKogenComponent(manifest string) bool {
+	manifest = strings.TrimPrefix(manifest, "\uFEFF")
 	inPackage := false
 	var quote byte
 	nameLine := regexp.MustCompile(`^name\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
