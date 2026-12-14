@@ -5,6 +5,35 @@ import (
 	"testing"
 )
 
+func TestRustKogenComponentMultiline(t *testing.T) {
+	cases := []struct {
+		name     string
+		manifest string
+		want     bool
+	}{
+		{"basic component", "[package]\nname = \"\"\"\nkogen-context\n\"\"\"\n", true},
+		{"literal component", "[package]\nname = '''\nkogen-context\n'''\n", true},
+		{"basic root", "[package]\nname = \"\"\"\nkogen\n\"\"\"\n", true},
+		{"literal root", "[package]\nname = '''\nkogen\n'''\n", true},
+		{"basic executor", "[package]\nname = \"\"\"\nkogen-executor\n\"\"\"\n", false},
+		{"literal executor", "[package]\nname = '''\nkogen-executor\n'''\n", false},
+		{"basic other", "[package]\nname = \"\"\"\nmy-app\n\"\"\"\n", false},
+		{"literal other", "[package]\nname = '''\nmy-app\n'''\n", false},
+		{"outside package", "[[bin]]\nname = '''\nkogen-tool\n'''\n[package]\nname = 'my-app'\n", false},
+		{"extra opening newline", "[package]\nname = '''\n\nkogen\n'''\n", false},
+		{"extra closing newline", "[package]\nname = '''\nkogen\n\n'''\n", false},
+		{"leading space", "[package]\nname = ''' \nkogen\n'''\n", false},
+		{"crlf", "[package]\r\nname = \"\"\"\r\nkogen\r\n\"\"\"\r\n", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isRustKogenComponent(tc.manifest); got != tc.want {
+				t.Errorf("got %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestRustDirectProvider(t *testing.T) {
 	provider := "https://api.openai.com/v1/responses\nOPENAI_API_KEY\n"
 	manifest := func(name string) string { return "[package]\nname = \"" + name + "\"\nversion = \"0.1.0\"\n" }

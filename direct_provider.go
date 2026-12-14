@@ -37,14 +37,30 @@ func isKogenComponent(manifest string) bool {
 func isRustKogenComponent(manifest string) bool {
 	inPackage := false
 	nameLine := regexp.MustCompile(`^name\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
-	for _, line := range strings.Split(manifest, "\n") {
-		line = strings.TrimSpace(line)
+	multiline := regexp.MustCompile(`^name[ \t]*=[ \t]*("""|''')`)
+	lines := strings.Split(manifest, "\n")
+	for i := 0; i < len(lines); i++ {
+		line := strings.TrimSpace(lines[i])
 		if strings.HasPrefix(line, "[") {
 			header := strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
 			inPackage = strings.HasSuffix(header, "]") && strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, "["), "]")) == "package"
-		} else if inPackage {
-			if match := nameLine.FindStringSubmatch(line); match != nil {
+		} else {
+			if match := nameLine.FindStringSubmatch(line); inPackage && match != nil {
 				return isKogenName(match[1] + match[2] + match[3] + match[4])
+			}
+			opening := strings.TrimSuffix(strings.TrimLeft(lines[i], " \t"), "\r")
+			if match := multiline.FindStringSubmatch(opening); match != nil {
+				value := strings.TrimPrefix(opening, match[0])
+				for !strings.Contains(value, match[1]) && i+1 < len(lines) {
+					i++
+					value += "\n" + strings.TrimSuffix(lines[i], "\r")
+				}
+				name, suffix, closed := strings.Cut(value, match[1])
+				if closed && inPackage && (strings.TrimSpace(suffix) == "" || strings.HasPrefix(strings.TrimSpace(suffix), "#")) {
+					name = strings.TrimPrefix(name, "\n")
+					name = strings.TrimSuffix(name, "\n")
+					return isKogenName(name)
+				}
 			}
 		}
 	}
