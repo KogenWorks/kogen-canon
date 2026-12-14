@@ -141,3 +141,43 @@ func TestHandwrittenDBAllSigils(t *testing.T) {
 		})
 	}
 }
+
+func TestHandwrittenDBHeredocs(t *testing.T) {
+	const path = "test/demo_test.exs"
+	tests := []struct{ name, open, body, close string }{
+		{"raw double", `~S"""`, `inline """ text`, `"""`},
+		{"raw single", `~S'''`, `inline ''' text`, `'''`},
+		{"double", `"""`, `\"""`, `"""`},
+		{"double sigil", `~s"""`, `\"""`, `"""`},
+		{"single", `'''`, `\'''`, `'''`},
+		{"single sigil", `~s'''`, `\'''`, `'''`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := "defmodule DemoTest do\n  use ExUnit.Case\n  _ = " + tc.open + "\n  " + tc.body + "\n  MyApp.Repo.start_link()\n \t" + tc.close
+			if got := checkHandwrittenDB(path, source+"\nend\n"); len(got) != 0 {
+				t.Fatalf("findings: %#v; expected none", got)
+			}
+			want := []finding{{"handwritten-test-db", path, 7, "test manages its own database connection"}}
+			if got := checkHandwrittenDB(path, source+"\n  MyApp.Repo.start_link()\nend\n"); !reflect.DeepEqual(got, want) {
+				t.Fatalf("findings: %#v; expected %#v", got, want)
+			}
+		})
+	}
+}
+
+func TestHandwrittenHeredocOffsets(t *testing.T) {
+	for _, tc := range []struct{ name, open, close string }{
+		{"double", `"""`, `"""`}, {"single", `'''`, `'''`},
+		{"double sigil", `~s"""`, `"""`}, {"raw double sigil", `~S"""`, `"""`},
+		{"single sigil", `~s'''`, `'''`}, {"raw single sigil", `~S'''`, `'''`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := "x = " + tc.open + "\ninline " + tc.close + " text\n" + tc.close + " Repo.start_link()\n"
+			expected := "x = " + strings.Repeat(" ", len(tc.open)) + "\n" + strings.Repeat(" ", len("inline "+tc.close+" text")) + "\n    Repo.start_link()\n"
+			if actual := handwrittenCode(source); actual != expected {
+				t.Fatalf("masked: %q; expected %q", actual, expected)
+			}
+		})
+	}
+}

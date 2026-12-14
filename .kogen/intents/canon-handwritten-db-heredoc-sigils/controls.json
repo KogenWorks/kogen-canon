@@ -1,0 +1,51 @@
+{
+  "correct": {
+    "files": {
+      "handwritten_db.go": {
+        "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -9,20 +9,38 @@\n var dataCaseUse = regexp.MustCompile(`\\buse\\s+(?:[A-Z][\\w]*\\.)*DataCase(?:[^\\w.]|$)`)\n var handwrittenCall = regexp.MustCompile(`\\b(?:(?:[A-Z][\\w]*\\.)*Repo\\.(?:start_link|checkout)(?:[^\\w!?]|$)|(?:[A-Z][\\w]*\\.)*Sandbox\\.(?:checkout|checkin|mode|start_owner!|stop_owner)(?:[^\\w!?]|$)|Postgrex\\.start_link(?:[^\\w!?]|$)|MyXQL\\.start_link(?:[^\\w!?]|$)|Exqlite\\.Sqlite3\\.open(?:[^\\w!?]|$)|start_supervised!?\\s*(?:\\(\\s*)?(?:[A-Z][\\w]*\\.)*Repo(?:[^\\w.]|$))`)\n \n+func handwrittenHeredocEnd(source string, start int) int {\n+\tdelimiter := source[start : start+3]\n+\tfor pos := start + 3; pos < len(source); {\n+\t\tnext := strings.IndexByte(source[pos:], '\\n')\n+\t\tif next < 0 {\n+\t\t\tbreak\n+\t\t}\n+\t\tpos += next + 1\n+\t\ttrimmed := strings.TrimLeft(source[pos:], \" \\t\")\n+\t\tif strings.HasPrefix(trimmed, delimiter) {\n+\t\t\treturn len(source) - len(trimmed) + len(delimiter)\n+\t\t}\n+\t}\n+\treturn len(source)\n+}\n+\n func handwrittenCode(source string) string {\n \tb := []byte(source)\n \tfor i := 0; i < len(b); i++ {\n \t\tif strings.ContainsRune(\"\\\"'#\", rune(b[i])) && !quoteCharacter(source, i) {\n-\t\t\tloc := quotedOrComment.FindStringIndex(source[i:])\n-\t\t\tif loc == nil || loc[0] != 0 {\n-\t\t\t\tcontinue\n+\t\t\tvar end int\n+\t\t\tif strings.HasPrefix(source[i:], `\"\"\"`) || strings.HasPrefix(source[i:], \"'''\") {\n+\t\t\t\tend = handwrittenHeredocEnd(source, i)\n+\t\t\t} else {\n+\t\t\t\tloc := quotedOrComment.FindStringIndex(source[i:])\n+\t\t\t\tif loc == nil || loc[0] != 0 {\n+\t\t\t\t\tcontinue\n+\t\t\t\t}\n+\t\t\t\tend = i + loc[1]\n \t\t\t}\n-\t\t\tfor k := i; k < i+loc[1]; k++ {\n-\t\t\t\tif b[k] != '\\n' {\n-\t\t\t\t\tb[k] = ' '\n-\t\t\t\t}\n-\t\t\t}\n-\t\t\ti += loc[1] - 1\n+\t\t\tblankBytes(b, i, end)\n+\t\t\ti = end - 1\n \t\t\tcontinue\n \t\t}\n \t\tif i+2 >= len(b) {\n@@ -55,6 +73,9 @@\n \t\t\tclose = '>'\n \t\tcase '\\'', '\"':\n \t\t\tif nameEnd+2 < len(b) && b[nameEnd+1] == open && b[nameEnd+2] == open {\n+\t\t\t\tend := handwrittenHeredocEnd(source, nameEnd)\n+\t\t\t\tblankBytes(b, i, end)\n+\t\t\t\ti = end - 1\n \t\t\t\tcontinue\n \t\t\t}\n \t\tcase '/', '|':\n@@ -75,11 +96,7 @@\n \t\tif j > len(b) {\n \t\t\tj = len(b)\n \t\t}\n-\t\tfor k := i; k < j; k++ {\n-\t\t\tif b[k] != '\\n' {\n-\t\t\t\tb[k] = ' '\n-\t\t\t}\n-\t\t}\n+\t\tblankBytes(b, i, j)\n \t\ti = j - 1\n \t}\n \treturn string(b)\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Close on an inline delimiter",
+      "scenario": "Ignore the database call after a false closer in <form>",
+      "step": "Then canon-handwritten-db-heredoc-sigils: the check exits 0 with exactly these handwritten database output lines:",
+      "files": {
+        "handwritten_db.go": {
+          "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -18,8 +18,9 @@\n \t\t}\n \t\tpos += next + 1\n \t\ttrimmed := strings.TrimLeft(source[pos:], \" \\t\")\n-\t\tif strings.HasPrefix(trimmed, delimiter) {\n-\t\t\treturn len(source) - len(trimmed) + len(delimiter)\n+\t\tline, _, _ := strings.Cut(trimmed, \"\\n\")\n+\t\tif at := strings.Index(line, delimiter); at >= 0 {\n+\t\t\treturn len(source) - len(trimmed) + at + len(delimiter)\n \t\t}\n \t}\n \treturn len(source)\n"
+        }
+      }
+    },
+    {
+      "name": "Treat an escaped delimiter as a closer",
+      "scenario": "Ignore the database call after a false closer in <form>",
+      "step": "Then canon-handwritten-db-heredoc-sigils: the check exits 0 with exactly these handwritten database output lines:",
+      "files": {
+        "handwritten_db.go": {
+          "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -18,7 +18,8 @@\n \t\t}\n \t\tpos += next + 1\n \t\ttrimmed := strings.TrimLeft(source[pos:], \" \\t\")\n-\t\tif strings.HasPrefix(trimmed, delimiter) {\n+\t\tif strings.HasPrefix(strings.TrimPrefix(trimmed, `\\`), delimiter) {\n+\t\t\ttrimmed = strings.TrimPrefix(trimmed, `\\`)\n \t\t\treturn len(source) - len(trimmed) + len(delimiter)\n \t\t}\n \t}\n"
+        }
+      }
+    },
+    {
+      "name": "Leave single-quoted heredocs on the regex",
+      "scenario": "Ignore the database call after a false closer in <form>",
+      "step": "Then canon-handwritten-db-heredoc-sigils: the check exits 0 with exactly these handwritten database output lines:",
+      "files": {
+        "handwritten_db.go": {
+          "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -30,7 +30,7 @@\n \tfor i := 0; i < len(b); i++ {\n \t\tif strings.ContainsRune(\"\\\"'#\", rune(b[i])) && !quoteCharacter(source, i) {\n \t\t\tvar end int\n-\t\t\tif strings.HasPrefix(source[i:], `\"\"\"`) || strings.HasPrefix(source[i:], \"'''\") {\n+\t\t\tif strings.HasPrefix(source[i:], `\"\"\"`) {\n \t\t\t\tend = handwrittenHeredocEnd(source, i)\n \t\t\t} else {\n \t\t\t\tloc := quotedOrComment.FindStringIndex(source[i:])\n@@ -73,6 +73,9 @@\n \t\t\tclose = '>'\n \t\tcase '\\'', '\"':\n \t\t\tif nameEnd+2 < len(b) && b[nameEnd+1] == open && b[nameEnd+2] == open {\n+\t\t\t\tif open != '\"' {\n+\t\t\t\t\tcontinue\n+\t\t\t\t}\n \t\t\t\tend := handwrittenHeredocEnd(source, nameEnd)\n \t\t\t\tblankBytes(b, i, end)\n \t\t\t\ti = end - 1\n"
+        }
+      }
+    },
+    {
+      "name": "Do not recognize tab indentation on the closing line",
+      "scenario": "Report only the real database call immediately after <form>",
+      "step": "Then canon-handwritten-db-heredoc-sigils: the check exits 1 with exactly these handwritten database output lines:",
+      "files": {
+        "handwritten_db.go": {
+          "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -17,7 +17,7 @@\n \t\t\tbreak\n \t\t}\n \t\tpos += next + 1\n-\t\ttrimmed := strings.TrimLeft(source[pos:], \" \\t\")\n+\t\ttrimmed := strings.TrimLeft(source[pos:], \" \")\n \t\tif strings.HasPrefix(trimmed, delimiter) {\n \t\t\treturn len(source) - len(trimmed) + len(delimiter)\n \t\t}\n"
+        }
+      }
+    }
+  ]
+}

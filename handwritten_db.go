@@ -12,6 +12,33 @@ var handwrittenCall = regexp.MustCompile(`\b(?:(?:[A-Z][\w]*\.)*Repo\.(?:start_l
 func handwrittenCode(source string) string {
 	b := []byte(source)
 	for i := 0; i < len(b); i++ {
+		if (b[i] == '"' || b[i] == '\'') && i+2 < len(b) && b[i+1] == b[i] && b[i+2] == b[i] && !quoteCharacter(source, i) {
+			delim := source[i : i+3]
+			j := i + 3
+			for j < len(b) {
+				lineEnd := strings.IndexByte(source[j:], '\n')
+				if lineEnd < 0 {
+					j = len(b)
+					break
+				}
+				j += lineEnd + 1
+				k := j
+				for k < len(b) && (source[k] == ' ' || source[k] == '\t') {
+					k++
+				}
+				if strings.HasPrefix(source[k:], delim) {
+					j = k + 3
+					break
+				}
+			}
+			for k := i; k < j; k++ {
+				if b[k] != '\n' {
+					b[k] = ' '
+				}
+			}
+			i = j - 1
+			continue
+		}
 		if strings.ContainsRune("\"'#", rune(b[i])) && !quoteCharacter(source, i) {
 			loc := quotedOrComment.FindStringIndex(source[i:])
 			if loc == nil || loc[0] != 0 {
@@ -55,6 +82,7 @@ func handwrittenCode(source string) string {
 			close = '>'
 		case '\'', '"':
 			if nameEnd+2 < len(b) && b[nameEnd+1] == open && b[nameEnd+2] == open {
+				blankBytes(b, i, nameEnd)
 				continue
 			}
 		case '/', '|':
