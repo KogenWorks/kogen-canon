@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -225,6 +226,15 @@ func checkGo(path, rel string) ([]finding, error) {
 	if err != nil {
 		return nil, err
 	}
+	imports := map[string]string{}
+	for _, spec := range file.Imports {
+		path, _ := strconv.Unquote(spec.Path.Value)
+		name := filepath.Base(path)
+		if spec.Name != nil {
+			name = spec.Name.Name
+		}
+		imports[name] = path
+	}
 	var findings []finding
 	var parents []ast.Node
 	ast.Inspect(file, func(node ast.Node) bool {
@@ -236,7 +246,8 @@ func checkGo(path, rel string) ([]finding, error) {
 			if selector, ok := call.Fun.(*ast.SelectorExpr); ok {
 				if receiver, ok := selector.X.(*ast.Ident); ok {
 					check, reason := "", ""
-					if receiver.Name == "time" && selector.Sel.Name == "Sleep" {
+					importPath, bound := imports[receiver.Name]
+					if receiver.Obj == nil && (importPath == "time" || (!bound && receiver.Name == "time")) && selector.Sel.Name == "Sleep" {
 						excused := false
 						for _, parent := range parents {
 							switch loop := parent.(type) {

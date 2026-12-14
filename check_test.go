@@ -52,6 +52,48 @@ func test() {
 		t.Fatal(checks)
 	}
 }
+func TestGoSleepImports(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		lines        []int
+	}{
+		{"alias and loops", `package p
+import clock "time"
+func f() {
+ clock.Sleep(1)
+ for !ready() { clock.Sleep(1) }
+ for { if ready() { break }; clock.Sleep(1) }
+ for range items { if ready() { break }; clock.Sleep(1) }
+ for range items { clock.Sleep(1) }
+}`, []int{4, 8}},
+		{"other imports", `package p
+import (time "example.com/fake"; "example.com/pause")
+func f() { time.Sleep(1); pause.Sleep(1) }`, nil},
+		{"local shadow", `package p
+import clock "time"
+func f() { clock := napper{}; clock.Sleep(1); time := napper{}; time.Sleep(1) }`, nil},
+		{"default import", "package p\nimport \"time\"\nfunc f() { time.Sleep(1) }", []int{3}},
+		{"no import", "package p\nfunc f() { time.Sleep(1) }", []int{2}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := fixture(t, map[string]string{"sample_test.go": tc.source})
+			got, err := checkGo(filepath.Join(root, "sample_test.go"), "sample_test.go")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var lines []int
+			for _, f := range got {
+				if f.check == "go-test-fixed-sleep" {
+					lines = append(lines, f.line)
+				}
+			}
+			if !reflect.DeepEqual(lines, tc.lines) {
+				t.Fatalf("received %v, expected %v", lines, tc.lines)
+			}
+		})
+	}
+}
+
 func TestElixirChecks(t *testing.T) {
 	root := fixture(t, map[string]string{"mix.exs": "", "test/serial_reasons.txt": "# test/unlisted_test.exs\ntest/listed_test.exs needs global state\n", "test/listed_test.exs": "use ExUnit.Case, async: false\n", "test/unlisted_test.exs": "use ExUnit.Case\nuse App.DataCase, async: false\nuse ExUnit.Case,\n  async: true\nuse App.DataCase, async: true\nuse Other.Module\n", "lib/app.ex": `defmodule App.Config do
  def env do
