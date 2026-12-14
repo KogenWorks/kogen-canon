@@ -235,6 +235,7 @@ func checkGo(path, rel string) ([]finding, error) {
 		}
 		imports[name] = path
 	}
+	parameters := testingParameters(file, imports)
 	var findings []finding
 	var parents []ast.Node
 	ast.Inspect(file, func(node ast.Node) bool {
@@ -261,7 +262,7 @@ func checkGo(path, rel string) ([]finding, error) {
 							check, reason = "go-test-fixed-sleep", "fixed sleep outside a condition-checking loop"
 						}
 					}
-					if receiver.Name == "t" && (selector.Sel.Name == "Skip" || selector.Sel.Name == "Skipf" || selector.Sel.Name == "SkipNow") {
+					if parameters[receiver.Obj] && (selector.Sel.Name == "Skip" || selector.Sel.Name == "Skipf" || selector.Sel.Name == "SkipNow") {
 						conditional := false
 						for _, parent := range parents {
 							if _, ok := parent.(*ast.IfStmt); ok {
@@ -269,7 +270,7 @@ func checkGo(path, rel string) ([]finding, error) {
 							}
 						}
 						if !conditional {
-							check, reason = "go-unconditional-skip", "t."+selector.Sel.Name+" outside an if statement"
+							check, reason = "go-unconditional-skip", receiver.Name+"."+selector.Sel.Name+" outside an if statement"
 						}
 					}
 					if check != "" {

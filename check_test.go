@@ -24,8 +24,8 @@ func fixture(t *testing.T, files map[string]string) string {
 	return root
 }
 func TestGoChecks(t *testing.T) {
-	root := fixture(t, map[string]string{"go.mod": "module sample\n", "nested/sample_test.go": `package sample
-func test() {
+	root := fixture(t, map[string]string{"go.mod": "module sample\n", "nested/sample_test.go": `package sample; import "testing"
+func test(t *testing.T) {
  time.Sleep(1)
  t.Skip("always")
  if short { t.Skip("conditional") }
@@ -52,6 +52,51 @@ func test() {
 		t.Fatal(checks)
 	}
 }
+func TestGoSkipReceivers(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		want         []finding
+	}{
+		{"testing parameters", `package p
+import ("testing"; tst "testing")
+func f(tt *testing.T, b *testing.B, f *tst.F, x testing.TB) {
+ tt.Skip("later"); b.SkipNow(); f.Skipf("later"); x.Skip()
+ func(sub *testing.T) { sub.SkipNow() }(tt)
+}`, []finding{
+			{"go-unconditional-skip", "a_test.go", 4, "tt.Skip outside an if statement"},
+			{"go-unconditional-skip", "a_test.go", 4, "b.SkipNow outside an if statement"},
+			{"go-unconditional-skip", "a_test.go", 4, "f.Skipf outside an if statement"},
+			{"go-unconditional-skip", "a_test.go", 4, "x.Skip outside an if statement"},
+			{"go-unconditional-skip", "a_test.go", 5, "sub.SkipNow outside an if statement"},
+		}},
+		{"conditional and other receivers", `package p
+import "testing"
+func f(tt *testing.T, b *testing.B, f *testing.F, x interface{ Skip(...any) }) {
+ if true { tt.Skip(); b.SkipNow(); f.Skipf("") }
+ x.Skip(); t := thing{}; t.Skip()
+}`, nil},
+		{"other package", `package p
+import testing "example.com/other"
+func f(t *testing.T) { t.Skip() }`, nil},
+		{"shadowing", `package p
+import "testing"
+func f(t *testing.T) { { t := thing{}; t.Skip() }; t.Skip() }`, []finding{
+			{"go-unconditional-skip", "a_test.go", 3, "t.Skip outside an if statement"},
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := fixture(t, map[string]string{"a_test.go": tc.source})
+			got, err := checkGo(filepath.Join(root, "a_test.go"), "a_test.go")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("received %#v, expected %#v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestGoSleepImports(t *testing.T) {
 	for _, tc := range []struct {
 		name, source string
