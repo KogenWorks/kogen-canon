@@ -21,7 +21,21 @@ func isKogenName(name string) bool {
 
 func isKogenComponent(manifest string) bool {
 	for _, line := range strings.Split(manifest, "\n") {
-		line, _, _ = strings.Cut(line, "//")
+		var quote byte
+		for i := 0; i < len(line); i++ {
+			if quote == '"' && line[i] == '\\' {
+				i++
+			} else if quote != 0 && line[i] == quote {
+				quote = 0
+			} else if quote == 0 {
+				if line[i] == '"' || line[i] == '`' {
+					quote = line[i]
+				} else if line[i] == '/' && i+1 < len(line) && line[i+1] == '/' {
+					line = line[:i]
+					break
+				}
+			}
+		}
 		fields := strings.Fields(line)
 		if len(fields) >= 2 && fields[0] == "module" {
 			name := fields[1]

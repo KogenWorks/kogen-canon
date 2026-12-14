@@ -38,3 +38,26 @@ func TestGoModInlineComment(t *testing.T) {
 		})
 	}
 }
+
+func TestIsKogenComponentQuotedSlashes(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		manifest string
+		want     bool
+	}{
+		{"double quoted", `module "example.com/a//kogen-doctor"`, true},
+		{"backtick quoted", "module `example.com/a//kogen-setup`", true},
+		{"escaped quote and comment", `module "example.com/a\"//kogen-doctor"//comment`, true},
+		{"surrounding comments", "// module github.com/KogenAI/kogen-executor\nmodule `example.com/a//kogen-setup`//comment", true},
+		{"executor", `module "example.com/a//kogen-executor"`, false},
+		{"commented directive", "// module github.com/KogenAI/kogen-doctor", false},
+		{"trailing comment", "module github.com/KogenAI/kogen-doctor // comment", true},
+		{"version suffix", `module "example.com/a//kogen-doctor/v2"//comment`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isKogenComponent(tc.manifest); got != tc.want {
+				t.Errorf("classification %t; expected %t", got, tc.want)
+			}
+		})
+	}
+}

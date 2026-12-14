@@ -1,0 +1,35 @@
+# Preserve slashes in quoted Go module paths
+
+Slug: canon-gomod-quoted-module-slashes
+Model: not applicable — classification is a boolean result for a single manifest, with no persistent state or lifecycle
+Acceptance:
+- .kogen/intents/canon-gomod-quoted-module-slashes/acceptance.feature
+- features/steps/canon-gomod-quoted-module-slashes__check.js
+
+Fix `isKogenComponent(manifest string) bool` in `direct_provider.go`. The current unconditional `//` cut truncates quoted module paths before their component name can be recognized. Replace that behavior with quote-aware comment handling. The existing Go component naming rules, including the executor exemption and major-version suffix handling, remain unchanged. The effect on `kogen-canon check <repo-dir>` is correct selection of Go files for the existing provider check, not a change to the check's findings or CLI interface.
+
+## Decisions
+- `isKogenComponent` only strips `//` comments that appear outside double-quoted or backtick-quoted strings on the `module` line. Quotes and escapes inside the path follow their existing string-literal meaning; an escaped double quote does not close a double-quoted path. Real `//` comments outside quotes on or before the `module` line continue to be ignored, including comments attached with no separating whitespace. (evidence: direct_provider.go; gomod_comment_test.go) (source: request)
+- `isKogenComponent` returns `true` for quoted module paths containing `//` whose component name matches a Kogen component (including both quote styles), while still returning `false` for `kogen-executor`. The change is to Canon's classification of manifest text, not Go toolchain validation, Rust classification, or provider-check rules. (evidence: direct_provider.go; check.go; check_test.go) (source: request)
+- No comments, no fallbacks, no options, nothing beyond the requested outcomes. (source: request)
+- "[all repositories] Reusable modules come before extracting a library": Reusable modules inside a codebase come before extracting a library. Decided by Almir in chat on 10 Dec 2026. (source: request)
+- "[all repositories] No AGENTS.md or GEMINI.md files": No AGENTS.md or GEMINI.md files. Decided by Almir in chat on 11 Dec 2026. (source: request)
+
+## Source comparison
+- Addressed: Request problem and Wanted 1–2 → Decisions on quote-aware classification and the first five acceptance scenarios. They retain the supplied double-quoted reproduction and backtick-quoted example verbatim, cover actual comments after both quote forms, and check the executor counterexample with quoted slashes. The observed CLI result includes the existing finding, count and exit status, or their clean counterpart.
+- Addressed: Wanted 3 → real comments stay ignored in Decisions and in the last two scenarios, using the supplied commented-out directive and trailing-comment directive verbatim. The scenario with comments surrounding a backtick-quoted path also verifies that a commented-out directive cannot take precedence over a later real one.
+- Addressed: Wanted 4 → Tests calls for focused boolean unit coverage in `kogen-canon`; acceptance independently exercises `check <repo-dir>` through the built Canon CLI. Existing inline-comment and provider-check coverage remains.
+- Addressed: the two repository decisions and all Not wanted exclusions appear in Decisions. README and configured checks remain in force; no protected configuration or change beyond this classifier and its test coverage is needed.
+- Superseded: the unconditional cut in `direct_provider.go:22–35` is the defect, not an alternative parsing route. Its valid treatment of real line comments is preserved. No requested behavior is omitted.
+
+## Tests
+- Preserve internal slashes inside double-quoted and backtick-quoted paths, including when a real comment follows: add table-driven `TestIsKogenComponentQuotedSlashes` in `gomod_comment_test.go`, calling the classifier directly with the quoted manifests from acceptance (regression)
+- Keep the executor exempt and ignore real comments on or before the directive: cover the negative and positive cases from acceptance in `TestIsKogenComponentQuotedSlashes` (unit)
+- Report the existing provider finding only for checked components in these fixtures: run the accepted feature against the built `kogen-canon check <repo-dir>` and observe ordered provider output, stderr, and exit status (scenario)
+- Preserve attached-comment support, major-version suffix handling and existing provider rules: retain `TestGoModInlineComment` and `TestDirectProvider`; run the configured checks with `make check` (existing)
+
+## Feasibility
+- Scratch reproduction of the supplied `go test -v -run TestReproQuotedModuleSlash .` used the named test with an exact name filter and observed `got false, want true` on HEAD. The scratch Go test is not an acceptance prerequisite.
+- The probe environment ran Go 1.27.2 and passed the existing `TestGoModInlineComment`. The configured local Cucumber runner reached the CLI assertion for both observer controls. The fixtures are text inspected by Canon, not modules built or fetched by Go; only the real Canon binary is built. No network service or model is involved.
+- The control overlays were generated and formatted in scratch; they are proof inputs, not production edits.
+- evidence: {"id":"cli-observer","kind":"observer","inputs":[".kogen/intents/canon-gomod-quoted-module-slashes/acceptance.feature"],"observers":["features/steps/canon-gomod-quoted-module-slashes__check.js"],"checks":[{"name":"good","command":"report=$(mktemp) || exit 2; trap 'rm -f \"$report\"' EXIT; output=$(NODE_PATH=\"$KOGEN_CUCUMBER\" \"$KOGEN_NODE\" \"$KOGEN_CUCUMBER/@cucumber/cucumber/bin/cucumber.js\" --strict --require 'features/steps/*.js' --format \"message:$report\" --name '^Unquoted module with a trailing comment$' .kogen/intents/canon-gomod-quoted-module-slashes/acceptance.feature 2>&1); status=$?; printf '%s\\n' \"$output\" | grep -E '^1 scenario \\(1 (passed|failed)\\)$|^ +AssertionError.*got .*want '; exit \"$status\"","exit":0,"output":"1 scenario (1 passed)\n"},{"name":"bad","command":"tmp=$(mktemp -d) || exit 2; trap 'rm -rf \"$tmp\"' EXIT; sed 's@module github.com/KogenAI/kogen-doctor // comment@module github.com/KogenAI/sample // comment@' .kogen/intents/canon-gomod-quoted-module-slashes/acceptance.feature > \"$tmp/bad.feature\" || exit 2; output=$(NODE_PATH=\"$KOGEN_CUCUMBER\" \"$KOGEN_NODE\" \"$KOGEN_CUCUMBER/@cucumber/cucumber/bin/cucumber.js\" --strict --require 'features/steps/*.js' --format \"message:$tmp/report\" --name '^Unquoted module with a trailing comment$' \"$tmp/bad.feature\" 2>&1); status=$?; printf '%s\\n' \"$output\" | grep -E '^1 scenario \\(1 (passed|failed)\\)$|^ +AssertionError.*got .*want '; exit \"$status\"","exit":1,"output":"           AssertionError [ERR_ASSERTION]: got {\"status\":0,\"providerOutput\":\"go-direct-provider-api: 0\",\"stderr\":\"\"}, want {\"status\":1,\"providerOutput\":\"go-direct-provider-api main.go:3 direct model provider API or key reference\\ngo-direct-provider-api: 1\",\"stderr\":\"\"}\n1 scenario (1 failed)\n"}]}
