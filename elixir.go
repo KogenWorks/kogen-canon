@@ -3,6 +3,8 @@ package main
 import (
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 func bracketBalance(text string) int {
@@ -156,6 +158,12 @@ func envCodeOnly(source string) string {
 func checkElixirEnv(path, source string) []finding {
 	source = envCodeOnly(source)
 	tokens := regexp.MustCompile(`\bdefmodule\s+([A-Za-z_][A-Za-z0-9_.]*)|\b(do|fn|end)\b(:?)`)
+	calls := regexp.MustCompile(`(Elixir\.)?(System\.(get_env|fetch_env!?)|Mix\.env)`)
+	identifier := func(r rune) bool {
+		return r == '!' || r == '?' ||
+			(!unicode.IsOneOf([]*unicode.RangeTable{unicode.Pattern_Syntax, unicode.Pattern_White_Space}, r) &&
+				unicode.IsOneOf([]*unicode.RangeTable{unicode.L, unicode.Nl, unicode.Other_ID_Start, unicode.Mn, unicode.Mc, unicode.Nd, unicode.Pc, unicode.Other_ID_Continue}, r))
+	}
 	type scope struct{ module string }
 	var stack []scope
 	pending := ""
@@ -164,14 +172,14 @@ func checkElixirEnv(path, source string) []finding {
 	matches := tokens.FindAllStringSubmatchIndex(source, -1)
 	next := 0
 	for lineNo, line := range strings.Split(source, "\n") {
-		call := strings.Index(line, "System.get_env")
-		fetch := strings.Index(line, "System.fetch_env")
-		if call < 0 || (fetch >= 0 && fetch < call) {
-			call = fetch
-		}
-		mix := strings.Index(line, "Mix.env")
-		if call < 0 || (mix >= 0 && mix < call) {
-			call = mix
+		call := -1
+		for _, loc := range calls.FindAllStringIndex(line, -1) {
+			before, _ := utf8.DecodeLastRuneInString(line[:loc[0]])
+			after, _ := utf8.DecodeRuneInString(line[loc[1]:])
+			if (loc[0] == 0 || (!identifier(before) && before != '.')) && (loc[1] == len(line) || !identifier(after)) {
+				call = loc[0]
+				break
+			}
 		}
 		process := func(limit int) {
 			for next < len(matches) && matches[next][0] < limit {

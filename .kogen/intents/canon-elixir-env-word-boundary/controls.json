@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "elixir.go": {
+        "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -3,6 +3,8 @@\n import (\n \t\"regexp\"\n \t\"strings\"\n+\t\"unicode\"\n+\t\"unicode/utf8\"\n )\n \n func bracketBalance(text string) int {\n@@ -153,7 +155,14 @@\n \treturn string(masked)\n }\n \n+func elixirEnvIdentifierChar(r rune) bool {\n+\treturn r == '!' || r == '?' ||\n+\t\t(!unicode.IsOneOf([]*unicode.RangeTable{unicode.Pattern_Syntax, unicode.Pattern_White_Space}, r) &&\n+\t\t\tunicode.IsOneOf([]*unicode.RangeTable{unicode.L, unicode.Nl, unicode.Other_ID_Start, unicode.Mn, unicode.Mc, unicode.Nd, unicode.Pc, unicode.Other_ID_Continue}, r))\n+}\n+\n func checkElixirEnv(path, source string) []finding {\n+\tenvCalls := regexp.MustCompile(`(?:Elixir[.])?(?:System[.](?:get_env|fetch_env!?)|Mix[.]env)`)\n \tsource = envCodeOnly(source)\n \ttokens := regexp.MustCompile(`\\bdefmodule\\s+([A-Za-z_][A-Za-z0-9_.]*)|\\b(do|fn|end)\\b(:?)`)\n \ttype scope struct{ module string }\n@@ -164,14 +173,15 @@\n \tmatches := tokens.FindAllStringSubmatchIndex(source, -1)\n \tnext := 0\n \tfor lineNo, line := range strings.Split(source, \"\\n\") {\n-\t\tcall := strings.Index(line, \"System.get_env\")\n-\t\tfetch := strings.Index(line, \"System.fetch_env\")\n-\t\tif call < 0 || (fetch >= 0 && fetch < call) {\n-\t\t\tcall = fetch\n-\t\t}\n-\t\tmix := strings.Index(line, \"Mix.env\")\n-\t\tif call < 0 || (mix >= 0 && mix < call) {\n-\t\t\tcall = mix\n+\t\tcall := -1\n+\t\tfor _, loc := range envCalls.FindAllStringIndex(line, -1) {\n+\t\t\tleft, _ := utf8.DecodeLastRuneInString(line[:loc[0]])\n+\t\t\tright, _ := utf8.DecodeRuneInString(line[loc[1]:])\n+\t\t\tif left == '.' || left == '@' || elixirEnvIdentifierChar(left) || elixirEnvIdentifierChar(right) {\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tcall = loc[0]\n+\t\t\tbreak\n \t\t}\n \t\tprocess := func(limit int) {\n \t\t\tfor next < len(matches) && matches[next][0] < limit {\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Accept an embedded receiver name",
+      "scenario": "The reported lookalikes produce no findings",
+      "step": "Then canon-elixir-env-word-boundary: the checker exits 0 with this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -175,9 +175,8 @@\n \tfor lineNo, line := range strings.Split(source, \"\\n\") {\n \t\tcall := -1\n \t\tfor _, loc := range envCalls.FindAllStringIndex(line, -1) {\n-\t\t\tleft, _ := utf8.DecodeLastRuneInString(line[:loc[0]])\n \t\t\tright, _ := utf8.DecodeRuneInString(line[loc[1]:])\n-\t\t\tif left == '.' || left == '@' || elixirEnvIdentifierChar(left) || elixirEnvIdentifierChar(right) {\n+\t\t\tif elixirEnvIdentifierChar(right) {\n \t\t\t\tcontinue\n \t\t\t}\n \t\t\tcall = loc[0]\n"
+        }
+      }
+    },
+    {
+      "name": "Accept an unrelated dotted receiver",
+      "scenario": "Longer receivers and function names are ignored",
+      "step": "Then canon-elixir-env-word-boundary: the checker exits 0 with this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -177,7 +177,7 @@\n \t\tfor _, loc := range envCalls.FindAllStringIndex(line, -1) {\n \t\t\tleft, _ := utf8.DecodeLastRuneInString(line[:loc[0]])\n \t\t\tright, _ := utf8.DecodeRuneInString(line[loc[1]:])\n-\t\t\tif left == '.' || left == '@' || elixirEnvIdentifierChar(left) || elixirEnvIdentifierChar(right) {\n+\t\t\tif left == '@' || elixirEnvIdentifierChar(left) || elixirEnvIdentifierChar(right) {\n \t\t\t\tcontinue\n \t\t\t}\n \t\t\tcall = loc[0]\n"
+        }
+      }
+    },
+    {
+      "name": "Accept longer function identifiers",
+      "scenario": "The reported lookalikes produce no findings",
+      "step": "Then canon-elixir-env-word-boundary: the checker exits 0 with this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -177,7 +177,7 @@\n \t\tfor _, loc := range envCalls.FindAllStringIndex(line, -1) {\n \t\t\tleft, _ := utf8.DecodeLastRuneInString(line[:loc[0]])\n \t\t\tright, _ := utf8.DecodeRuneInString(line[loc[1]:])\n-\t\t\tif left == '.' || left == '@' || elixirEnvIdentifierChar(left) || elixirEnvIdentifierChar(right) {\n+\t\t\tif left == '.' || left == '@' || elixirEnvIdentifierChar(left) || right == '!' || right == '?' {\n \t\t\t\tcontinue\n \t\t\t}\n \t\t\tcall = loc[0]\n"
+        }
+      }
+    },
+    {
+      "name": "Treat arbitrary bang and question-mark suffixes as boundaries",
+      "scenario": "Longer receivers and function names are ignored",
+      "step": "Then canon-elixir-env-word-boundary: the checker exits 0 with this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -156,9 +156,8 @@\n }\n \n func elixirEnvIdentifierChar(r rune) bool {\n-\treturn r == '!' || r == '?' ||\n-\t\t(!unicode.IsOneOf([]*unicode.RangeTable{unicode.Pattern_Syntax, unicode.Pattern_White_Space}, r) &&\n-\t\t\tunicode.IsOneOf([]*unicode.RangeTable{unicode.L, unicode.Nl, unicode.Other_ID_Start, unicode.Mn, unicode.Mc, unicode.Nd, unicode.Pc, unicode.Other_ID_Continue}, r))\n+\treturn (!unicode.IsOneOf([]*unicode.RangeTable{unicode.Pattern_Syntax, unicode.Pattern_White_Space}, r) &&\n+\t\tunicode.IsOneOf([]*unicode.RangeTable{unicode.L, unicode.Nl, unicode.Other_ID_Start, unicode.Mn, unicode.Mc, unicode.Nd, unicode.Pc, unicode.Other_ID_Continue}, r))\n }\n \n func checkElixirEnv(path, source string) []finding {\n"
+        }
+      }
+    },
+    {
+      "name": "Lose the fetch_env bang form",
+      "scenario": "Lookalikes do not hide real calls or set their scope",
+      "step": "Then canon-elixir-env-word-boundary: the checker exits 1 with this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -162,7 +162,7 @@\n }\n \n func checkElixirEnv(path, source string) []finding {\n-\tenvCalls := regexp.MustCompile(`(?:Elixir[.])?(?:System[.](?:get_env|fetch_env!?)|Mix[.]env)`)\n+\tenvCalls := regexp.MustCompile(`(?:Elixir[.])?(?:System[.](?:get_env|fetch_env)|Mix[.]env)`)\n \tsource = envCodeOnly(source)\n \ttokens := regexp.MustCompile(`\\bdefmodule\\s+([A-Za-z_][A-Za-z0-9_.]*)|\\b(do|fn|end)\\b(:?)`)\n \ttype scope struct{ module string }\n"
+        }
+      }
+    },
+    {
+      "name": "Stop at the first invalid candidate on the line",
+      "scenario": "Lookalikes do not hide real calls or set their scope",
+      "step": "Then canon-elixir-env-word-boundary: the checker exits 1 with this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -178,7 +178,7 @@\n \t\t\tleft, _ := utf8.DecodeLastRuneInString(line[:loc[0]])\n \t\t\tright, _ := utf8.DecodeRuneInString(line[loc[1]:])\n \t\t\tif left == '.' || left == '@' || elixirEnvIdentifierChar(left) || elixirEnvIdentifierChar(right) {\n-\t\t\t\tcontinue\n+\t\t\t\tbreak\n \t\t\t}\n \t\t\tcall = loc[0]\n \t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "Use scope at the lookalike instead of the actual call",
+      "scenario": "Lookalikes do not hide real calls or set their scope",
+      "step": "Then canon-elixir-env-word-boundary: the checker exits 1 with this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -215,7 +215,7 @@\n \t\t\t}\n \t\t}\n \t\tif call >= 0 {\n-\t\t\tprocess(offset + call)\n+\t\t\tprocess(offset + envCalls.FindStringIndex(line)[0])\n \t\t\tmodule := \"\"\n \t\t\tfor i := len(stack) - 1; i >= 0; i-- {\n \t\t\t\tif stack[i].module != \"\" {\n"
+        }
+      }
+    }
+  ]
+}
