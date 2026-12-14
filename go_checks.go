@@ -50,19 +50,36 @@ func checkGoProduction(path, rel string) []finding {
 				return true
 			}
 			id, ok := sel.X.(*ast.Ident)
-			if !ok || imports[id.Name] != "os" || (sel.Sel.Name != "Getenv" && sel.Sel.Name != "LookupEnv") {
+			if !ok || imports[id.Name] != "os" || (sel.Sel.Name != "Getenv" && sel.Sel.Name != "LookupEnv" && sel.Sel.Name != "ExpandEnv" && sel.Sel.Name != "Environ") {
 				return true
 			}
 			value := ""
 			if len(call.Args) > 0 {
 				if lit, ok := call.Args[0].(*ast.BasicLit); ok {
 					value, _ = strconv.Unquote(lit.Value)
-					value = strings.ToUpper(value)
 				}
 			}
-			testOnly := strings.HasPrefix(value, "TEST_") || strings.HasSuffix(value, "_TEST") || strings.Contains(value, "_TEST_")
-			backend := strings.Contains(value, "BACKEND")
-			if testOnly || (!config && !(release && file.Name.Name == "main") && (operation || backend)) {
+			upper := strings.ToUpper(value)
+			testOnly := strings.HasPrefix(upper, "TEST_") || strings.HasSuffix(upper, "_TEST") || strings.Contains(upper, "_TEST_")
+			backend := strings.Contains(upper, "BACKEND")
+			newAPI := sel.Sel.Name == "ExpandEnv" || sel.Sel.Name == "Environ"
+			if newAPI {
+				if id.Obj != nil {
+					return true
+				}
+				testOnly, backend = false, false
+				if sel.Sel.Name == "ExpandEnv" {
+					os.Expand(value, func(name string) string {
+						name = strings.ToUpper(name)
+						if strings.HasPrefix(name, "TEST_") || strings.HasSuffix(name, "_TEST") || strings.Contains(name, "_TEST_") {
+							testOnly = true
+						}
+						return ""
+					})
+				}
+			}
+			packageConfig := newAPI && (file.Name.Name == "config" || file.Name.Name == "configuration")
+			if testOnly || (!config && !packageConfig && !(release && file.Name.Name == "main") && (operation || backend)) {
 				findings = append(findings, finding{"go-getenv", rel, positions.Position(call.Pos()).Line, "environment read in operation or test-only switch in production"})
 			}
 			return true
