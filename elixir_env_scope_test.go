@@ -70,7 +70,15 @@ func TestElixirEnvSigils(t *testing.T) {
 		{"raw regex interpolation", "Helper", `~R/#{Mix.env()}/`, []int{3, 5}},
 		{"release", "Release", `~R/end/`, []int{5}},
 		{"empty literal", "Helper", `~s||, Mix.env()`, []int{2, 3, 5}},
-		{"other letter", "Helper", `~x|Mix.env()|`, []int{2, 3, 5}},
+		{"other letter", "Helper", `~x|Mix.env()|`, []int{3, 5}},
+		{"words", "Helper", `~w(System.get_env Mix.env)`, []int{3, 5}},
+		{"chars", "Helper", `~c(System.get_env)`, []int{3, 5}},
+		{"custom raw", "Helper", `~SQL(System.get_env)`, []int{3, 5}},
+		{"word interpolation", "Helper", `~w(#{System.get_env("A")})`, []int{2, 3, 5}},
+		{"raw words", "Helper", `~W|#{System.get_env("A")}|`, []int{3, 5}},
+		{"raw chars", "Helper", `~C|#{Mix.env()}|`, []int{3, 5}},
+		{"raw query", "Helper", `~SQL|#{System.get_env("A")}|`, []int{3, 5}},
+		{"raw ordinary escape", "Helper", `~SQL(\q), System.get_env("A")`, []int{2, 3, 5}},
 		{"angle", "Helper", `~s<Mix.env()>`, []int{3, 5}},
 		{"heredoc", "Helper", `~s"""Mix.env()"""`, []int{3, 5}},
 		{"reproduction", "Helper", `~s(System.get_env("X"))`, []int{3, 5}},
@@ -101,11 +109,11 @@ func TestElixirEnvSigils(t *testing.T) {
 		{"bracket", "[", "]"}, {"brace", "{", "}"}, {"angle", "<", ">"},
 		{"double", `"`, `"`}, {"single", "'", "'"},
 	} {
-		for _, letter := range []string{"s", "r", "S", "R"} {
+		for _, letter := range []string{"s", "r", "S", "R", "w", "c", "x", "W", "C", "SQL", "SQL2Q"} {
 			t.Run(delimiter.name+letter, func(t *testing.T) {
 				t.Parallel()
 				prefix := "~" + letter + delimiter.open
-				lower := letter == "s" || letter == "r"
+				lower := letter[0] >= 'a' && letter[0] <= 'z'
 				paired := delimiter.open != delimiter.close
 				source := "defmodule App do\n" +
 					" @literal " + prefix + "System.get_env System.fetch_env Mix.env" + delimiter.close + "\n" +

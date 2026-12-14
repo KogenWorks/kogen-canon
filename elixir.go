@@ -110,11 +110,22 @@ func envCodeOnly(source string) string {
 					depth--
 				}
 			}
-			if source[i] != '~' || i+2 >= len(source) || !strings.ContainsRune("rRsS", rune(source[i+1])) || !strings.ContainsRune("/|([{<\"'", rune(source[i+2])) || ((source[i+2] == '"' || source[i+2] == '\'') && i+4 < len(source) && source[i+3] == source[i+2] && source[i+4] == source[i+2]) {
+			if source[i] != '~' || i+2 >= len(source) || !((source[i+1] >= 'a' && source[i+1] <= 'z') || (source[i+1] >= 'A' && source[i+1] <= 'Z')) {
 				i++
 				continue
 			}
-			open := source[i+2]
+			interpolate := source[i+1] >= 'a' && source[i+1] <= 'z'
+			end := i + 2
+			if !interpolate {
+				for end < len(source) && ((source[end] >= 'A' && source[end] <= 'Z') || (source[end] >= '0' && source[end] <= '9')) {
+					end++
+				}
+			}
+			if end >= len(source) || !strings.ContainsRune("/|([{<\"'", rune(source[end])) || ((source[end] == '"' || source[end] == '\'') && end+2 < len(source) && source[end+1] == source[end] && source[end+2] == source[end]) {
+				i++
+				continue
+			}
+			open := source[end]
 			delim := open
 			switch open {
 			case '(':
@@ -126,9 +137,8 @@ func envCodeOnly(source string) string {
 			case '<':
 				delim = '>'
 			}
-			interpolate := source[i+1] == 'r' || source[i+1] == 's'
-			blankBytes(masked, i, i+3)
-			i += 3
+			blankBytes(masked, i, end+1)
+			i = end + 1
 			for i < len(source) {
 				if interpolate && source[i] == '\\' && i+1 < len(source) {
 					blankBytes(masked, i, i+2)
