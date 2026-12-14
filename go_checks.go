@@ -108,7 +108,7 @@ func checkGoProduction(path, rel string) []finding {
 						break
 					}
 					id, ok := sel.X.(*ast.Ident)
-					if !ok {
+					if !ok || id.Obj != nil {
 						break
 					}
 					pkg := imports[id.Name]
@@ -118,7 +118,7 @@ func checkGoProduction(path, rel string) []finding {
 				case *ast.AssignStmt:
 					for _, lhs := range node.Lhs {
 						if sel, ok := lhs.(*ast.SelectorExpr); ok {
-							if id, ok := sel.X.(*ast.Ident); ok && imports[id.Name] != "" {
+							if id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != "" {
 								sideEffect = true
 							}
 						}

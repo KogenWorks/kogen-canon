@@ -1,0 +1,51 @@
+{
+  "correct": {
+    "files": {
+      "go_checks.go": {
+        "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -108,7 +108,7 @@\n \t\t\t\t\t\tbreak\n \t\t\t\t\t}\n \t\t\t\t\tid, ok := sel.X.(*ast.Ident)\n-\t\t\t\t\tif !ok {\n+\t\t\t\t\tif !ok || id.Obj != nil {\n \t\t\t\t\t\tbreak\n \t\t\t\t\t}\n \t\t\t\t\tpkg := imports[id.Name]\n@@ -118,7 +118,7 @@\n \t\t\t\tcase *ast.AssignStmt:\n \t\t\t\t\tfor _, lhs := range node.Lhs {\n \t\t\t\t\t\tif sel, ok := lhs.(*ast.SelectorExpr); ok {\n-\t\t\t\t\t\t\tif id, ok := sel.X.(*ast.Ident); ok && imports[id.Name] != \"\" {\n+\t\t\t\t\t\t\tif id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n \t\t\t\t\t\t\t\tsideEffect = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Still flags shadowed method calls",
+      "scenario": "Distinguish shadowed selectors from imported package side effects",
+      "step": "Then canon-go-init-shadowed-import: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -108,7 +108,7 @@\n \t\t\t\t\t\tbreak\n \t\t\t\t\t}\n \t\t\t\t\tid, ok := sel.X.(*ast.Ident)\n-\t\t\t\t\tif !ok || id.Obj != nil {\n+\t\t\t\t\tif !ok {\n \t\t\t\t\t\tbreak\n \t\t\t\t\t}\n \t\t\t\t\tpkg := imports[id.Name]\n"
+        }
+      }
+    },
+    {
+      "name": "Still flags shadowed field assignments",
+      "scenario": "Distinguish shadowed selectors from imported package side effects",
+      "step": "Then canon-go-init-shadowed-import: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -118,7 +118,7 @@\n \t\t\t\tcase *ast.AssignStmt:\n \t\t\t\t\tfor _, lhs := range node.Lhs {\n \t\t\t\t\t\tif sel, ok := lhs.(*ast.SelectorExpr); ok {\n-\t\t\t\t\t\t\tif id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n+\t\t\t\t\t\t\tif id, ok := sel.X.(*ast.Ident); ok && imports[id.Name] != \"\" {\n \t\t\t\t\t\t\t\tsideEffect = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Stops reporting non-exempt imported calls",
+      "scenario": "Distinguish shadowed selectors from imported package side effects",
+      "step": "Then canon-go-init-shadowed-import: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -102,19 +102,6 @@\n \t\t\tsideEffect := false\n \t\t\tast.Inspect(fn.Body, func(n ast.Node) bool {\n \t\t\t\tswitch node := n.(type) {\n-\t\t\t\tcase *ast.CallExpr:\n-\t\t\t\t\tsel, ok := node.Fun.(*ast.SelectorExpr)\n-\t\t\t\t\tif !ok {\n-\t\t\t\t\t\tbreak\n-\t\t\t\t\t}\n-\t\t\t\t\tid, ok := sel.X.(*ast.Ident)\n-\t\t\t\t\tif !ok || id.Obj != nil {\n-\t\t\t\t\t\tbreak\n-\t\t\t\t\t}\n-\t\t\t\t\tpkg := imports[id.Name]\n-\t\t\t\t\tif pkg != \"\" && pkg != \"math\" && pkg != \"strings\" && pkg != \"strconv\" && pkg != \"bytes\" && pkg != \"regexp\" {\n-\t\t\t\t\t\tsideEffect = true\n-\t\t\t\t\t}\n \t\t\t\tcase *ast.AssignStmt:\n \t\t\t\t\tfor _, lhs := range node.Lhs {\n \t\t\t\t\t\tif sel, ok := lhs.(*ast.SelectorExpr); ok {\n"
+        }
+      }
+    },
+    {
+      "name": "Stops reporting imported variable assignments",
+      "scenario": "Distinguish shadowed selectors from imported package side effects",
+      "step": "Then canon-go-init-shadowed-import: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -117,11 +117,6 @@\n \t\t\t\t\t}\n \t\t\t\tcase *ast.AssignStmt:\n \t\t\t\t\tfor _, lhs := range node.Lhs {\n-\t\t\t\t\t\tif sel, ok := lhs.(*ast.SelectorExpr); ok {\n-\t\t\t\t\t\t\tif id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n-\t\t\t\t\t\t\t\tsideEffect = true\n-\t\t\t\t\t\t\t}\n-\t\t\t\t\t\t}\n \t\t\t\t\t\tif id, ok := lhs.(*ast.Ident); ok {\n \t\t\t\t\t\t\tif id.Obj != nil && id.Obj.Kind == ast.Var && file.Scope.Objects[id.Name] == id.Obj && goHook(path, file, id.Obj) {\n \t\t\t\t\t\t\t\tsideEffect = true\n"
+        }
+      }
+    }
+  ]
+}

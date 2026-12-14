@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -128,6 +129,29 @@ func TestGoInitHookVariable(t *testing.T) {
 			}
 			if !reflect.DeepEqual(locations, want) {
 				t.Errorf("locations: %v; expected %v", locations, want)
+			}
+		})
+	}
+}
+
+func TestGoInitImportSelectors(t *testing.T) {
+	tests := []struct {
+		name, source string
+		want         []finding
+	}{
+		{"shadowed call", "package lib\nimport \"os\"\nvar _ = os.Args\nfunc init() { os := local{}; os.Run() }\n", nil},
+		{"shadowed assignment", "package lib\nimport \"os\"\nvar _ = os.Args\nfunc init() { os := local{}; os.n = 1 }\n", nil},
+		{"combined reproduction", "package lib\nimport \"os\"\nvar _ = os.Args\ntype local struct{ n int }\nfunc (local) Run() {}\nfunc init() { os := local{}; os.Run(); os.n = 1 }\n", nil},
+		{"imported call", "package lib\nimport \"log\"\nfunc init() { log.SetFlags(0) }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
+		{"imported assignment", "package lib\nimport \"os\"\nfunc init() { os.Stdout = os.Stderr }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			root := fixture(t, map[string]string{"library/a.go": tc.source})
+			got := checkGoProduction(filepath.Join(root, "library/a.go"), "library/a.go")
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("findings: %v; expected %v", got, tc.want)
 			}
 		})
 	}
