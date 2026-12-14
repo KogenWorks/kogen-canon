@@ -22,6 +22,7 @@ func TestExUnitMultilineBracketedAsync(t *testing.T) {
 		{"trueish", "\nuse ExUnit.Case, [\n  async: trueish\n]", []finding{serial}},
 		{"expression", "\nuse ExUnit.Case, [\n  async: true\n] ++ [\n  tag: :slow\n]", []finding{serial}},
 		{"later serial", "\nuse ExUnit.Case, [\n  async: true\n]\nuse App.DataCase", []finding{later}},
+		{"bracketed top level", "\nuse MyApp.DataCase, [foo: [bar: 1], async: true]", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := checkExUnit("test/demo_test.exs", tc.source, false)

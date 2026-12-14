@@ -23,8 +23,7 @@ func checkExUnit(path, source string, listed bool) []finding {
 		return nil
 	}
 	useCase := regexp.MustCompile(`^\s*use\s+([A-Za-z_][A-Za-z0-9_.]*)\b(.*)$`)
-	asyncOption := regexp.MustCompile(`\basync:\s*([^,#\n]+)`)
-	bracketedAsync := regexp.MustCompile(`^async:[ \t]*true$`)
+	asyncOption := regexp.MustCompile(`^async:[ \t]*true$`)
 	lines := strings.Split(codeOnly(source), "\n")
 	var findings []finding
 	for i := 0; i < len(lines); i++ {
@@ -39,43 +38,44 @@ func checkExUnit(path, source string, listed bool) []finding {
 			options += " " + lines[i]
 		}
 		options = strings.SplitN(options, "#", 2)[0]
-		trimmed := strings.TrimSpace(options)
+		options = strings.TrimSpace(options)
 		async := false
-		if strings.HasPrefix(trimmed, ",") && strings.HasPrefix(strings.TrimSpace(trimmed[1:]), "[") && strings.HasSuffix(trimmed, "]") {
-			list := strings.TrimSpace(trimmed[1:])[1:]
-			depth, entry := 0, 0
-			isAsync := func(value string) bool {
-				value = strings.TrimSpace(value)
-				return bracketedAsync.MatchString(value)
+		if strings.HasPrefix(options, ",") {
+			options = strings.TrimSpace(options[1:])
+			if strings.HasPrefix(options, "[") {
+				depth := 0
+				end := -1
+				for j, c := range options {
+					switch c {
+					case '[', '{', '(':
+						depth++
+					case ']', '}', ')':
+						depth--
+					}
+					if depth == 0 {
+						end = j
+						break
+					}
+				}
+				if end == len(options)-1 {
+					options = options[1:end]
+				}
 			}
-		listEntries:
-			for j, c := range list {
+			depth, entry := 0, 0
+			for j, c := range options {
 				switch c {
 				case '[', '{', '(':
 					depth++
-				case ']':
-					if depth == 0 {
-						if strings.TrimSpace(list[j+1:]) != "" {
-							option := asyncOption.FindStringSubmatch(options)
-							async = option != nil && strings.TrimSpace(option[1]) == "true"
-						} else {
-							async = async || isAsync(list[entry:j])
-						}
-						break listEntries
-					}
-					depth--
-				case '}', ')':
+				case ']', '}', ')':
 					depth--
 				case ',':
 					if depth == 0 {
-						async = async || isAsync(list[entry:j])
+						async = async || asyncOption.MatchString(strings.TrimSpace(options[entry:j]))
 						entry = j + 1
 					}
 				}
 			}
-		} else {
-			option := asyncOption.FindStringSubmatch(options)
-			async = option != nil && strings.TrimSpace(option[1]) == "true"
+			async = async || asyncOption.MatchString(strings.TrimSpace(options[entry:]))
 		}
 		if !async {
 			findings = append(findings, finding{"exunit-serial-without-reason", path, start + 1, "serial test module has no listed reason"})

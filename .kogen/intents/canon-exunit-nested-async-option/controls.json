@@ -1,0 +1,61 @@
+{
+  "correct": {
+    "files": {
+      "elixir.go": {
+        "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -18,13 +18,43 @@\n \treturn balance\n }\n \n+func hasTopLevelAsync(options string, literal *regexp.Regexp) bool {\n+\toptions = strings.TrimSpace(options)\n+\tif !strings.HasPrefix(options, \",\") {\n+\t\treturn false\n+\t}\n+\toptions = strings.TrimSpace(options[1:])\n+\tbracketed := strings.HasPrefix(options, \"[\") && strings.HasSuffix(options, \"]\")\n+\tif bracketed {\n+\t\toptions = options[1 : len(options)-1]\n+\t}\n+\tdepth, start := 0, 0\n+\tasync := false\n+\tfor i, c := range options {\n+\t\tswitch c {\n+\t\tcase '[', '{', '(':\n+\t\t\tdepth++\n+\t\tcase ']', '}', ')':\n+\t\t\tdepth--\n+\t\t\tif depth < 0 {\n+\t\t\t\treturn false\n+\t\t\t}\n+\t\tcase ',':\n+\t\t\tif depth == 0 {\n+\t\t\t\tasync = async || literal.MatchString(strings.TrimSpace(options[start:i]))\n+\t\t\t\tstart = i + 1\n+\t\t\t}\n+\t\t}\n+\t}\n+\treturn depth == 0 && (async || literal.MatchString(strings.TrimSpace(options[start:])))\n+}\n+\n func checkExUnit(path, source string, listed bool) []finding {\n \tif listed {\n \t\treturn nil\n \t}\n \tuseCase := regexp.MustCompile(`^\\s*use\\s+([A-Za-z_][A-Za-z0-9_.]*)\\b(.*)$`)\n-\tasyncOption := regexp.MustCompile(`\\basync:\\s*([^,#\\n]+)`)\n-\tbracketedAsync := regexp.MustCompile(`^async:[ \\t]*true$`)\n+\tasyncOption := regexp.MustCompile(`^async:[ \\t]*true$`)\n \tlines := strings.Split(codeOnly(source), \"\\n\")\n \tvar findings []finding\n \tfor i := 0; i < len(lines); i++ {\n@@ -38,46 +68,7 @@\n \t\t\ti++\n \t\t\toptions += \" \" + lines[i]\n \t\t}\n-\t\toptions = strings.SplitN(options, \"#\", 2)[0]\n-\t\ttrimmed := strings.TrimSpace(options)\n-\t\tasync := false\n-\t\tif strings.HasPrefix(trimmed, \",\") && strings.HasPrefix(strings.TrimSpace(trimmed[1:]), \"[\") && strings.HasSuffix(trimmed, \"]\") {\n-\t\t\tlist := strings.TrimSpace(trimmed[1:])[1:]\n-\t\t\tdepth, entry := 0, 0\n-\t\t\tisAsync := func(value string) bool {\n-\t\t\t\tvalue = strings.TrimSpace(value)\n-\t\t\t\treturn bracketedAsync.MatchString(value)\n-\t\t\t}\n-\t\tlistEntries:\n-\t\t\tfor j, c := range list {\n-\t\t\t\tswitch c {\n-\t\t\t\tcase '[', '{', '(':\n-\t\t\t\t\tdepth++\n-\t\t\t\tcase ']':\n-\t\t\t\t\tif depth == 0 {\n-\t\t\t\t\t\tif strings.TrimSpace(list[j+1:]) != \"\" {\n-\t\t\t\t\t\t\toption := asyncOption.FindStringSubmatch(options)\n-\t\t\t\t\t\t\tasync = option != nil && strings.TrimSpace(option[1]) == \"true\"\n-\t\t\t\t\t\t} else {\n-\t\t\t\t\t\t\tasync = async || isAsync(list[entry:j])\n-\t\t\t\t\t\t}\n-\t\t\t\t\t\tbreak listEntries\n-\t\t\t\t\t}\n-\t\t\t\t\tdepth--\n-\t\t\t\tcase '}', ')':\n-\t\t\t\t\tdepth--\n-\t\t\t\tcase ',':\n-\t\t\t\t\tif depth == 0 {\n-\t\t\t\t\t\tasync = async || isAsync(list[entry:j])\n-\t\t\t\t\t\tentry = j + 1\n-\t\t\t\t\t}\n-\t\t\t\t}\n-\t\t\t}\n-\t\t} else {\n-\t\t\toption := asyncOption.FindStringSubmatch(options)\n-\t\t\tasync = option != nil && strings.TrimSpace(option[1]) == \"true\"\n-\t\t}\n-\t\tif !async {\n+\t\tif !hasTopLevelAsync(options, asyncOption) {\n \t\t\tfindings = append(findings, finding{\"exunit-serial-without-reason\", path, start + 1, \"serial test module has no listed reason\"})\n \t\t}\n \t}\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Unbracketed lists can supply async from their first entry",
+      "scenario": "Unbracketed nested list does not opt in to async",
+      "step": "Then canon-exunit-nested-async-option: the check exits 1 and reports \"exunit-serial-without-reason test/my_test.exs:2 serial test module has no listed reason\"",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -27,6 +27,9 @@\n \tbracketed := strings.HasPrefix(options, \"[\") && strings.HasSuffix(options, \"]\")\n \tif bracketed {\n \t\toptions = options[1 : len(options)-1]\n+\t}\n+\tif !bracketed && regexp.MustCompile(`\\[[ \\t]*async:[ \\t]*true\\b`).MatchString(options) {\n+\t\treturn true\n \t}\n \tdepth, start := 0, 0\n \tasync := false\n"
+        }
+      }
+    },
+    {
+      "name": "Unbracketed maps can supply async from their first entry",
+      "scenario": "Unbracketed nested map does not opt in to async",
+      "step": "Then canon-exunit-nested-async-option: the check exits 1 and reports \"exunit-serial-without-reason test/my_test.exs:2 serial test module has no listed reason\"",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -27,6 +27,9 @@\n \tbracketed := strings.HasPrefix(options, \"[\") && strings.HasSuffix(options, \"]\")\n \tif bracketed {\n \t\toptions = options[1 : len(options)-1]\n+\t}\n+\tif !bracketed && regexp.MustCompile(`%\\{[ \\t]*async:[ \\t]*true\\b`).MatchString(options) {\n+\t\treturn true\n \t}\n \tdepth, start := 0, 0\n \tasync := false\n"
+        }
+      }
+    },
+    {
+      "name": "An unbracketed list value prevents a later top-level async entry from being read",
+      "scenario": "Unbracketed top-level async after a nested option is accepted",
+      "step": "Then canon-exunit-nested-async-option: the check exits 0 without findings",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -27,6 +27,11 @@\n \tbracketed := strings.HasPrefix(options, \"[\") && strings.HasSuffix(options, \"]\")\n \tif bracketed {\n \t\toptions = options[1 : len(options)-1]\n+\t}\n+\tif !bracketed {\n+\t\tif i := strings.IndexByte(options, '['); i >= 0 {\n+\t\t\toptions = options[:i]\n+\t\t}\n \t}\n \tdepth, start := 0, 0\n \tasync := false\n"
+        }
+      }
+    },
+    {
+      "name": "Bracketed keywords wrongly opt in from an inner list",
+      "scenario": "Bracketed nested async stays serial",
+      "step": "Then canon-exunit-nested-async-option: the check exits 1 and reports \"exunit-serial-without-reason test/my_test.exs:2 serial test module has no listed reason\"",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -27,6 +27,9 @@\n \tbracketed := strings.HasPrefix(options, \"[\") && strings.HasSuffix(options, \"]\")\n \tif bracketed {\n \t\toptions = options[1 : len(options)-1]\n+\t}\n+\tif bracketed && regexp.MustCompile(`\\[[ \\t]*async:[ \\t]*true\\b`).MatchString(options) {\n+\t\treturn true\n \t}\n \tdepth, start := 0, 0\n \tasync := false\n"
+        }
+      }
+    },
+    {
+      "name": "Bracketed keywords never opt in",
+      "scenario": "Bracketed top-level async stays accepted",
+      "step": "Then canon-exunit-nested-async-option: the check exits 0 without findings",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -27,6 +27,9 @@\n \tbracketed := strings.HasPrefix(options, \"[\") && strings.HasSuffix(options, \"]\")\n \tif bracketed {\n \t\toptions = options[1 : len(options)-1]\n+\t}\n+\tif bracketed {\n+\t\treturn false\n \t}\n \tdepth, start := 0, 0\n \tasync := false\n"
+        }
+      }
+    }
+  ]
+}
