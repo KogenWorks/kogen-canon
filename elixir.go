@@ -140,7 +140,7 @@ func envCodeOnly(source string) string {
 			blankBytes(masked, i, end+1)
 			i = end + 1
 			for i < len(source) {
-				if interpolate && source[i] == '\\' && i+1 < len(source) {
+				if source[i] == '\\' && i+1 < len(source) {
 					blankBytes(masked, i, i+2)
 					i += 2
 					continue

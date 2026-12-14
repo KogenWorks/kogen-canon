@@ -121,7 +121,7 @@ func TestElixirEnvSigils(t *testing.T) {
 				if lower {
 					source += " @escaped " + prefix + "before\\" + delimiter.close + "\n Mix.env\n" + delimiter.close + ", System.fetch_env\n"
 				} else {
-					source += " @after " + prefix + "\\" + delimiter.close + ", System.fetch_env\n"
+					source += " @after " + prefix + "\\" + delimiter.close + " Mix.env" + delimiter.close + ", System.fetch_env\n"
 				}
 				if paired {
 					source += " @double " + prefix + "before\\\\" + delimiter.close + ", System.get_env\n"
@@ -144,6 +144,27 @@ func TestElixirEnvSigils(t *testing.T) {
 				}
 			})
 		}
+	}
+	for _, tc := range []struct {
+		name, literal string
+		lines         []int
+	}{
+		{"paired odd", `~S(a \\\) Mix.env())`, []int{3, 5}},
+		{"paired even", `~S(a \\\\) <> Mix.env()`, []int{2, 3, 5}},
+		{"unpaired odd", `~SQL|a \\\| Mix.env()|`, []int{3, 5}},
+		{"unpaired even", `~SQL|a \\\\| <> Mix.env()`, []int{2, 3, 5}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			source := "defmodule App.Helper do\n @text " + tc.literal + "\n def port, do: System.get_env(\"PORT\")\nend\nMix.env()\n"
+			var want []finding
+			for _, line := range tc.lines {
+				want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", line, "environment access outside a Config or Release module"})
+			}
+			if got := checkElixirEnv("lib/app.ex", source); !reflect.DeepEqual(got, want) {
+				t.Errorf("got %#v, want %#v", got, want)
+			}
+		})
 	}
 }
 

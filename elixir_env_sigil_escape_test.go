@@ -16,9 +16,6 @@ func TestElixirEnvPairedSigilEscapes(t *testing.T) {
 					" System.get_env(\"SECRET\")\n" + pair.close + "\n" +
 					" System.fetch_env(\"SECRET\")\nend\n"
 				want := []finding{{"elixir-env-in-lib", "lib/app.ex", 5, "environment access outside a Config or Release module"}}
-				if letter == "S" || letter == "R" {
-					want = append([]finding{{"elixir-env-in-lib", "lib/app.ex", 3, "environment access outside a Config or Release module"}}, want...)
-				}
 				if got := checkElixirEnv("lib/app.ex", source); !reflect.DeepEqual(got, want) {
 					t.Errorf("got %#v, want %#v", got, want)
 				}
