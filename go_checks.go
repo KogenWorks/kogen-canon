@@ -50,7 +50,7 @@ func checkGoProduction(path, rel string) []finding {
 				return true
 			}
 			id, ok := sel.X.(*ast.Ident)
-			if !ok || imports[id.Name] != "os" || (sel.Sel.Name != "Getenv" && sel.Sel.Name != "LookupEnv" && sel.Sel.Name != "ExpandEnv" && sel.Sel.Name != "Environ") {
+			if !ok || id.Obj != nil || imports[id.Name] != "os" || (sel.Sel.Name != "Getenv" && sel.Sel.Name != "LookupEnv" && sel.Sel.Name != "ExpandEnv" && sel.Sel.Name != "Environ") {
 				return true
 			}
 			value := ""
@@ -64,9 +64,6 @@ func checkGoProduction(path, rel string) []finding {
 			backend := strings.Contains(upper, "BACKEND")
 			newAPI := sel.Sel.Name == "ExpandEnv" || sel.Sel.Name == "Environ"
 			if newAPI {
-				if id.Obj != nil {
-					return true
-				}
 				testOnly, backend = false, false
 				if sel.Sel.Name == "ExpandEnv" {
 					os.Expand(value, func(name string) string {
