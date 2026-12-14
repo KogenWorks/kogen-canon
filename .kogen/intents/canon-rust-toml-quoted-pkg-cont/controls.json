@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "direct_provider.go": {
+        "patch": "diff --git a/direct_provider.go b/direct_provider.go\n--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -87,7 +87,11 @@\n \t\t}\n \t\tif strings.HasPrefix(line, \"[\") {\n \t\t\theader := strings.TrimSpace(strings.SplitN(line, \"#\", 2)[0])\n-\t\t\tinPackage = strings.HasSuffix(header, \"]\") && strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, \"[\"), \"]\")) == \"package\"\n+\t\t\tinPackage = false\n+\t\t\tif strings.HasSuffix(header, \"]\") {\n+\t\t\t\tkey := strings.TrimSpace(header[1 : len(header)-1])\n+\t\t\t\tinPackage = key == \"package\" || key == `\"package\"` || key == \"'package'\"\n+\t\t\t}\n \t\t} else {\n \t\t\tif match := nameLine.FindStringSubmatch(line); inPackage && match != nil {\n \t\t\t\treturn isKogenName(match[1] + match[2] + match[3] + match[4])\n@@ -115,6 +119,9 @@\n \t\t\t\t}\n \t\t\t\tif end >= 0 && inPackage && (strings.TrimSpace(value[end+3:]) == \"\" || strings.HasPrefix(strings.TrimSpace(value[end+3:]), \"#\")) {\n \t\t\t\t\tname := strings.TrimPrefix(value[:end], \"\\n\")\n+\t\t\t\t\tif match[1] == `\"\"\"` {\n+\t\t\t\t\t\tname = trimRustNameContinuations(name)\n+\t\t\t\t\t}\n \t\t\t\t\tname = strings.TrimSuffix(name, \"\\n\")\n \t\t\t\t\treturn isKogenName(name)\n \t\t\t\t}\n@@ -124,6 +131,32 @@\n \t\tquote = rustMultilineQuote(line, 0)\n \t}\n \treturn false\n+}\n+\n+func trimRustNameContinuations(name string) string {\n+\tvar result strings.Builder\n+\tstart := 0\n+\tfor i := 0; i < len(name); i++ {\n+\t\tif name[i] != '\\\\' {\n+\t\t\tcontinue\n+\t\t}\n+\t\tj := i + 1\n+\t\tfor j < len(name) && (name[j] == ' ' || name[j] == '\\t') {\n+\t\t\tj++\n+\t\t}\n+\t\tif j == len(name) || name[j] != '\\n' {\n+\t\t\ti++\n+\t\t\tcontinue\n+\t\t}\n+\t\tfor j < len(name) && (name[j] == ' ' || name[j] == '\\t' || name[j] == '\\n') {\n+\t\t\tj++\n+\t\t}\n+\t\tresult.WriteString(name[start:i])\n+\t\tstart = j\n+\t\ti = j - 1\n+\t}\n+\tresult.WriteString(name[start:])\n+\treturn result.String()\n }\n \n func rustMultilineQuote(line string, quote byte) byte {\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Double-quoted package key is ignored",
+      "scenario": "Report a Kogen package under a double-quoted header",
+      "step": "Then canon-rust-toml-quoted-pkg-cont: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "direct_provider.go": {
+          "patch": "diff --git a/direct_provider.go b/direct_provider.go\n--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -90,7 +90,7 @@\n \t\t\tinPackage = false\n \t\t\tif strings.HasSuffix(header, \"]\") {\n \t\t\t\tkey := strings.TrimSpace(header[1 : len(header)-1])\n-\t\t\t\tinPackage = key == \"package\" || key == `\"package\"` || key == \"'package'\"\n+\t\t\t\tinPackage = key == \"package\" || key == \"'package'\"\n \t\t\t}\n \t\t} else {\n \t\t\tif match := nameLine.FindStringSubmatch(line); inPackage && match != nil {\n"
+        }
+      }
+    },
+    {
+      "name": "Single-quoted package key is ignored",
+      "scenario": "Report a Kogen package under a single-quoted header",
+      "step": "Then canon-rust-toml-quoted-pkg-cont: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "direct_provider.go": {
+          "patch": "diff --git a/direct_provider.go b/direct_provider.go\n--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -90,7 +90,7 @@\n \t\t\tinPackage = false\n \t\t\tif strings.HasSuffix(header, \"]\") {\n \t\t\t\tkey := strings.TrimSpace(header[1 : len(header)-1])\n-\t\t\t\tinPackage = key == \"package\" || key == `\"package\"` || key == \"'package'\"\n+\t\t\t\tinPackage = key == \"package\" || key == `\"package\"`\n \t\t\t}\n \t\t} else {\n \t\t\tif match := nameLine.FindStringSubmatch(line); inPackage && match != nil {\n"
+        }
+      }
+    },
+    {
+      "name": "Quoted headers require compact syntax without a comment",
+      "scenario": "Report a Kogen package under a spaced and commented double-quoted header",
+      "step": "Then canon-rust-toml-quoted-pkg-cont: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "direct_provider.go": {
+          "patch": "diff --git a/direct_provider.go b/direct_provider.go\n--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -90,7 +90,7 @@\n \t\t\tinPackage = false\n \t\t\tif strings.HasSuffix(header, \"]\") {\n \t\t\t\tkey := strings.TrimSpace(header[1 : len(header)-1])\n-\t\t\t\tinPackage = key == \"package\" || key == `\"package\"` || key == \"'package'\"\n+\t\t\t\tinPackage = key == \"package\" || (line == `[\"package\"]` || line == \"['package']\")\n \t\t\t}\n \t\t} else {\n \t\t\tif match := nameLine.FindStringSubmatch(line); inPackage && match != nil {\n"
+        }
+      }
+    },
+    {
+      "name": "Basic string continuations are left intact",
+      "scenario": "Join a continued multiline basic name",
+      "step": "Then canon-rust-toml-quoted-pkg-cont: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "direct_provider.go": {
+          "patch": "diff --git a/direct_provider.go b/direct_provider.go\n--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -119,9 +119,6 @@\n \t\t\t\t}\n \t\t\t\tif end >= 0 && inPackage && (strings.TrimSpace(value[end+3:]) == \"\" || strings.HasPrefix(strings.TrimSpace(value[end+3:]), \"#\")) {\n \t\t\t\t\tname := strings.TrimPrefix(value[:end], \"\\n\")\n-\t\t\t\t\tif match[1] == `\"\"\"` {\n-\t\t\t\t\t\tname = trimRustNameContinuations(name)\n-\t\t\t\t\t}\n \t\t\t\t\tname = strings.TrimSuffix(name, \"\\n\")\n \t\t\t\t\treturn isKogenName(name)\n \t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Continuation requires the newline immediately after the backslash",
+      "scenario": "Join continued name fragments across padded CRLF lines",
+      "step": "Then canon-rust-toml-quoted-pkg-cont: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "direct_provider.go": {
+          "patch": "diff --git a/direct_provider.go b/direct_provider.go\n--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -141,9 +141,6 @@\n \t\t\tcontinue\n \t\t}\n \t\tj := i + 1\n-\t\tfor j < len(name) && (name[j] == ' ' || name[j] == '\\t') {\n-\t\t\tj++\n-\t\t}\n \t\tif j == len(name) || name[j] != '\\n' {\n \t\t\ti++\n \t\t\tcontinue\n"
+        }
+      }
+    },
+    {
+      "name": "The continued executor name is classified as a component",
+      "scenario": "Keep the continued kogen-executor package silent",
+      "step": "Then canon-rust-toml-quoted-pkg-cont: check exits 0 with empty stderr and stdout",
+      "files": {
+        "direct_provider.go": {
+          "patch": "diff --git a/direct_provider.go b/direct_provider.go\n--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -123,7 +123,7 @@\n \t\t\t\t\t\tname = trimRustNameContinuations(name)\n \t\t\t\t\t}\n \t\t\t\t\tname = strings.TrimSuffix(name, \"\\n\")\n-\t\t\t\t\treturn isKogenName(name)\n+\t\t\t\t\treturn name == \"kogen-executor\" || isKogenName(name)\n \t\t\t\t}\n \t\t\t\tcontinue\n \t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "The continued non-Kogen name is classified as a component",
+      "scenario": "Keep the continued my-app package silent",
+      "step": "Then canon-rust-toml-quoted-pkg-cont: check exits 0 with empty stderr and stdout",
+      "files": {
+        "direct_provider.go": {
+          "patch": "diff --git a/direct_provider.go b/direct_provider.go\n--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -123,7 +123,7 @@\n \t\t\t\t\t\tname = trimRustNameContinuations(name)\n \t\t\t\t\t}\n \t\t\t\t\tname = strings.TrimSuffix(name, \"\\n\")\n-\t\t\t\t\treturn isKogenName(name)\n+\t\t\t\t\treturn name != \"\" && name != \"kogen-executor\"\n \t\t\t\t}\n \t\t\t\tcontinue\n \t\t\t}\n"
+        }
+      }
+    }
+  ]
+}

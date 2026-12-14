@@ -32,6 +32,20 @@ func TestRustKogenComponentMultiline(t *testing.T) {
 		{"comment and quoted delimiters", "[package]\nnote = \"\\\"\\\"\\\"\" # '''\nname = \"kogen-context\"\n", true},
 		{"real dependencies", "[package]\ndescription = \"\"\"\n[section]\n\"\"\"\n[dependencies] # actual header\nname = \"kogen-context\"\n", false},
 		{"package inside string", "[[bin]]\ndescription = '''\n[package]\n'''\nname = \"kogen-context\"\n", false},
+		{"double quoted table", "[\"package\"]\nname = 'kogen-context'\n", true},
+		{"single quoted table", "['package']\nname = 'kogen-context'\n", true},
+		{"decorated double table", " [ \"package\" ] # crate\nname = 'kogen-context'\n", true},
+		{"decorated single table", " [ 'package' ] # crate\nname = 'kogen-context'\n", true},
+		{"quoted other table", "[\"dependencies\"]\nname = 'kogen-context'\n", false},
+		{"quoted executor", "['package']\nname = 'kogen-executor'\n", false},
+		{"quoted other", "[\"package\"]\nname = 'my-app'\n", false},
+		{"continued basic", "[package]\nname = \"\"\"\\\nkogen-context\"\"\"\n", true},
+		{"padded continued basic", "[package]\r\nname = \"\"\"ko\\ \t\r\n \t\r\n\tgen-context\\ \t\r\n   \"\"\"\r\n", true},
+		{"continuation to delimiter", "[package]\nname = \"\"\"kogen\\\n\"\"\"\n", true},
+		{"continued executor", "[\"package\"]\nname = \"\"\"kogen-\\\nexecutor\"\"\"\n", false},
+		{"continued other", "[\"package\"]\nname = \"\"\"my-\\\napp\"\"\"\n", false},
+		{"literal backslash", "[package]\nname = '''ko\\\ngen-context'''\n", false},
+		{"escaped backslash", "[package]\nname = \"\"\"ko\\\\\ngen-context\"\"\"\n", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

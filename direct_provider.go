@@ -87,7 +87,8 @@ func isRustKogenComponent(manifest string) bool {
 		}
 		if strings.HasPrefix(line, "[") {
 			header := strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
-			inPackage = strings.HasSuffix(header, "]") && strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, "["), "]")) == "package"
+			key := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, "["), "]"))
+			inPackage = strings.HasSuffix(header, "]") && (key == "package" || key == `"package"` || key == "'package'")
 		} else {
 			if match := nameLine.FindStringSubmatch(line); inPackage && match != nil {
 				return isKogenName(match[1] + match[2] + match[3] + match[4])
@@ -115,6 +116,33 @@ func isRustKogenComponent(manifest string) bool {
 				}
 				if end >= 0 && inPackage && (strings.TrimSpace(value[end+3:]) == "" || strings.HasPrefix(strings.TrimSpace(value[end+3:]), "#")) {
 					name := strings.TrimPrefix(value[:end], "\n")
+					if match[1] == `"""` {
+						var normalized strings.Builder
+						for j := 0; j < len(name); j++ {
+							if name[j] == '\\' {
+								k := j + 1
+								for k < len(name) && (name[k] == ' ' || name[k] == '\t') {
+									k++
+								}
+								if k < len(name) && name[k] == '\n' {
+									k++
+									for k < len(name) && (name[k] == ' ' || name[k] == '\t' || name[k] == '\n') {
+										k++
+									}
+									j = k - 1
+									continue
+								}
+								normalized.WriteByte(name[j])
+								if j+1 < len(name) {
+									j++
+									normalized.WriteByte(name[j])
+								}
+								continue
+							}
+							normalized.WriteByte(name[j])
+						}
+						name = normalized.String()
+					}
 					name = strings.TrimSuffix(name, "\n")
 					return isKogenName(name)
 				}
