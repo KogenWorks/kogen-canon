@@ -63,7 +63,7 @@ func handwrittenCode(source string) string {
 		}
 		j := nameEnd + 1
 		for ; j < len(b); j++ {
-			if b[j] == '\\' {
+			if b[j] == '\\' && b[i+1] >= 'a' && b[i+1] <= 'z' {
 				j++
 				continue
 			}
