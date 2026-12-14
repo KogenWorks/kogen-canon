@@ -83,6 +83,30 @@ import "testing"
 func f(t *testing.T) { { t := thing{}; t.Skip() }; t.Skip() }`, []finding{
 			{"go-unconditional-skip", "a_test.go", 3, "t.Skip outside an if statement"},
 		}},
+		{"expression", `package p
+import "testing"
+func f(t *testing.T) {
+ switch 1 { case 1: t.Skip(); case 2: t.Skipf(""); default: t.SkipNow() }
+}`, nil},
+		{"type", `package p
+import "testing"
+func f(t *testing.T, x any) {
+ switch x.(type) { case int: t.Skip(); case bool: t.Skipf(""); default: t.SkipNow() }
+}`, nil},
+		{"outside branch", `package p
+import "testing"
+func f(t *testing.T) {
+ switch t.Skip(); 1 { case 1: }
+ switch 1 { case t.Skip(): }
+ select { default: t.Skip() }
+ if true { t.Skip() }
+ t.Skip()
+}`, []finding{
+			{"go-unconditional-skip", "a_test.go", 4, "t.Skip outside an if statement"},
+			{"go-unconditional-skip", "a_test.go", 5, "t.Skip outside an if statement"},
+			{"go-unconditional-skip", "a_test.go", 6, "t.Skip outside an if statement"},
+			{"go-unconditional-skip", "a_test.go", 8, "t.Skip outside an if statement"},
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := fixture(t, map[string]string{"a_test.go": tc.source})

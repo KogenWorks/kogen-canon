@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "check.go": {
+        "patch": "--- a/check.go\n+++ b/check.go\n@@ -265,8 +265,11 @@\n \t\t\t\t\tif parameters[receiver.Obj] && (selector.Sel.Name == \"Skip\" || selector.Sel.Name == \"Skipf\" || selector.Sel.Name == \"SkipNow\") {\n \t\t\t\t\t\tconditional := false\n \t\t\t\t\t\tfor _, parent := range parents {\n-\t\t\t\t\t\t\tif _, ok := parent.(*ast.IfStmt); ok {\n+\t\t\t\t\t\t\tswitch guard := parent.(type) {\n+\t\t\t\t\t\t\tcase *ast.IfStmt:\n \t\t\t\t\t\t\t\tconditional = true\n+\t\t\t\t\t\t\tcase *ast.CaseClause:\n+\t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n \t\t\t\t\t\tif !conditional {\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "ordinary switch branch still reported",
+      "scenario": "Expression switch branches guard skip calls",
+      "step": "Then canon-go-skip-inside-switch: the command exits 0 with this skip report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -264,12 +264,13 @@\n \t\t\t\t\t}\n \t\t\t\t\tif parameters[receiver.Obj] && (selector.Sel.Name == \"Skip\" || selector.Sel.Name == \"Skipf\" || selector.Sel.Name == \"SkipNow\") {\n \t\t\t\t\t\tconditional := false\n-\t\t\t\t\t\tfor _, parent := range parents {\n+\t\t\t\t\t\tfor i, parent := range parents {\n \t\t\t\t\t\t\tswitch guard := parent.(type) {\n \t\t\t\t\t\t\tcase *ast.IfStmt:\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\tcase *ast.CaseClause:\n-\t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon\n+\t\t\t\t\t\t\t\t_, ordinary := parents[i-2].(*ast.SwitchStmt)\n+\t\t\t\t\t\t\t\tconditional = conditional || !ordinary && call.Pos() > guard.Colon\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n \t\t\t\t\t\tif !conditional {\n"
+        }
+      }
+    },
+    {
+      "name": "type switch branch still reported",
+      "scenario": "Type switch branches guard skip calls",
+      "step": "Then canon-go-skip-inside-switch: the command exits 0 with this skip report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -264,12 +264,13 @@\n \t\t\t\t\t}\n \t\t\t\t\tif parameters[receiver.Obj] && (selector.Sel.Name == \"Skip\" || selector.Sel.Name == \"Skipf\" || selector.Sel.Name == \"SkipNow\") {\n \t\t\t\t\t\tconditional := false\n-\t\t\t\t\t\tfor _, parent := range parents {\n+\t\t\t\t\t\tfor i, parent := range parents {\n \t\t\t\t\t\t\tswitch guard := parent.(type) {\n \t\t\t\t\t\t\tcase *ast.IfStmt:\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\tcase *ast.CaseClause:\n-\t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon\n+\t\t\t\t\t\t\t\t_, typeSwitch := parents[i-2].(*ast.TypeSwitchStmt)\n+\t\t\t\t\t\t\t\tconditional = conditional || !typeSwitch && call.Pos() > guard.Colon\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n \t\t\t\t\t\tif !conditional {\n"
+        }
+      }
+    },
+    {
+      "name": "Skipf in a switch branch still reported",
+      "scenario": "Expression switch branches guard skip calls",
+      "step": "Then canon-go-skip-inside-switch: the command exits 0 with this skip report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -269,7 +269,7 @@\n \t\t\t\t\t\t\tcase *ast.IfStmt:\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\tcase *ast.CaseClause:\n-\t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon\n+\t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon && selector.Sel.Name != \"Skipf\"\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n \t\t\t\t\t\tif !conditional {\n"
+        }
+      }
+    },
+    {
+      "name": "initializer treated like a switch branch",
+      "scenario": "Unconditional skips remain findings",
+      "step": "Then canon-go-skip-inside-switch: the command exits 1 with this skip report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -266,7 +266,7 @@\n \t\t\t\t\t\tconditional := false\n \t\t\t\t\t\tfor _, parent := range parents {\n \t\t\t\t\t\t\tswitch guard := parent.(type) {\n-\t\t\t\t\t\t\tcase *ast.IfStmt:\n+\t\t\t\t\t\t\tcase *ast.IfStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt:\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\tcase *ast.CaseClause:\n \t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon\n"
+        }
+      }
+    },
+    {
+      "name": "select clause mistaken for a switch branch",
+      "scenario": "Unconditional skips remain findings",
+      "step": "Then canon-go-skip-inside-switch: the command exits 1 with this skip report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -268,6 +268,8 @@\n \t\t\t\t\t\t\tswitch guard := parent.(type) {\n \t\t\t\t\t\t\tcase *ast.IfStmt:\n \t\t\t\t\t\t\t\tconditional = true\n+\t\t\t\t\t\t\tcase *ast.CommClause:\n+\t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\tcase *ast.CaseClause:\n \t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon\n \t\t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "unconditional skips no longer reported",
+      "scenario": "Unconditional skips remain findings",
+      "step": "Then canon-go-skip-inside-switch: the command exits 1 with this skip report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -272,7 +272,7 @@\n \t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n-\t\t\t\t\t\tif !conditional {\n+\t\t\t\t\t\tif !conditional && selector.Sel.Name != \"Skip\" {\n \t\t\t\t\t\t\tcheck, reason = \"go-unconditional-skip\", receiver.Name+\".\"+selector.Sel.Name+\" outside an if statement\"\n \t\t\t\t\t\t}\n \t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "existing if exemption lost",
+      "scenario": "Unconditional skips remain findings",
+      "step": "Then canon-go-skip-inside-switch: the command exits 1 with this skip report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -266,8 +266,6 @@\n \t\t\t\t\t\tconditional := false\n \t\t\t\t\t\tfor _, parent := range parents {\n \t\t\t\t\t\t\tswitch guard := parent.(type) {\n-\t\t\t\t\t\t\tcase *ast.IfStmt:\n-\t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\tcase *ast.CaseClause:\n \t\t\t\t\t\t\t\tconditional = conditional || call.Pos() > guard.Colon\n \t\t\t\t\t\t\t}\n"
+        }
+      }
+    }
+  ]
+}

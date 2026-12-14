@@ -268,6 +268,9 @@ func checkGo(path, rel string) ([]finding, error) {
 							if _, ok := parent.(*ast.IfStmt); ok {
 								conditional = true
 							}
+							if clause, ok := parent.(*ast.CaseClause); ok && call.Pos() > clause.Colon {
+								conditional = true
+							}
 						}
 						if !conditional {
 							check, reason = "go-unconditional-skip", receiver.Name+"."+selector.Sel.Name+" outside an if statement"
