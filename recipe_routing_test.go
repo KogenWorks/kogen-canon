@@ -45,3 +45,25 @@ func TestIndependentRecipeRouting(t *testing.T) {
 		})
 	}
 }
+
+func TestBrowserJourneyRecipe(t *testing.T) {
+	root := fixture(t, map[string]string{"mix.exs": "[{:phoenix, x}]"})
+	path := filepath.Join(t.TempDir(), "task")
+	for _, tc := range []struct {
+		task string
+		want bool
+	}{
+		{"Test the archive keyboard navigation", true},
+		{"Fix Playwright timing", true},
+		{"Exercise the browser journey", true},
+		{"Add an index for slow database queries", false},
+	} {
+		if err := os.WriteFile(path, []byte(tc.task), 0600); err != nil {
+			t.Fatal(err)
+		}
+		out := strings.Join(rulesRun(t, root, "--task", path, "--phase", "build"), "\n")
+		if strings.Contains(out, "Recipe verify-browser-journey:") != tc.want {
+			t.Errorf("wrong routing for %q", tc.task)
+		}
+	}
+}

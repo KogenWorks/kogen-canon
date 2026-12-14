@@ -113,3 +113,9 @@ parallel installed checks (3b0bb25), concurrent schema tests (dbe479a9)
 and Canon's existing ExUnit and Phoenix SQL Sandbox examples. Worker counts
 are comparison points, not defaults. Database cloning is an isolation option,
 not a measured speedup for other projects.
+
+Browser journeys come from the ElixirDrops archive trial, 14 December 2026.
+A static homepage passed all four scenarios after the real link was removed.
+A Phoenix replay caught the missing link. A separate Playwright replay on
+the same page timed out waiting for networkidle in all four scenarios.
+Waiting for DOM content and the visible link passed all 25 steps.

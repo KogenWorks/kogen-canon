@@ -26,6 +26,7 @@ Build keeps all applicable rules and checks. With `--task`, it includes only rec
 For a slow suite, start with [diagnosis](recipes/any/diagnose-slow-test-suite.md) and [measurement](recipes/any/measure-test-suite-improvements.md). Follow the resource causing the delay.
 
 - [Parallel tests](recipes/any/parallelize-independent-tests.md) and [shared preparation](recipes/any/share-expensive-test-preparation.md)
+- [Browser journeys](recipes/any/verify-browser-journey.md) through real controls
 - [Cucumber scenarios](recipes/cucumber/parallelize-acceptance-scenarios.md) and [worker isolation](recipes/cucumber/isolate-worker-state.md)
 - [PostgreSQL waits](recipes/postgresql/diagnose-lock-contention.md), [deadlocks](recipes/postgresql/diagnose-deadlocks.md) and [database templates](recipes/postgresql/reuse-migrated-test-databases.md)
 - [Ecto owners](recipes/ecto/isolate-sandbox-owners.md), [Phoenix cases](recipes/phoenix/move-suite-to-sql-sandbox.md) and [ExUnit scheduling](recipes/elixir/parallelize-slow-exunit-suite.md)
