@@ -222,6 +222,9 @@ func checkSwallowed(path, s string) []finding {
 				rescueDepth = -1
 			}
 			for _, loc := range elixirTokens(exTokens, codeLines[i]) {
+				if loc[0] > 0 && (codeLines[i][loc[0]-1] == ':' || codeLines[i][loc[0]-1] == '.') {
+					continue
+				}
 				switch codeLines[i][loc[0]:loc[1]] {
 				case "do", "fn":
 					depth++

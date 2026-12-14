@@ -27,3 +27,46 @@ func TestSwallowedRescueSections(t *testing.T) {
 		})
 	}
 }
+
+func TestSwallowedRescueKeywordTokens(t *testing.T) {
+	source := `defmodule Example do
+  def report(item, mod) do
+    try do
+      risky()
+    rescue
+      e in ArgumentError ->
+        log(:end, item.end, e)
+      _ -> :ok
+    end
+    try do
+      risky()
+    rescue
+      e in ArgumentError ->
+        log(:do, mod.do, :fn, item.fn, e)
+    end
+    case value() do
+      _ -> :ok
+    end
+  end
+  def nested do
+    risky()
+  rescue
+    e in ArgumentError ->
+      if ready?() do
+        log(e)
+      end
+      run(fn ->
+        log(e)
+      end)
+    _ -> :ok
+  end
+end
+`
+	want := []finding{
+		{"swallowed-errors", "lib/a.ex", 8, "clause discards the failure cause"},
+		{"swallowed-errors", "lib/a.ex", 30, "clause discards the failure cause"},
+	}
+	if got := checkSwallowed("lib/a.ex", source); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
