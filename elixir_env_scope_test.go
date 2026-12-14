@@ -71,8 +71,9 @@ func TestElixirEnvSigils(t *testing.T) {
 		{"release", "Release", `~R/end/`, []int{5}},
 		{"empty literal", "Helper", `~s||, Mix.env()`, []int{2, 3, 5}},
 		{"other letter", "Helper", `~x|Mix.env()|`, []int{2, 3, 5}},
-		{"other delimiter", "Helper", `~s<Mix.env()>`, []int{2, 3, 5}},
+		{"angle", "Helper", `~s<Mix.env()>`, []int{3, 5}},
 		{"heredoc", "Helper", `~s"""Mix.env()"""`, []int{3, 5}},
+		{"reproduction", "Helper", `~s(System.get_env("X"))`, []int{3, 5}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -86,6 +87,36 @@ func TestElixirEnvSigils(t *testing.T) {
 				t.Errorf("got %#v, want %#v", got, want)
 			}
 		})
+	}
+	for _, delimiter := range []struct{ name, open, close string }{
+		{"slash", "/", "/"}, {"pipe", "|", "|"}, {"paren", "(", ")"},
+		{"bracket", "[", "]"}, {"brace", "{", "}"}, {"angle", "<", ">"},
+		{"double", `"`, `"`}, {"single", "'", "'"},
+	} {
+		for _, letter := range []string{"s", "r", "S", "R"} {
+			t.Run(delimiter.name+letter, func(t *testing.T) {
+				t.Parallel()
+				prefix := "~" + letter + delimiter.open
+				lower := letter == "s" || letter == "r"
+				source := "defmodule App do\n" +
+					" @literal " + prefix + "System.get_env System.fetch_env Mix.env" + delimiter.close + "\n" +
+					" @interpolation " + prefix + "#{System.get_env}" + delimiter.close + "\n"
+				if lower {
+					source += " @escaped " + prefix + "before\\" + delimiter.close + " Mix.env" + delimiter.close + "\n"
+				} else {
+					source += " @after " + prefix + "\\" + delimiter.close + ", System.fetch_env\n"
+				}
+				source += "end\n"
+				line := 4
+				if lower {
+					line = 3
+				}
+				want := []finding{{"elixir-env-in-lib", "lib/app.ex", line, "environment access outside a Config or Release module"}}
+				if got := checkElixirEnv("lib/app.ex", source); !reflect.DeepEqual(got, want) {
+					t.Errorf("got %#v, want %#v", got, want)
+				}
+			})
+		}
 	}
 }
 

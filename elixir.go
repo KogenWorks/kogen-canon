@@ -108,16 +108,28 @@ func envCodeOnly(source string) string {
 					depth--
 				}
 			}
-			if source[i] != '~' || i+2 >= len(source) || !strings.ContainsRune("rRsS", rune(source[i+1])) || (source[i+2] != '/' && source[i+2] != '|') {
+			if source[i] != '~' || i+2 >= len(source) || !strings.ContainsRune("rRsS", rune(source[i+1])) || !strings.ContainsRune("/|([{<\"'", rune(source[i+2])) || ((source[i+2] == '"' || source[i+2] == '\'') && i+4 < len(source) && source[i+3] == source[i+2] && source[i+4] == source[i+2]) {
 				i++
 				continue
 			}
-			delim := source[i+2]
+			open := source[i+2]
+			delim := open
+			switch open {
+			case '(':
+				delim = ')'
+			case '[':
+				delim = ']'
+			case '{':
+				delim = '}'
+			case '<':
+				delim = '>'
+			}
 			interpolate := source[i+1] == 'r' || source[i+1] == 's'
 			blankBytes(masked, i, i+3)
 			i += 3
+			nesting := 0
 			for i < len(source) {
-				if source[i] == '\\' && i+1 < len(source) {
+				if interpolate && source[i] == '\\' && i+1 < len(source) {
 					blankBytes(masked, i, i+2)
 					i += 2
 					continue
@@ -125,12 +137,19 @@ func envCodeOnly(source string) string {
 				if source[i] == delim {
 					blankBytes(masked, i, i+1)
 					i++
-					break
+					if nesting == 0 {
+						break
+					}
+					nesting--
+					continue
 				}
 				if interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {
 					blankBytes(masked, i, i+2)
 					i = code(i+2, true)
 					continue
+				}
+				if open != delim && source[i] == open {
+					nesting++
 				}
 				blankBytes(masked, i, i+1)
 				i++
