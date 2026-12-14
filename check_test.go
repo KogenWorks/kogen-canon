@@ -93,6 +93,14 @@ import "testing"
 func f(t *testing.T, x any) {
  switch x.(type) { case int: t.Skip(); case bool: t.Skipf(""); default: t.SkipNow() }
 }`, nil},
+		{"select receive", `package p
+import "testing"
+func f(t *testing.T, ch chan int) {
+ select { case <-ch: t.Skip() }
+ t.Skip()
+}`, []finding{
+			{"go-unconditional-skip", "a_test.go", 5, "t.Skip outside an if statement"},
+		}},
 		{"outside branch", `package p
 import "testing"
 func f(t *testing.T) {
@@ -104,7 +112,6 @@ func f(t *testing.T) {
 }`, []finding{
 			{"go-unconditional-skip", "a_test.go", 4, "t.Skip outside an if statement"},
 			{"go-unconditional-skip", "a_test.go", 5, "t.Skip outside an if statement"},
-			{"go-unconditional-skip", "a_test.go", 6, "t.Skip outside an if statement"},
 			{"go-unconditional-skip", "a_test.go", 8, "t.Skip outside an if statement"},
 		}},
 	} {

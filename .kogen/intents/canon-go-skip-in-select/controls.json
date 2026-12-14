@@ -1,0 +1,74 @@
+{
+  "correct": {
+    "files": {
+      "check.go": {
+        "patch": "--- a/check.go\n+++ b/check.go\n@@ -271,6 +271,9 @@\n \t\t\t\t\t\t\tif clause, ok := parent.(*ast.CaseClause); ok && call.Pos() > clause.Colon {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n+\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon {\n+\t\t\t\t\t\t\t\tconditional = true\n+\t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n \t\t\t\t\t\tif !conditional {\n \t\t\t\t\t\t\tcheck, reason = \"go-unconditional-skip\", receiver.Name+\".\"+selector.Sel.Name+\" outside an if statement\"\n"
+      },
+      "check_test.go": {
+        "patch": "--- a/check_test.go\n+++ b/check_test.go\n@@ -104,7 +104,6 @@\n }`, []finding{\n \t\t\t{\"go-unconditional-skip\", \"a_test.go\", 4, \"t.Skip outside an if statement\"},\n \t\t\t{\"go-unconditional-skip\", \"a_test.go\", 5, \"t.Skip outside an if statement\"},\n-\t\t\t{\"go-unconditional-skip\", \"a_test.go\", 6, \"t.Skip outside an if statement\"},\n \t\t\t{\"go-unconditional-skip\", \"a_test.go\", 8, \"t.Skip outside an if statement\"},\n \t\t}},\n \t} {\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "receive case still reports Skip",
+      "scenario": "A receive case guards the channel-closed skip",
+      "step": "Then canon-go-skip-in-select: the command exits 0 with this report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -271,7 +271,7 @@\n \t\t\t\t\t\t\tif clause, ok := parent.(*ast.CaseClause); ok && call.Pos() > clause.Colon {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon {\n+\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon && selector.Sel.Name != \"Skip\" {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "select case still reports Skipf",
+      "scenario": "Only select clause bodies guard their skips",
+      "step": "Then canon-go-skip-in-select: the command exits 1 with this report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -271,7 +271,7 @@\n \t\t\t\t\t\t\tif clause, ok := parent.(*ast.CaseClause); ok && call.Pos() > clause.Colon {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon {\n+\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon && selector.Sel.Name != \"Skipf\" {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "select case still reports SkipNow",
+      "scenario": "Only select clause bodies guard their skips",
+      "step": "Then canon-go-skip-in-select: the command exits 1 with this report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -271,7 +271,7 @@\n \t\t\t\t\t\t\tif clause, ok := parent.(*ast.CaseClause); ok && call.Pos() > clause.Colon {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon {\n+\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon && selector.Sel.Name != \"SkipNow\" {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "default select body still reports Skip",
+      "scenario": "Only select clause bodies guard their skips",
+      "step": "Then canon-go-skip-in-select: the command exits 1 with this report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -271,7 +271,7 @@\n \t\t\t\t\t\t\tif clause, ok := parent.(*ast.CaseClause); ok && call.Pos() > clause.Colon {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon {\n+\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon && clause.Comm != nil {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "pre-colon communication expression guards a skip",
+      "scenario": "Only select clause bodies guard their skips",
+      "step": "Then canon-go-skip-in-select: the command exits 1 with this report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -271,7 +271,7 @@\n \t\t\t\t\t\t\tif clause, ok := parent.(*ast.CaseClause); ok && call.Pos() > clause.Colon {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif clause, ok := parent.(*ast.CommClause); ok && call.Pos() > clause.Colon {\n+\t\t\t\t\t\t\tif _, ok := parent.(*ast.CommClause); ok {\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "top-level skip is not reported",
+      "scenario": "Only select clause bodies guard their skips",
+      "step": "Then canon-go-skip-in-select: the command exits 1 with this report:",
+      "files": {
+        "check.go": {
+          "patch": "--- a/check.go\n+++ b/check.go\n@@ -275,7 +275,7 @@\n \t\t\t\t\t\t\t\tconditional = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n-\t\t\t\t\t\tif !conditional {\n+\t\t\t\t\t\tif !conditional && selector.Sel.Name != \"Skip\" {\n \t\t\t\t\t\t\tcheck, reason = \"go-unconditional-skip\", receiver.Name+\".\"+selector.Sel.Name+\" outside an if statement\"\n \t\t\t\t\t\t}\n \t\t\t\t\t}\n"
+        }
+      }
+    }
+  ]
+}
