@@ -143,6 +143,7 @@ func TestGoInitImportSelectors(t *testing.T) {
 		{"shadowed assignment", "package lib\nimport \"os\"\nvar _ = os.Args\nfunc init() { os := local{}; os.n = 1 }\n", nil},
 		{"combined reproduction", "package lib\nimport \"os\"\nvar _ = os.Args\ntype local struct{ n int }\nfunc (local) Run() {}\nfunc init() { os := local{}; os.Run(); os.n = 1 }\n", nil},
 		{"imported call", "package lib\nimport \"log\"\nfunc init() { log.SetFlags(0) }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
+		{"receiver method", "package lib\nimport \"log\"\ntype Server struct{}\nfunc (s *Server) init() { log.SetFlags(0) }\nfunc init() { log.SetFlags(0) }\n", []finding{{"go-init", "library/a.go", 5, "init performs import side effects or installs global hooks"}}},
 		{"imported assignment", "package lib\nimport \"os\"\nfunc init() { os.Stdout = os.Stderr }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
 	}
 	for _, tc := range tests {

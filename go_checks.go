@@ -98,7 +98,7 @@ func checkGoProduction(path, rel string) []finding {
 		if !ok || fn.Body == nil {
 			continue
 		}
-		if fn.Name.Name == "init" && file.Name.Name != "main" && !harness {
+		if fn.Recv == nil && fn.Name.Name == "init" && file.Name.Name != "main" && !harness {
 			sideEffect := false
 			ast.Inspect(fn.Body, func(n ast.Node) bool {
 				switch node := n.(type) {
