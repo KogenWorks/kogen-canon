@@ -20,6 +20,7 @@ func isKogenName(name string) bool {
 }
 
 func isKogenComponent(manifest string) bool {
+	inModule := false
 	for _, line := range strings.Split(manifest, "\n") {
 		var quote byte
 		for i := 0; i < len(line); i++ {
@@ -37,13 +38,31 @@ func isKogenComponent(manifest string) bool {
 			}
 		}
 		fields := strings.Fields(line)
-		if len(fields) >= 2 && fields[0] == "module" {
-			name := fields[1]
-			if unquoted, err := strconv.Unquote(name); err == nil {
-				name = unquoted
+		if !inModule {
+			if len(fields) < 2 || fields[0] != "module" {
+				continue
 			}
-			return isKogenName(importPathName(name))
+			fields = fields[1:]
+			if strings.HasPrefix(fields[0], "(") {
+				inModule = true
+				fields[0] = strings.TrimPrefix(fields[0], "(")
+			}
 		}
+		if len(fields) == 0 || fields[0] == "" {
+			if len(fields) > 1 {
+				fields = fields[1:]
+			} else {
+				continue
+			}
+		}
+		name := fields[0]
+		if inModule {
+			name = strings.TrimSuffix(name, ")")
+		}
+		if unquoted, err := strconv.Unquote(name); err == nil {
+			name = unquoted
+		}
+		return isKogenName(importPathName(name))
 	}
 	return false
 }

@@ -53,10 +53,18 @@ func TestIsKogenComponentQuotedSlashes(t *testing.T) {
 		{"commented directive", "// module github.com/KogenAI/kogen-doctor", false},
 		{"trailing comment", "module github.com/KogenAI/kogen-doctor // comment", true},
 		{"version suffix", `module "example.com/a//kogen-doctor/v2"//comment`, true},
+		{"multiline block", "module (\n github.com/KogenWorks/kogen-doctor\n)", true},
+		{"block comments", "module ( // opening\n github.com/KogenWorks/kogen-doctor // path\n) // closing", true},
+		{"block double quote", "module (\n\"example.com/a//kogen-doctor/v2\" // path\n)", true},
+		{"block backtick", "module ( `example.com/a//kogen-doctor` ) // comment", true},
+		{"inline block", "module ( github.com/KogenWorks/kogen-doctor )", true},
+		{"inline double quote", `module ( "github.com/KogenWorks/kogen-doctor" )`, true},
+		{"executor block", "module (\n github.com/KogenWorks/kogen-executor/v2\n)", false},
+		{"other block", "module ( github.com/KogenWorks/sample )", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := isKogenComponent(tc.manifest); got != tc.want {
-				t.Errorf("classification %t; expected %t", got, tc.want)
+				t.Errorf("classification got %t; want %t", got, tc.want)
 			}
 		})
 	}
