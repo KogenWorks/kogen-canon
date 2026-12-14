@@ -34,7 +34,7 @@ func TestIndependentRecipeRouting(t *testing.T) {
 					t.Errorf("%s want %t", name, want)
 				}
 			}
-			for _, prompt := range []string{"Investigate an ExclusiveLock in test setup", "Remove a fixture table lock"} {
+			for _, prompt := range []string{"Investigate an ExclusiveLock in test setup", "Remove a fixture table lock", "Investigate a test trigger"} {
 				got := build(prompt)
 				if strings.Contains(got, "Recipe diagnose-lock-contention:") != tc.pg {
 					t.Errorf("%q should route lock guidance only for PostgreSQL", prompt)

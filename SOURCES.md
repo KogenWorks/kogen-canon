@@ -133,3 +133,7 @@ Independent writer barrier: Studio coordination tests and the 14 December 2026
 probe in ~/Areas/Kogen/research/studio-db-drop-20261214/evidence.md. Two
 backends produced one winner; a one-connection pool timed out before release.
 The barrier does not prove SQL overlap.
+
+Studio trigger isolation, 14 December 2026: waits27/findings.md and Studio
+commit b4cbc58974a6a00ce7871c0ba1ad7e1cb5e8ce50. A private schema isolated
+test-created trigger locks from concurrent writers; three seeded suites passed.
