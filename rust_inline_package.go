@@ -11,6 +11,7 @@ func rustInlinePackageName(body string) (string, bool) {
 	tokens := regexp.MustCompile(stringToken + `|#[^\n]*|[{},\[\]]`)
 	member := regexp.MustCompile(`^\s*(?:name|"name"|'name')[ \t]*=[ \t]*(` + stringToken + `)\s*$`)
 	start, depth := 0, 0
+	var part strings.Builder
 	for _, loc := range tokens.FindAllStringIndex(body, -1) {
 		token := body[loc[0]:loc[1]]
 		switch token[0] {
@@ -29,19 +30,20 @@ func rustInlinePackageName(body string) (string, bool) {
 				continue
 			}
 		case '#':
-			if depth == 0 && strings.TrimSpace(body[start:loc[0]]) == "" {
-				start = loc[1]
-			}
+			part.WriteString(body[start:loc[0]])
+			start = loc[1]
 			continue
 		default:
 			continue
 		}
-		if match := member.FindStringSubmatch(body[start:loc[0]]); match != nil {
+		part.WriteString(body[start:loc[0]])
+		if match := member.FindStringSubmatch(part.String()); match != nil {
 			return rustInlineString(match[1])
 		}
 		if token == "}" {
 			break
 		}
+		part.Reset()
 		start = loc[1]
 	}
 	return "", false

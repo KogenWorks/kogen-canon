@@ -179,11 +179,34 @@ func TestRustInlinePackageName(t *testing.T) {
 		{"multiline name", "package = { name = \"\"\"kogen-context\"\"\" }", true},
 		{"multiline other entry", "package = { description = \"\"\"hello\nworld\"\"\", name = 'kogen-context' }", true},
 		{"other table", "[dependencies]\npackage = { name = \"kogen-context\" }", false},
+		{"before brace", "package = {\n name = \"kogen-context\" # crate name\n}", true},
+		{"before comma", "package = {\n name = \"kogen-context\" # crate name\n , version = \"0.1.0\"\n}", true},
+		{"leading", "package = {\n # } , these delimiters are only text\n name = \"kogen-context\"\n}", true},
+		{"other", "package = {\n name = \"my-app\" # crate name\n}", false},
+		{"commented name", "package = {\n # name = \"kogen-context\",\n version = \"0.1.0\"\n}", false},
+		{"nested comment", "package = { metadata = { # }, name = \"my-app\"\n key = \"value\" }, name = \"kogen-context\" }", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := isRustKogenComponent(tc.manifest); got != tc.want {
 				t.Errorf("got %t, want %t", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRustInlinePackageHashStrings(t *testing.T) {
+	cases := []struct{ name, body string }{
+		{"single", ` name = 'kogen-executor#' }`},
+		{"double", ` name = "kogen-executor#" }`},
+		{"multiline basic", " name = \"\"\"\nkogen-executor#\"\"\" }"},
+		{"multiline literal", " name = '''\nkogen-executor#''' }"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, found := rustInlinePackageName(tc.body)
+			if got != "kogen-executor#" || !found {
+				t.Errorf("got %q, %t; want %q, true", got, found, "kogen-executor#")
 			}
 		})
 	}

@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "rust_inline_package.go": {
+        "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -10,6 +10,17 @@\n \tconst stringToken = `(?:\"\"\"(?:\\\\[\\s\\S]|[^\\\\])*?\"\"\"\"{0,2}|\\x27\\x27\\x27[\\s\\S]*?\\x27\\x27\\x27\\x27{0,2}|\"(?:\\\\[^\\n]|[^\"\\\\\\n])*\"|'[^'\\n]*')`\n \ttokens := regexp.MustCompile(stringToken + `|#[^\\n]*|[{},\\[\\]]`)\n \tmember := regexp.MustCompile(`^\\s*(?:name|\"name\"|'name')[ \\t]*=[ \\t]*(` + stringToken + `)\\s*$`)\n+\tvar cleaned strings.Builder\n+\tstart := 0\n+\tfor _, loc := range tokens.FindAllStringIndex(body, -1) {\n+\t\tif body[loc[0]] != '#' {\n+\t\t\tcontinue\n+\t\t}\n+\t\tcleaned.WriteString(body[start:loc[0]])\n+\t\tstart = loc[1]\n+\t}\n+\tcleaned.WriteString(body[start:])\n+\tbody = cleaned.String()\n \tstart, depth := 0, 0\n \tfor _, loc := range tokens.FindAllStringIndex(body, -1) {\n \t\ttoken := body[loc[0]:loc[1]]\n@@ -28,11 +39,6 @@\n \t\t\tif depth > 0 {\n \t\t\t\tcontinue\n \t\t\t}\n-\t\tcase '#':\n-\t\t\tif depth == 0 && strings.TrimSpace(body[start:loc[0]]) == \"\" {\n-\t\t\t\tstart = loc[1]\n-\t\t\t}\n-\t\t\tcontinue\n \t\tdefault:\n \t\t\tcontinue\n \t\t}\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "trailing comment before brace is retained",
+      "scenario": "Report a component with a trailing comment before the brace",
+      "step": "Then canon-rust-inline-package-trailing-comment: check exits 1 with empty stderr and stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -14,6 +14,9 @@\n \tstart := 0\n \tfor _, loc := range tokens.FindAllStringIndex(body, -1) {\n \t\tif body[loc[0]] != '#' {\n+\t\t\tcontinue\n+\t\t}\n+\t\tif !(strings.TrimSpace(body[strings.LastIndexByte(body[:loc[0]], '\\n')+1:loc[0]]) == \"\") && strings.HasPrefix(strings.TrimSpace(body[loc[1]:]), \"}\") {\n \t\t\tcontinue\n \t\t}\n \t\tcleaned.WriteString(body[start:loc[0]])\n"
+        }
+      }
+    },
+    {
+      "name": "trailing comment before comma is retained",
+      "scenario": "Report a component with a trailing comment before the comma",
+      "step": "Then canon-rust-inline-package-trailing-comment: check exits 1 with empty stderr and stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -14,6 +14,9 @@\n \tstart := 0\n \tfor _, loc := range tokens.FindAllStringIndex(body, -1) {\n \t\tif body[loc[0]] != '#' {\n+\t\t\tcontinue\n+\t\t}\n+\t\tif !(strings.TrimSpace(body[strings.LastIndexByte(body[:loc[0]], '\\n')+1:loc[0]]) == \"\") && strings.HasPrefix(strings.TrimSpace(body[loc[1]:]), \",\") {\n \t\t\tcontinue\n \t\t}\n \t\tcleaned.WriteString(body[start:loc[0]])\n"
+        }
+      }
+    },
+    {
+      "name": "leading comments are retained",
+      "scenario": "Report a component with a leading comment",
+      "step": "Then canon-rust-inline-package-trailing-comment: check exits 1 with empty stderr and stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -14,6 +14,9 @@\n \tstart := 0\n \tfor _, loc := range tokens.FindAllStringIndex(body, -1) {\n \t\tif body[loc[0]] != '#' {\n+\t\t\tcontinue\n+\t\t}\n+\t\tif strings.TrimSpace(body[strings.LastIndexByte(body[:loc[0]], '\\n')+1:loc[0]]) == \"\" {\n \t\t\tcontinue\n \t\t}\n \t\tcleaned.WriteString(body[start:loc[0]])\n"
+        }
+      }
+    },
+    {
+      "name": "hash is lost in single-line strings",
+      "scenario": "Report a component with a hash in a double-quoted name",
+      "step": "Then canon-rust-inline-package-trailing-comment: check exits 1 with empty stderr and stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -43,7 +43,11 @@\n \t\t\tcontinue\n \t\t}\n \t\tif match := member.FindStringSubmatch(body[start:loc[0]]); match != nil {\n-\t\t\treturn rustInlineString(match[1])\n+\t\t\tvalue := match[1]\n+\t\t\tif !strings.HasPrefix(value, strings.Repeat(value[:1], 3)) {\n+\t\t\t\tvalue = strings.ReplaceAll(value, \"#\", \"\")\n+\t\t\t}\n+\t\t\treturn rustInlineString(value)\n \t\t}\n \t\tif token == \"}\" {\n \t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "hash is lost in multiline strings",
+      "scenario": "Report a component with a hash in a multiline basic name",
+      "step": "Then canon-rust-inline-package-trailing-comment: check exits 1 with empty stderr and stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -43,7 +43,11 @@\n \t\t\tcontinue\n \t\t}\n \t\tif match := member.FindStringSubmatch(body[start:loc[0]]); match != nil {\n-\t\t\treturn rustInlineString(match[1])\n+\t\t\tvalue := match[1]\n+\t\t\tif strings.HasPrefix(value, strings.Repeat(value[:1], 3)) {\n+\t\t\t\tvalue = strings.ReplaceAll(value, \"#\", \"\")\n+\t\t\t}\n+\t\t\treturn rustInlineString(value)\n \t\t}\n \t\tif token == \"}\" {\n \t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "non-Kogen inline names are classified as Kogen",
+      "scenario": "Exclude an inline package with a non-Kogen name",
+      "step": "Then canon-rust-inline-package-trailing-comment: check exits 0 with empty stderr and stdout:",
+      "files": {
+        "direct_provider.go": {
+          "patch": "--- a/direct_provider.go\n+++ b/direct_provider.go\n@@ -96,7 +96,7 @@\n \t\t} else if depth == 0 {\n \t\t\tif loc := inlinePackage.FindStringIndex(line); inRoot && loc != nil {\n \t\t\t\tif name, found := rustInlinePackageName(line[loc[1]:] + \"\\n\" + strings.Join(lines[i+1:], \"\\n\")); found {\n-\t\t\t\t\treturn isKogenName(name)\n+\t\t\t\t\treturn name != \"\"\n \t\t\t\t}\n \t\t\t}\n \t\t\tif match := nameLine.FindStringSubmatch(line); match != nil && ((inRoot && match[1] != \"\") || (inPackage && match[1] == \"\")) {\n"
+        }
+      }
+    },
+    {
+      "name": "commented-out name is read as code",
+      "scenario": "Exclude an inline package with a commented-out name",
+      "step": "Then canon-rust-inline-package-trailing-comment: check exits 0 with empty stderr and stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -17,6 +17,10 @@\n \t\t\tcontinue\n \t\t}\n \t\tcleaned.WriteString(body[start:loc[0]])\n+\t\tif strings.HasPrefix(strings.TrimSpace(body[loc[0]+1:loc[1]]), \"name\") {\n+\t\t\tstart = loc[0] + 1\n+\t\t\tcontinue\n+\t\t}\n \t\tstart = loc[1]\n \t}\n \tcleaned.WriteString(body[start:])\n"
+        }
+      }
+    }
+  ]
+}
