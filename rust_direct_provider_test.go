@@ -24,6 +24,14 @@ func TestRustKogenComponentMultiline(t *testing.T) {
 		{"extra closing newline", "[package]\nname = '''\nkogen\n\n'''\n", false},
 		{"leading space", "[package]\nname = ''' \nkogen\n'''\n", false},
 		{"crlf", "[package]\r\nname = \"\"\"\r\nkogen\r\n\"\"\"\r\n", true},
+		{"basic description header", "[package]\ndescription = \"\"\"\n[dependencies]\n\"\"\"\nname = \"kogen-context\"\n", true},
+		{"literal description header", "[package]\ndescription = '''\n[dependencies]\n'''\nname = \"kogen-context\"\n", true},
+		{"escaped basic quote", "[package]\nversion = \"\"\"\n\\\"\"\"\n[section]\n\"\"\"\nname = \"kogen-context\"\n", true},
+		{"array basic", "[package]\nauthors = [\n\"\"\"\n[dependencies]\n\"\"\",\n]\nname = \"kogen-context\"\n", true},
+		{"array literal", "[[bin]]\nvalues = ['''\n[package]\n''']\nname = \"kogen-context\"\n", false},
+		{"comment and quoted delimiters", "[package]\nnote = \"\\\"\\\"\\\"\" # '''\nname = \"kogen-context\"\n", true},
+		{"real dependencies", "[package]\ndescription = \"\"\"\n[section]\n\"\"\"\n[dependencies] # actual header\nname = \"kogen-context\"\n", false},
+		{"package inside string", "[[bin]]\ndescription = '''\n[package]\n'''\nname = \"kogen-context\"\n", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

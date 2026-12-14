@@ -50,11 +50,16 @@ func isKogenComponent(manifest string) bool {
 
 func isRustKogenComponent(manifest string) bool {
 	inPackage := false
+	var quote byte
 	nameLine := regexp.MustCompile(`^name\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
 	multiline := regexp.MustCompile(`^name[ \t]*=[ \t]*("""|''')`)
 	lines := strings.Split(manifest, "\n")
 	for i := 0; i < len(lines); i++ {
 		line := strings.TrimSpace(lines[i])
+		if quote != 0 {
+			quote = rustMultilineQuote(line, quote)
+			continue
+		}
 		if strings.HasPrefix(line, "[") {
 			header := strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
 			inPackage = strings.HasSuffix(header, "]") && strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, "["), "]")) == "package"
@@ -65,20 +70,77 @@ func isRustKogenComponent(manifest string) bool {
 			opening := strings.TrimSuffix(strings.TrimLeft(lines[i], " \t"), "\r")
 			if match := multiline.FindStringSubmatch(opening); match != nil {
 				value := strings.TrimPrefix(opening, match[0])
-				for !strings.Contains(value, match[1]) && i+1 < len(lines) {
+				end := -1
+				for {
+					for j := 0; j+3 <= len(value); j++ {
+						if match[1] == `"""` && value[j] == '\\' {
+							j++
+							continue
+						}
+						if value[j:j+3] == match[1] {
+							end = j
+							break
+						}
+					}
+					if end >= 0 || i+1 >= len(lines) {
+						break
+					}
 					i++
 					value += "\n" + strings.TrimSuffix(lines[i], "\r")
 				}
-				name, suffix, closed := strings.Cut(value, match[1])
-				if closed && inPackage && (strings.TrimSpace(suffix) == "" || strings.HasPrefix(strings.TrimSpace(suffix), "#")) {
-					name = strings.TrimPrefix(name, "\n")
+				if end >= 0 && inPackage && (strings.TrimSpace(value[end+3:]) == "" || strings.HasPrefix(strings.TrimSpace(value[end+3:]), "#")) {
+					name := strings.TrimPrefix(value[:end], "\n")
 					name = strings.TrimSuffix(name, "\n")
 					return isKogenName(name)
 				}
+				continue
 			}
 		}
+		quote = rustMultilineQuote(line, 0)
 	}
 	return false
+}
+
+func rustMultilineQuote(line string, quote byte) byte {
+	for i := 0; i < len(line); {
+		if quote == 0 {
+			if line[i] == '#' {
+				break
+			}
+			if line[i] != '\'' && line[i] != '"' {
+				i++
+				continue
+			}
+			q := line[i]
+			if i+2 < len(line) && line[i+1] == q && line[i+2] == q {
+				quote = q
+				i += 3
+				continue
+			}
+			i++
+			for i < len(line) {
+				if q == '"' && line[i] == '\\' {
+					i += 2
+				} else if line[i] == q {
+					i++
+					break
+				} else {
+					i++
+				}
+			}
+		} else if quote == '"' && line[i] == '\\' {
+			i += 2
+		} else if i+2 < len(line) && line[i] == quote && line[i+1] == quote && line[i+2] == quote {
+			i += 3
+			for i < len(line) && line[i] == quote {
+				i++
+			}
+			quote = 0
+		} else {
+			i++
+		}
+	}
+	return quote
 }
 
 func checkDirectProvider(filename, rel string) ([]finding, error) {
