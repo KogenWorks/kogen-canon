@@ -21,6 +21,7 @@ func isKogenName(name string) bool {
 
 func isKogenComponent(manifest string) bool {
 	for _, line := range strings.Split(manifest, "\n") {
+		line, _, _ = strings.Cut(line, "//")
 		fields := strings.Fields(line)
 		if len(fields) >= 2 && fields[0] == "module" {
 			name := fields[1]
