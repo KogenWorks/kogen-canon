@@ -121,11 +121,12 @@ func envCodeOnly(source string) string {
 					end++
 				}
 			}
-			if end >= len(source) || !strings.ContainsRune("/|([{<\"'", rune(source[end])) || ((source[end] == '"' || source[end] == '\'') && end+2 < len(source) && source[end+1] == source[end] && source[end+2] == source[end]) {
+			if end >= len(source) || !strings.ContainsRune("/|([{<\"'", rune(source[end])) {
 				i++
 				continue
 			}
 			open := source[end]
+			heredoc := (open == '"' || open == '\'') && end+2 < len(source) && source[end+1] == open && source[end+2] == open
 			delim := open
 			switch open {
 			case '(':
@@ -137,17 +138,21 @@ func envCodeOnly(source string) string {
 			case '<':
 				delim = '>'
 			}
-			blankBytes(masked, i, end+1)
-			i = end + 1
+			width := 1
+			if heredoc {
+				width = 3
+			}
+			blankBytes(masked, i, end+width)
+			i = end + width
 			for i < len(source) {
 				if source[i] == '\\' && i+1 < len(source) {
 					blankBytes(masked, i, i+2)
 					i += 2
 					continue
 				}
-				if source[i] == delim {
-					blankBytes(masked, i, i+1)
-					i++
+				if source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (interpolate || strings.Trim(source[strings.LastIndex(source[:i], "\n")+1:i], " \t") == ""))) {
+					blankBytes(masked, i, i+width)
+					i += width
 					break
 				}
 				if interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {

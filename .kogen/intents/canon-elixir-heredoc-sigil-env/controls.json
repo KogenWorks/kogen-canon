@@ -1,0 +1,82 @@
+{
+  "correct": {
+    "files": {
+      "elixir.go": {
+        "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -86,6 +86,15 @@\n \treturn findings\n }\n \n+func heredocSigilCloser(source string, at int) bool {\n+\tfor i := at - 1; i >= 0 && source[i] != '\\n'; i-- {\n+\t\tif source[i] != ' ' && source[i] != '\\t' {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n+\n func envCodeOnly(source string) string {\n \tmasked := []byte(source)\n \tvar code func(int, bool) int\n@@ -121,11 +130,16 @@\n \t\t\t\t\tend++\n \t\t\t\t}\n \t\t\t}\n-\t\t\tif end >= len(source) || !strings.ContainsRune(\"/|([{<\\\"'\", rune(source[end])) || ((source[end] == '\"' || source[end] == '\\'') && end+2 < len(source) && source[end+1] == source[end] && source[end+2] == source[end]) {\n+\t\t\tif end >= len(source) || !strings.ContainsRune(\"/|([{<\\\"'\", rune(source[end])) {\n \t\t\t\ti++\n \t\t\t\tcontinue\n \t\t\t}\n \t\t\topen := source[end]\n+\t\t\theredoc := (open == '\"' || open == '\\'') && end+2 < len(source) && source[end+1] == open && source[end+2] == open\n+\t\t\twidth := 1\n+\t\t\tif heredoc {\n+\t\t\t\twidth = 3\n+\t\t\t}\n \t\t\tdelim := open\n \t\t\tswitch open {\n \t\t\tcase '(':\n@@ -137,17 +151,17 @@\n \t\t\tcase '<':\n \t\t\t\tdelim = '>'\n \t\t\t}\n-\t\t\tblankBytes(masked, i, end+1)\n-\t\t\ti = end + 1\n+\t\t\tblankBytes(masked, i, end+width)\n+\t\t\ti = end + width\n \t\t\tfor i < len(source) {\n \t\t\t\tif source[i] == '\\\\' && i+1 < len(source) {\n \t\t\t\t\tblankBytes(masked, i, i+2)\n \t\t\t\t\ti += 2\n \t\t\t\t\tcontinue\n \t\t\t\t}\n-\t\t\t\tif source[i] == delim {\n-\t\t\t\t\tblankBytes(masked, i, i+1)\n-\t\t\t\t\ti++\n+\t\t\t\tif source[i] == delim && (!heredoc || (strings.HasPrefix(source[i:], source[end:end+width]) && (interpolate || heredocSigilCloser(source, i)))) {\n+\t\t\t\t\tblankBytes(masked, i, i+width)\n+\t\t\t\t\ti += width\n \t\t\t\t\tbreak\n \t\t\t\t}\n \t\t\t\tif interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {\n"
+      },
+      "elixir_heredoc_env_test.go": "package main\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestElixirHeredocSigilEnv(t *testing.T) {\n\tt.Parallel()\n\tfor _, tc := range []struct {\n\t\tname, sigil, delimiter, body string\n\t\tline                         int\n\t}{\n\t\t{\"interpolating double\", \"s\", `\"\"\"`, `#{System.get_env(\"PORT\")}`, 3},\n\t\t{\"interpolating single\", \"s\", `'''`, `#{System.get_env(\"PORT\")}`, 3},\n\t\t{\"raw double\", \"S\", `\"\"\"`, \"literal \\\"\\\"\\\" in the body\\nSystem.get_env(\\\"PORT\\\")\", 0},\n\t\t{\"raw single\", \"S\", `'''`, \"literal ''' in the body\\nSystem.get_env(\\\"PORT\\\")\", 0},\n\t\t{\"raw custom\", \"SQL\", `'''`, \"literal ''' in the body\\n#{System.get_env(\\\"PORT\\\")}\", 0},\n\t} {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\tconst path = \"lib/worker.ex\"\n\t\t\tsource := \"defmodule App.Worker do\\n  @text ~\" + tc.sigil + tc.delimiter + \"\\n\" + tc.body + \"\\n\" + tc.delimiter + \"\\nend\\n\"\n\t\t\tvar want []finding\n\t\t\tif tc.line != 0 {\n\t\t\t\twant = []finding{{\"elixir-env-in-lib\", path, tc.line, \"environment access outside a Config or Release module\"}}\n\t\t\t}\n\t\t\tif got := checkElixirEnv(path, source); !reflect.DeepEqual(got, want) {\n\t\t\t\tt.Errorf(\"got %+v, want %+v\", got, want)\n\t\t\t}\n\t\t})\n\t}\n}\n"
+    }
+  },
+  "wrong": [
+    {
+      "name": "Lowercase heredocs suppress interpolation code",
+      "scenario": "Double-quoted lowercase heredoc exposes only interpolation calls",
+      "step": "Then canon-elixir-heredoc-sigil-env: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -164,7 +164,7 @@\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n \t\t\t\t}\n-\t\t\t\tif interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {\n+\t\t\t\tif interpolate && !heredoc && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {\n \t\t\t\t\tblankBytes(masked, i, i+2)\n \t\t\t\t\ti = code(i+2, true)\n \t\t\t\t\tcontinue\n"
+        }
+      }
+    },
+    {
+      "name": "Single-quoted heredocs are still skipped",
+      "scenario": "Single-quoted lowercase heredocs preserve module exemptions",
+      "step": "Then canon-elixir-heredoc-sigil-env: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -137,6 +137,10 @@\n \t\t\topen := source[end]\n \t\t\theredoc := (open == '\"' || open == '\\'') && end+2 < len(source) && source[end+1] == open && source[end+2] == open\n \t\t\twidth := 1\n+\t\t\tif heredoc && open == '\\'' {\n+\t\t\t\ti++\n+\t\t\t\tcontinue\n+\t\t\t}\n \t\t\tif heredoc {\n \t\t\t\twidth = 3\n \t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Config and Release are no longer exempt",
+      "scenario": "Single-quoted lowercase heredocs preserve module exemptions",
+      "step": "Then canon-elixir-heredoc-sigil-env: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -245,7 +245,7 @@\n \t\t\t\t\tbreak\n \t\t\t\t}\n \t\t\t}\n-\t\t\tif !strings.HasSuffix(module, \"Config\") && !strings.HasSuffix(module, \"Release\") {\n+\t\t\tif module != \"\" {\n \t\t\t\tfindings = append(findings, finding{\"elixir-env-in-lib\", path, lineNo + 1, \"environment access outside a Config or Release module\"})\n \t\t\t}\n \t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Raw heredoc accepts mid-line triples as closers",
+      "scenario": "Raw double-quoted heredoc keeps inline triple quotes and interpolation text literal",
+      "step": "Then canon-elixir-heredoc-sigil-env: the check exits 0 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -159,7 +159,7 @@\n \t\t\t\t\ti += 2\n \t\t\t\t\tcontinue\n \t\t\t\t}\n-\t\t\t\tif source[i] == delim && (!heredoc || (strings.HasPrefix(source[i:], source[end:end+width]) && (interpolate || heredocSigilCloser(source, i)))) {\n+\t\t\t\tif source[i] == delim && (!heredoc || strings.HasPrefix(source[i:], source[end:end+width])) {\n \t\t\t\t\tblankBytes(masked, i, i+width)\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "Raw heredoc treats interpolation as code",
+      "scenario": "Raw double-quoted heredoc keeps inline triple quotes and interpolation text literal",
+      "step": "Then canon-elixir-heredoc-sigil-env: the check exits 0 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -164,7 +164,7 @@\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n \t\t\t\t}\n-\t\t\t\tif interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {\n+\t\t\t\tif (interpolate || heredoc) && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {\n \t\t\t\t\tblankBytes(masked, i, i+2)\n \t\t\t\t\ti = code(i+2, true)\n \t\t\t\t\tcontinue\n"
+        }
+      }
+    },
+    {
+      "name": "Multi-letter raw heredoc is not scanned",
+      "scenario": "Raw single-quoted heredocs resume scanning after the indented closer",
+      "step": "Then canon-elixir-heredoc-sigil-env: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -137,6 +137,10 @@\n \t\t\topen := source[end]\n \t\t\theredoc := (open == '\"' || open == '\\'') && end+2 < len(source) && source[end+1] == open && source[end+2] == open\n \t\t\twidth := 1\n+\t\t\tif heredoc && !interpolate && end > i+2 {\n+\t\t\t\ti++\n+\t\t\t\tcontinue\n+\t\t\t}\n \t\t\tif heredoc {\n \t\t\t\twidth = 3\n \t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Tab indentation is rejected before a closer",
+      "scenario": "Raw single-quoted heredocs resume scanning after the indented closer",
+      "step": "Then canon-elixir-heredoc-sigil-env: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -88,7 +88,7 @@\n \n func heredocSigilCloser(source string, at int) bool {\n \tfor i := at - 1; i >= 0 && source[i] != '\\n'; i-- {\n-\t\tif source[i] != ' ' && source[i] != '\\t' {\n+\t\tif source[i] != ' ' {\n \t\t\treturn false\n \t\t}\n \t}\n"
+        }
+      }
+    }
+  ]
+}
