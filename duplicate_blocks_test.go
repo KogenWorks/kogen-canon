@@ -177,6 +177,10 @@ func TestDuplicateNormalizationHeredocs(t *testing.T) {
 		name, source string
 		want         []blockLine
 	}{
+		{"word", "~w\"\"\"\nfoo\n\"\"\"a\n# comment only\nresult = :ok # trailing\n", []blockLine{{`~w"""`, 1}, {"foo", 2}, {`"""a`, 3}, {"result = :ok", 5}}},
+		{"regex", "~r\"\"\"\nfoo\n\"\"\"cs# closing\n# comment only\nresult = :ok # trailing\n", []blockLine{{`~r"""`, 1}, {"foo", 2}, {`"""cs`, 3}, {"result = :ok", 5}}},
+		{"apostrophe", "~w'''\nfoo\n'''a # closing\n# comment only\nresult = :ok # trailing\n", []blockLine{{"~w'''", 1}, {"foo", 2}, {"'''a", 3}, {"result = :ok", 5}}},
+		{"body and digits", "~r\"\"\"\ntext \"\"\"a # literal\n\"\"\"a_ # literal\n\"\"\"é # literal\n\"\"\" a # literal\n# inside\n\"\"\"A7\t\n# outside\nresult = :ok # trailing\n", []blockLine{{`~r"""`, 1}, {`text """a # literal`, 2}, {`"""a_ # literal`, 3}, {`"""é # literal`, 4}, {`""" a # literal`, 5}, {"# inside", 6}, {`"""A7`, 7}, {"result = :ok", 9}}},
 		{"double sigil", "x = ~s\"\"\"  \n  # literal \" text\n  \"\"\" <> \"# string\" # comment\n  \"\"\"\n# standalone\ny = 1 # trailing\n", []blockLine{{"x = ~s\"\"\"", 1}, {"# literal \" text", 2}, {`""" <> "# string" # comment`, 3}, {`"""`, 4}, {"y = 1", 6}}},
 		{"single sigil", "x = ~s'''\n  it's # literal\n  ''' # comment\n# standalone\ny = 1 # trailing\n", []blockLine{{"x = ~s'''", 1}, {"it's # literal", 2}, {"'''", 3}, {"y = 1", 5}}},
 		{"reported", "def a do\n  \"\"\"\n  \"\"\"not a closer # keep me\n  # still inside heredoc\n  \"\"\"\nend\n", []blockLine{{"def a do", 1}, {`"""`, 2}, {`"""not a closer # keep me`, 3}, {"# still inside heredoc", 4}, {`"""`, 5}, {"end", 6}}},

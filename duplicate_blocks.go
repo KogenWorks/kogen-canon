@@ -29,6 +29,7 @@ func normalizedLines(source string, goFile bool) []blockLine {
 	block := false
 	var quote byte
 	var heredoc string
+	heredocSigil := false
 	escaped := false
 	rawSigil := false
 	for n, line := range strings.Split(source, "\n") {
@@ -37,11 +38,19 @@ func normalizedLines(source string, goFile bool) []blockLine {
 		if heredoc != "" {
 			trimmed := strings.TrimLeftFunc(line, unicode.IsSpace)
 			suffix := strings.TrimPrefix(trimmed, heredoc)
-			stripped := strings.TrimLeftFunc(suffix, unicode.IsSpace)
-			if strings.HasPrefix(trimmed, heredoc) && (stripped == "" || (len(stripped) < len(suffix) && strings.HasPrefix(stripped, "#"))) {
-				start = len(line) - len(trimmed) + len(heredoc)
+			modifiers := 0
+			if heredocSigil {
+				for modifiers < len(suffix) && ((suffix[modifiers] >= 'a' && suffix[modifiers] <= 'z') || (suffix[modifiers] >= 'A' && suffix[modifiers] <= 'Z') || (suffix[modifiers] >= '0' && suffix[modifiers] <= '9')) {
+					modifiers++
+				}
+			}
+			tail := suffix[modifiers:]
+			stripped := strings.TrimLeftFunc(tail, unicode.IsSpace)
+			if strings.HasPrefix(trimmed, heredoc) && (stripped == "" || (strings.HasPrefix(stripped, "#") && (modifiers > 0 || len(stripped) < len(tail)))) {
+				start = len(line) - len(trimmed) + len(heredoc) + modifiers
 				b.WriteString(line[:start])
 				heredoc = ""
+				heredocSigil = false
 			} else {
 				b.WriteString(line)
 				start = len(line)
@@ -94,6 +103,9 @@ func normalizedLines(source string, goFile bool) []blockLine {
 					}
 				}
 				if j > i+1 && j < len(line) {
+					if (strings.HasPrefix(line[j:], "\"\"\"") || strings.HasPrefix(line[j:], "'''")) && strings.TrimSpace(line[j+3:]) == "" {
+						heredocSigil = true
+					}
 					if k := strings.IndexByte("/|\"'([{<", line[j]); k >= 0 && !(line[j] == '"' && strings.HasPrefix(line[j:], "\"\"\"")) && !(line[j] == '\'' && strings.HasPrefix(line[j:], "'''")) {
 						b.WriteString(line[i : j+1])
 						rawSigil = line[i+1] >= 'A' && line[i+1] <= 'Z'
