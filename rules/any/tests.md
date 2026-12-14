@@ -3,3 +3,4 @@
 - AT3. Never assert a value computed from the same source as the code under test (`len(x) == (len(x)-y)+y`); assert a literal.
 - AT7. A trimmed or rewritten test must still fail against a deliberately broken implementation.
 - AT8. Tests do not touch the network, the real clock or the working directory of other tests; stub at the boundary.
+- AT9. Tests and tooling write temporary files under the environment temp directory (`TMPDIR`, `System.tmp_dir!/0`, `t.TempDir()`), never a hard-coded `/tmp`.

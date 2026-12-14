@@ -1,6 +1,6 @@
 path	stack	globs	keywords	bytes	kind	check_could_replace	model_follows_unprompted
 rules/any/code.md	any	**/*	change,comment,fallback,remove,scope	370	rules	AC2:none;AC4:none;AC5:none;AC7:none	AC2:no;AC4:no;AC5:no;AC7:no
-rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	486	rules	AT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial	AT1:no;AT2:no;AT3:no;AT7:no;AT8:no
+rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	645	rules	AT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none	AT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no
 rules/any/config.md	any	config/**,*.env*	config,env,seed	70	rules	AG2:none	AG2:unknown
 rules/any/ci.md	any	.github/**,Makefile	ci,slow,pipeline,runner	270	rules	AI2:none;AI3:none;AI4:none	AI2:unknown;AI3:unknown;AI4:unknown
 rules/any/reuse.md	any	*.go,*.ex,*.exs	duplicate,reuse,module	162	rules	AR1:duplicate-code-block	AR1:unknown
