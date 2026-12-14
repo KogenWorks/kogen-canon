@@ -116,3 +116,42 @@ func TestRustDirectProvider(t *testing.T) {
 		})
 	}
 }
+
+func TestRustDottedPackageName(t *testing.T) {
+	cases := []struct {
+		name, manifest string
+		want           bool
+	}{
+		{"empty manifest", "", false},
+		{"empty name", `package.name = ""`, false},
+		{"bare", `package.name = "kogen-context"`, true},
+		{"double package", `"package".name = "kogen-context"`, true},
+		{"single package", `'package'.name = 'kogen-context'`, true},
+		{"double name", `package."name" = "kogen-context"`, true},
+		{"single name", `package.'name' = 'kogen-context'`, true},
+		{"double segments", `"package" . "name"= 'kogen'`, true},
+		{"single segments", `'package'. 'name' ="kogen"`, true},
+		{"mixed basic", `"package" .'name' = "kogen-context"`, true},
+		{"mixed literal", `'package' ."name"="kogen-context"`, true},
+		{"multiline basic", "package.name = \"\"\"\nkogen-context\"\"\"", true},
+		{"multiline literal", "'package'.\"name\" = '''\nkogen'''", true},
+		{"bare executor", `package.name = "kogen-executor"`, false},
+		{"quoted executor", `'package'."name" = '''kogen-executor'''`, false},
+		{"bare other", `package.name = 'my-app'`, false},
+		{"quoted other", `"package".'name' = """kogenic"""`, false},
+		{"dependencies", "[dependencies]\npackage.name = \"kogen-context\"", false},
+		{"bin", "[[bin]]\n'package'.\"name\" = '''kogen-context'''", false},
+		{"package table", "[package]\n\"package\".'name' = 'kogen-context'", false},
+		{"table after array", "values = [\n  [1, 2],\n]\n[dependencies]\npackage.name = 'kogen-context'", false},
+		{"nested arrays before root", "values = [\n  [1, 2],\n]\npackage.name = 'kogen-context'", true},
+		{"dotted key inside array", "values = [\n  {\n    package.name = 'kogen-context'\n  },\n]", false},
+		{"header in string", "description = '''\n[dependencies]\n'''\npackage.name = 'kogen-context'", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isRustKogenComponent(tc.manifest); got != tc.want {
+				t.Errorf("got %t, want %t", got, tc.want)
+			}
+		})
+	}
+}

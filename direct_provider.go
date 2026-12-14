@@ -75,23 +75,26 @@ func isKogenComponent(manifest string) bool {
 func isRustKogenComponent(manifest string) bool {
 	manifest = strings.TrimPrefix(manifest, "\uFEFF")
 	inPackage := false
+	inRoot := true
+	depth := 0
 	var quote byte
-	nameLine := regexp.MustCompile(`^(?:name|"name"|'name')\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
-	multiline := regexp.MustCompile(`^(?:name|"name"|'name')[ \t]*=[ \t]*("""|''')`)
+	nameLine := regexp.MustCompile(`^((?:package|"package"|'package')[ \t]*\.[ \t]*)?(?:name|"name"|'name')\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
+	multiline := regexp.MustCompile(`^((?:package|"package"|'package')[ \t]*\.[ \t]*)?(?:name|"name"|'name')[ \t]*=[ \t]*("""|''')`)
 	lines := strings.Split(manifest, "\n")
 	for i := 0; i < len(lines); i++ {
 		line := strings.TrimSpace(lines[i])
 		if quote != 0 {
-			quote = rustMultilineQuote(line, quote)
+			quote = rustMultilineQuote(line, quote, &depth)
 			continue
 		}
-		if strings.HasPrefix(line, "[") {
+		if depth == 0 && strings.HasPrefix(line, "[") {
+			inRoot = false
 			header := strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
 			key := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, "["), "]"))
 			inPackage = strings.HasSuffix(header, "]") && (key == "package" || key == `"package"` || key == "'package'")
-		} else {
-			if match := nameLine.FindStringSubmatch(line); inPackage && match != nil {
-				return isKogenName(match[1] + match[2] + match[3] + match[4])
+		} else if depth == 0 {
+			if match := nameLine.FindStringSubmatch(line); match != nil && ((inRoot && match[1] != "") || (inPackage && match[1] == "")) {
+				return isKogenName(match[2] + match[3] + match[4] + match[5])
 			}
 			opening := strings.TrimSuffix(strings.TrimLeft(lines[i], " \t"), "\r")
 			if match := multiline.FindStringSubmatch(opening); match != nil {
@@ -99,11 +102,11 @@ func isRustKogenComponent(manifest string) bool {
 				end := -1
 				for {
 					for j := 0; j+3 <= len(value); j++ {
-						if match[1] == `"""` && value[j] == '\\' {
+						if match[2] == `"""` && value[j] == '\\' {
 							j++
 							continue
 						}
-						if value[j:j+3] == match[1] {
+						if value[j:j+3] == match[2] {
 							end = j
 							break
 						}
@@ -114,9 +117,9 @@ func isRustKogenComponent(manifest string) bool {
 					i++
 					value += "\n" + strings.TrimSuffix(lines[i], "\r")
 				}
-				if end >= 0 && inPackage && (strings.TrimSpace(value[end+3:]) == "" || strings.HasPrefix(strings.TrimSpace(value[end+3:]), "#")) {
+				if end >= 0 && ((inRoot && match[1] != "") || (inPackage && match[1] == "")) && (strings.TrimSpace(value[end+3:]) == "" || strings.HasPrefix(strings.TrimSpace(value[end+3:]), "#")) {
 					name := strings.TrimPrefix(value[:end], "\n")
-					if match[1] == `"""` {
+					if match[2] == `"""` {
 						var normalized strings.Builder
 						for j := 0; j < len(name); j++ {
 							if name[j] == '\\' {
@@ -149,16 +152,24 @@ func isRustKogenComponent(manifest string) bool {
 				continue
 			}
 		}
-		quote = rustMultilineQuote(line, 0)
+		if !strings.HasPrefix(line, "[") || depth != 0 {
+			quote = rustMultilineQuote(line, 0, &depth)
+		}
 	}
 	return false
 }
 
-func rustMultilineQuote(line string, quote byte) byte {
+func rustMultilineQuote(line string, quote byte, depth *int) byte {
 	for i := 0; i < len(line); {
 		if quote == 0 {
 			if line[i] == '#' {
 				break
+			}
+			switch line[i] {
+			case '[', '{':
+				(*depth)++
+			case ']', '}':
+				(*depth)--
 			}
 			if line[i] != '\'' && line[i] != '"' {
 				i++
