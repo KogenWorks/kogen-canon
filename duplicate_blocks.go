@@ -36,7 +36,9 @@ func normalizedLines(source string, goFile bool) []blockLine {
 		start := 0
 		if heredoc != "" {
 			trimmed := strings.TrimLeftFunc(line, unicode.IsSpace)
-			if strings.HasPrefix(trimmed, heredoc) {
+			suffix := strings.TrimPrefix(trimmed, heredoc)
+			stripped := strings.TrimLeftFunc(suffix, unicode.IsSpace)
+			if strings.HasPrefix(trimmed, heredoc) && (stripped == "" || (len(stripped) < len(suffix) && strings.HasPrefix(stripped, "#"))) {
 				start = len(line) - len(trimmed) + len(heredoc)
 				b.WriteString(line[:start])
 				heredoc = ""

@@ -177,8 +177,11 @@ func TestDuplicateNormalizationHeredocs(t *testing.T) {
 		name, source string
 		want         []blockLine
 	}{
-		{"double sigil", "x = ~s\"\"\"  \n  # literal \" text\n  \"\"\" <> \"# string\" # comment\n# standalone\ny = 1 # trailing\n", []blockLine{{"x = ~s\"\"\"", 1}, {"# literal \" text", 2}, {"\"\"\" <> \"# string\"", 3}, {"y = 1", 5}}},
+		{"double sigil", "x = ~s\"\"\"  \n  # literal \" text\n  \"\"\" <> \"# string\" # comment\n  \"\"\"\n# standalone\ny = 1 # trailing\n", []blockLine{{"x = ~s\"\"\"", 1}, {"# literal \" text", 2}, {`""" <> "# string" # comment`, 3}, {`"""`, 4}, {"y = 1", 6}}},
 		{"single sigil", "x = ~s'''\n  it's # literal\n  ''' # comment\n# standalone\ny = 1 # trailing\n", []blockLine{{"x = ~s'''", 1}, {"it's # literal", 2}, {"'''", 3}, {"y = 1", 5}}},
+		{"reported", "def a do\n  \"\"\"\n  \"\"\"not a closer # keep me\n  # still inside heredoc\n  \"\"\"\nend\n", []blockLine{{"def a do", 1}, {`"""`, 2}, {`"""not a closer # keep me`, 3}, {"# still inside heredoc", 4}, {`"""`, 5}, {"end", 6}}},
+		{"double suffixes", "def a do\n  \"\"\"\n  \"\"\"# no separating space\n  \"\"\" more text # keep that too\n  # still inside heredoc\n  \"\"\" # closing comment\n  # outside\nend # trailing\n", []blockLine{{"def a do", 1}, {`"""`, 2}, {`"""# no separating space`, 3}, {`""" more text # keep that too`, 4}, {"# still inside heredoc", 5}, {`"""`, 6}, {"end", 8}}},
+		{"single suffixes", "def a do\n  '''\n  '''not a closer # keep me\n  '''# no separating space\n  ''' more text # keep that too\n  # still inside heredoc\n  '''\t\n  # outside\nend # trailing\n", []blockLine{{"def a do", 1}, {"'''", 2}, {"'''not a closer # keep me", 3}, {"'''# no separating space", 4}, {"''' more text # keep that too", 5}, {"# still inside heredoc", 6}, {"'''", 7}, {"end", 9}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
