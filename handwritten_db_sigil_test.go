@@ -2,17 +2,16 @@ package main
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
 func TestHandwrittenCodeQuoteSigils(t *testing.T) {
-	tests := []struct {
-		name, source, want string
-	}{
-		{"raw string double", "before ~S\"x\\\"\nafter", "before       \nafter"},
-		{"raw string single", "before ~S'x\\'\nafter", "before       \nafter"},
-		{"raw charlist double", "before ~C\"x\\\"\nafter", "before       \nafter"},
-		{"raw charlist single", "before ~C'x\\'\nafter", "before       \nafter"},
+	tests := []struct{ name, source, want string }{
+		{"raw string double", "before ~S\"x\\\"y\"\nafter", "before         \nafter"},
+		{"raw string single", "before ~S'x\\'y'\nafter", "before         \nafter"},
+		{"raw charlist double", "before ~C\"x\\\"y\"\nafter", "before         \nafter"},
+		{"raw charlist single", "before ~C'x\\'y'\nafter", "before         \nafter"},
 		{"string double", "before ~s\"x\\\"y\"\nafter", "before         \nafter"},
 		{"string single", "before ~s'x\\'y'\nafter", "before         \nafter"},
 		{"charlist double", "before ~c\"x\\\"y\"\nafter", "before         \nafter"},
@@ -33,18 +32,18 @@ func TestHandwrittenDBSigilEscapes(t *testing.T) {
 		source string
 		want   []finding
 	}{
-		{"raw string", "a = ~S(Repo.start_link() ends with \\)\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
-		{"raw charlist", "a = ~C[Repo.start_link() a\\]\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"raw string", "a = ~S(Repo.start_link ends with \\)x)\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"raw charlist", "a = ~C[Repo.start_link() a\\]x]\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
 		{"string", "a = ~s(a\\) Repo.start_link())\n", nil},
 		{"charlist", "a = ~c[a\\] Repo.start_link()]\n", nil},
-		{"raw string double live", "a = ~S\"foo\\\"\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
-		{"raw string single live", "a = ~S'foo\\'\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
-		{"raw charlist double live", "a = ~C\"foo\\\"\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
-		{"raw charlist single live", "a = ~C'foo\\'\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
-		{"raw string double masked", "a = ~S\"Repo.start_link()\\\"\n", nil},
-		{"raw string single masked", "a = ~S'Repo.start_link()\\'\n", nil},
-		{"raw charlist double masked", "a = ~C\"Repo.start_link()\\\"\n", nil},
-		{"raw charlist single masked", "a = ~C'Repo.start_link()\\'\n", nil},
+		{"raw string double live", "a = ~S\"foo\\\"x\"\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"raw string single live", "a = ~S'foo\\'x'\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"raw charlist double live", "a = ~C\"foo\\\"x\"\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"raw charlist single live", "a = ~C'foo\\'x'\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"raw string double masked", "a = ~S\"Repo.start_link()\\\"x\"\n", nil},
+		{"raw string single masked", "a = ~S'Repo.start_link()\\'x'\n", nil},
+		{"raw charlist double masked", "a = ~C\"Repo.start_link()\\\"x\"\n", nil},
+		{"raw charlist single masked", "a = ~C'Repo.start_link()\\'x'\n", nil},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -53,6 +52,32 @@ func TestHandwrittenDBSigilEscapes(t *testing.T) {
 				t.Fatalf("got %#v; want %#v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestHandwrittenDBRawSigilCloserParity(t *testing.T) {
+	delimiters := []struct{ name, open, close string }{
+		{"parentheses", "(", ")"}, {"brackets", "[", "]"}, {"braces", "{", "}"}, {"angles", "<", ">"},
+		{"double quote", "\"", "\""}, {"single quote", "'", "'"}, {"slash", "/", "/"}, {"pipe", "|", "|"},
+	}
+	runs := []struct {
+		name        string
+		count, line int
+	}{{"zero", 0, 2}, {"one", 1, 3}, {"two", 2, 2}, {"three", 3, 3}, {"four", 4, 2}}
+	for _, delimiter := range delimiters {
+		for _, run := range runs {
+			t.Run(delimiter.name+"/"+run.name, func(t *testing.T) {
+				source := "_ = ~S" + delimiter.open + "text" + strings.Repeat("\\", run.count) + delimiter.close + "\nRepo.start_link()\n"
+				if run.count%2 == 1 {
+					source += delimiter.close + "\nRepo.start_link()\n"
+					run.line = 4
+				}
+				want := []finding{{"handwritten-test-db", "test/a_test.exs", run.line, "test manages its own database connection"}}
+				if got := checkHandwrittenDB("test/a_test.exs", source); !reflect.DeepEqual(got, want) {
+					t.Fatalf("got %#v; want %#v", got, want)
+				}
+			})
+		}
 	}
 }
 
