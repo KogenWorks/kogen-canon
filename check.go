@@ -27,6 +27,7 @@ func checkRepository(root string) ([]finding, []string, error) {
 	scanned := map[string]bool{}
 	goModules := map[string]bool{}
 	exModules := map[string]bool{}
+	rustModules := map[string]bool{}
 	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -52,6 +53,9 @@ func checkRepository(root string) ([]finding, []string, error) {
 		if entry.Name() == "mix.exs" {
 			exModules[filepath.Dir(path)] = true
 		}
+		if entry.Name() == "Cargo.toml" {
+			rustModules[filepath.Dir(path)] = true
+		}
 		return nil
 	})
 	if err != nil {
@@ -64,6 +68,14 @@ func checkRepository(root string) ([]finding, []string, error) {
 			return nil, nil, err
 		}
 		components[dir] = isKogenComponent(string(data))
+	}
+	rustComponents := map[string]bool{}
+	for dir := range rustModules {
+		data, err := os.ReadFile(filepath.Join(dir, "Cargo.toml"))
+		if err != nil {
+			return nil, nil, err
+		}
+		rustComponents[dir] = isRustKogenComponent(string(data))
 	}
 	if len(goModules) > 0 {
 		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api")
@@ -114,6 +126,22 @@ func checkRepository(root string) ([]finding, []string, error) {
 					return nil, nil, err
 				}
 				findings = append(findings, found...)
+			}
+		}
+		if strings.HasSuffix(rel, ".rs") {
+			rustDir := manifestOwner(root, path, rustModules)
+			if rustComponents[rustDir] {
+				local, err := filepath.Rel(rustDir, path)
+				if err != nil {
+					return nil, nil, err
+				}
+				if !strings.HasPrefix(filepath.ToSlash(local), "tests/") {
+					found, err := checkDirectProvider(path, rel)
+					if err != nil {
+						return nil, nil, err
+					}
+					findings = append(findings, found...)
+				}
 			}
 		}
 		exDir := manifestOwner(root, path, exModules)

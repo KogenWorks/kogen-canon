@@ -15,6 +15,10 @@ func importPathName(name string) string {
 	return path.Base(name)
 }
 
+func isKogenName(name string) bool {
+	return name != "kogen-executor" && (name == "kogen" || strings.HasPrefix(name, "kogen-"))
+}
+
 func isKogenComponent(manifest string) bool {
 	for _, line := range strings.Split(manifest, "\n") {
 		fields := strings.Fields(line)
@@ -23,8 +27,24 @@ func isKogenComponent(manifest string) bool {
 			if unquoted, err := strconv.Unquote(name); err == nil {
 				name = unquoted
 			}
-			name = importPathName(name)
-			return name != "kogen-executor" && (name == "kogen" || strings.HasPrefix(name, "kogen-"))
+			return isKogenName(importPathName(name))
+		}
+	}
+	return false
+}
+
+func isRustKogenComponent(manifest string) bool {
+	inPackage := false
+	nameLine := regexp.MustCompile(`^name\s*=\s*"([^"]*)"\s*(?:#.*)?$`)
+	for _, line := range strings.Split(manifest, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			header := strings.TrimSpace(strings.SplitN(line, "#", 2)[0])
+			inPackage = strings.HasSuffix(header, "]") && strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, "["), "]")) == "package"
+		} else if inPackage {
+			if match := nameLine.FindStringSubmatch(line); match != nil {
+				return isKogenName(match[1])
+			}
 		}
 	}
 	return false
