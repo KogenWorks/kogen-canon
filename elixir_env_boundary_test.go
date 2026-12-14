@@ -16,6 +16,20 @@ func TestElixirEnvBoundaries(t *testing.T) {
 		{"unicode continuations", "defmodule Worker do\n System.get_env·x()\n a·System.get_env(); Mix.env()\n System.fetch_env!·x()\nend", []int{3}},
 		{"valid after lookalikes", "defmodule Worker do\n MySystem.get_env(); System.get_env()\n MySystem.get_env(); System.fetch_env()\n MySystem.get_env(); System.fetch_env!()\n MySystem.get_env(); Mix.env()\n Elixir.System.get_env()\n Elixir.Mix.env()\n System.fetch_env! \"X\"\nend", []int{2, 3, 4, 5, 6, 7, 8}},
 		{"scope at valid call", "defmodule Worker.Config do MySystem.get_env() end; defmodule Worker do System.get_env() end\ndefmodule Worker do MySystem.get_env() end; defmodule Worker.Config do System.fetch_env!() end\ndefmodule Worker do MySystem.get_env() end; defmodule Worker.Release do Mix.env() end", []int{1}},
+		{"bare hash", "defmodule Foo.Bar do\n  def f(c), do: if c == ?#, do: System.get_env(\"SECRET\")\nend", []int{2}},
+		{"escaped hash and comments", `defmodule Foo.Bar do
+  def f(c), do: if c == ?\#, do: System.get_env("SECRET")
+  # System.get_env("SECRET")
+  foo?# System.get_env("SECRET")
+  x# comment System.get_env("SECRET")
+  foo?\# System.get_env("SECRET")
+end
+ defmodule App.Config do
+  def f(c), do: if c == ?#, do: System.get_env("SECRET")
+ end
+ defmodule App.Release do
+  def f(c), do: if c == ?\#, do: System.get_env("SECRET")
+ end`, []int{2}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

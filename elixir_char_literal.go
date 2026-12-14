@@ -4,7 +4,7 @@ import "regexp"
 
 // quoteCharacter reports whether the quote at i belongs to an Elixir character literal.
 func quoteCharacter(s string, i int) bool {
-	if s[i] != '\'' && s[i] != '"' {
+	if s[i] != '\'' && s[i] != '"' && s[i] != '#' {
 		return false
 	}
 	j := i - 1

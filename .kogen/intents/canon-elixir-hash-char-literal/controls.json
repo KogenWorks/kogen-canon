@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "elixir_char_literal.go": {
+        "patch": "--- a/elixir_char_literal.go\n+++ b/elixir_char_literal.go\n@@ -4,7 +4,7 @@\n \n // quoteCharacter reports whether the quote at i belongs to an Elixir character literal.\n func quoteCharacter(s string, i int) bool {\n-\tif s[i] != '\\'' && s[i] != '\"' {\n+\tif s[i] != '\\'' && s[i] != '\"' && s[i] != '#' {\n \t\treturn false\n \t}\n \tj := i - 1\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "bare hash still opens a comment",
+      "scenario": "The reported bare hash literal does not hide the call",
+      "step": "Then canon-elixir-hash-char-literal: the check exits 1 with this exact output:",
+      "files": {
+        "elixir_char_literal.go": {
+          "patch": "--- a/elixir_char_literal.go\n+++ b/elixir_char_literal.go\n@@ -8,6 +8,9 @@\n \t\treturn false\n \t}\n \tj := i - 1\n+\tif s[i] == '#' && j >= 0 && s[j] == '?' {\n+\t\treturn false\n+\t}\n \tif j >= 0 && s[j] == '\\\\' {\n \t\tj--\n \t}\n"
+        }
+      }
+    },
+    {
+      "name": "escaped hash still opens a comment",
+      "scenario": "An escaped hash exposes the call without exposing comments or exempt modules",
+      "step": "Then canon-elixir-hash-char-literal: the check exits 1 with this exact output:",
+      "files": {
+        "elixir_char_literal.go": {
+          "patch": "--- a/elixir_char_literal.go\n+++ b/elixir_char_literal.go\n@@ -8,6 +8,9 @@\n \t\treturn false\n \t}\n \tj := i - 1\n+\tif s[i] == '#' && j >= 0 && s[j] == '\\\\' {\n+\t\treturn false\n+\t}\n \tif j >= 0 && s[j] == '\\\\' {\n \t\tj--\n \t}\n"
+        }
+      }
+    },
+    {
+      "name": "hash after an identifier is mistaken for a literal",
+      "scenario": "The shared lexer emits comments rather than character literals as tokens",
+      "step": "Then canon-elixir-hash-char-literal: the classifier and tokenizer report in order:",
+      "files": {
+        "elixir_char_literal.go": {
+          "patch": "--- a/elixir_char_literal.go\n+++ b/elixir_char_literal.go\n@@ -14,7 +14,7 @@\n \tif j < 0 || s[j] != '?' {\n \t\treturn false\n \t}\n-\tif j == 0 {\n+\tif j == 0 || s[i] == '#' {\n \t\treturn true\n \t}\n \tc := s[j-1]\n"
+        }
+      }
+    },
+    {
+      "name": "tokenizer still turns hash literals into comments",
+      "scenario": "The shared lexer emits comments rather than character literals as tokens",
+      "step": "Then canon-elixir-hash-char-literal: the classifier and tokenizer report in order:",
+      "files": {
+        "elixir_char_literal.go": {
+          "patch": "--- a/elixir_char_literal.go\n+++ b/elixir_char_literal.go\n@@ -30,7 +30,7 @@\n \t\t\tbreak\n \t\t}\n \t\tstart, end := pos+loc[0], pos+loc[1]\n-\t\tif quoteCharacter(s, start) {\n+\t\tif s[start] != '#' && quoteCharacter(s, start) {\n \t\t\tpos = start + 1\n \t\t\tcontinue\n \t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "environment masking ignores ordinary hash comments",
+      "scenario": "An escaped hash exposes the call without exposing comments or exempt modules",
+      "step": "Then canon-elixir-hash-char-literal: the check exits 1 with this exact output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -92,7 +92,7 @@\n \tcode = func(i int, interpolation bool) int {\n \t\tdepth := 0\n \t\tfor i < len(source) {\n-\t\t\tif (source[i] == '\"' || source[i] == '\\'' || source[i] == '#') && !quoteCharacter(source, i) {\n+\t\t\tif (source[i] == '\"' || source[i] == '\\'') && !quoteCharacter(source, i) {\n \t\t\t\tif loc := quotedOrComment.FindStringIndex(source[i:]); loc != nil && loc[0] == 0 {\n \t\t\t\t\tblankBytes(masked, i, i+loc[1])\n \t\t\t\t\ti += loc[1]\n"
+        }
+      }
+    },
+    {
+      "name": "environment masking still treats hash literals as comments",
+      "scenario": "The reported bare hash literal does not hide the call",
+      "step": "Then canon-elixir-hash-char-literal: the check exits 1 with this exact output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -92,7 +92,7 @@\n \tcode = func(i int, interpolation bool) int {\n \t\tdepth := 0\n \t\tfor i < len(source) {\n-\t\t\tif (source[i] == '\"' || source[i] == '\\'' || source[i] == '#') && !quoteCharacter(source, i) {\n+\t\t\tif (source[i] == '\"' || source[i] == '\\'' || source[i] == '#') && (source[i] == '#' || !quoteCharacter(source, i)) {\n \t\t\t\tif loc := quotedOrComment.FindStringIndex(source[i:]); loc != nil && loc[0] == 0 {\n \t\t\t\t\tblankBytes(masked, i, i+loc[1])\n \t\t\t\t\ti += loc[1]\n"
+        }
+      }
+    },
+    {
+      "name": "escaped hash exposes calls in an exempt Release module",
+      "scenario": "An escaped hash exposes the call without exposing comments or exempt modules",
+      "step": "Then canon-elixir-hash-char-literal: the check exits 1 with this exact output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -231,7 +231,7 @@\n \t\t\t\t\tbreak\n \t\t\t\t}\n \t\t\t}\n-\t\t\tif !strings.HasSuffix(module, \"Config\") && !strings.HasSuffix(module, \"Release\") {\n+\t\t\tif !strings.HasSuffix(module, \"Config\") {\n \t\t\t\tfindings = append(findings, finding{\"elixir-env-in-lib\", path, lineNo + 1, \"environment access outside a Config or Release module\"})\n \t\t\t}\n \t\t}\n"
+        }
+      }
+    }
+  ]
+}

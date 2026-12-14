@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -55,5 +56,30 @@ func TestPredicateNamesBeforeQuotesStayStrings(t *testing.T) {
 	env := "defmodule M do\n @q empty?\"System.get_env(1)\"\n @r ?\" # System.get_env(2)\n @s \"System.get_env(3)\"\nend\n"
 	if got := checkElixirEnv("lib/m.ex", env); len(got) != 0 {
 		t.Errorf("got %v, want no findings", got)
+	}
+}
+
+func TestHashQuoteCharacter(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, source, character string
+		want                    bool
+	}{
+		{"bare", `?# + 1`, "#", true},
+		{"escaped", `c == ?\#`, "#", true},
+		{"predicate", `foo?#`, "#", false},
+		{"escaped predicate", `foo?\#`, "#", false},
+		{"identifier comment", `x# comment`, "#", false},
+		{"comment", `# comment`, "#", false},
+		{"single quote", `?'`, "'", true},
+		{"escaped double quote", `?\"`, `"`, true},
+		{"predicate quote", `foo?"`, `"`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := quoteCharacter(tc.source, strings.Index(tc.source, tc.character)); got != tc.want {
+				t.Errorf("got %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
