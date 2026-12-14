@@ -55,3 +55,25 @@ func TestHandwrittenDBSigilEscapes(t *testing.T) {
 		})
 	}
 }
+
+func TestHandwrittenDBNonNestingSigils(t *testing.T) {
+	tests := []struct {
+		name, source string
+		want         []finding
+	}{
+		{"parentheses", "_ = ~s((hello)\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"brackets", "_ = ~s[[x]\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"braces", "_ = ~s{{x}\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"angles", "_ = ~s<<x>\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"raw", "_ = ~S((x)\nRepo.start_link()\n", []finding{{"handwritten-test-db", "test/a_test.exs", 2, "test manages its own database connection"}}},
+		{"mention", "_ = ~s(Repo.start_link())\n", nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := checkHandwrittenDB("test/a_test.exs", tc.source)
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("got %#v; want %#v", got, tc.want)
+			}
+		})
+	}
+}

@@ -50,18 +50,15 @@ func handwrittenCode(source string) string {
 		default:
 			continue
 		}
-		depth := 1
 		j := i + 3
-		for ; j < len(b) && depth > 0; j++ {
+		for ; j < len(b); j++ {
 			if b[j] == '\\' && (b[i+1] == 's' || b[i+1] == 'c') {
 				j++
 				continue
 			}
-			if open != close && b[j] == open {
-				depth++
-			}
 			if b[j] == close {
-				depth--
+				j++
+				break
 			}
 		}
 		if j > len(b) {
