@@ -29,6 +29,7 @@ func normalizedLines(source string, goFile bool) []blockLine {
 	var quote byte
 	var heredoc string
 	escaped := false
+	rawSigil := false
 	for n, line := range strings.Split(source, "\n") {
 		var b strings.Builder
 		start := 0
@@ -56,10 +57,11 @@ func normalizedLines(source string, goFile bool) []blockLine {
 				b.WriteByte(c)
 				if escaped {
 					escaped = false
-				} else if c == '\\' && quote != '`' {
+				} else if c == '\\' && quote != '`' && !rawSigil {
 					escaped = true
 				} else if c == quote {
 					quote = 0
+					rawSigil = false
 				}
 				continue
 			}
@@ -81,6 +83,7 @@ func normalizedLines(source string, goFile bool) []blockLine {
 				if j > i+1 && j < len(line) {
 					if k := strings.IndexByte("/|\"'([{<", line[j]); k >= 0 && !(line[j] == '"' && strings.HasPrefix(line[j:], "\"\"\"")) && !(line[j] == '\'' && strings.HasPrefix(line[j:], "'''")) {
 						b.WriteString(line[i : j+1])
+						rawSigil = line[i+1] >= 'A' && line[i+1] <= 'Z'
 						i = j
 						quote = "/|\"')]} >"[k]
 						if line[j] == '<' {

@@ -197,3 +197,22 @@ func TestDuplicateNormalizationHeredocs(t *testing.T) {
 		})
 	}
 }
+
+func TestDuplicateNormalizationRawSigils(t *testing.T) {
+	for _, tc := range []struct {
+		name, source string
+		want         []blockLine
+	}{
+		{"double quote", "x = ~S\"path\\\"\n# comment here\ny = 1\n", []blockLine{{"x = ~S\"path\\\"", 1}, {"y = 1", 3}}},
+		{"slash", "x = ~R/dir\\/\n# comment here\ny = 1\n", []blockLine{{"x = ~R/dir\\/", 1}, {"y = 1", 3}}},
+		{"apostrophe", "x = ~C'a\\'\n# comment here\ny = 1\n", []blockLine{{"x = ~C'a\\'", 1}, {"y = 1", 3}}},
+		{"mixed", "x = ~s\"a\\\"b\"\ny = ~s\"a\\\"#b\" # outside\nz = ~S\"path\\\" # outside\nw = ~s\"a\\\"#c\" # outside\n", []blockLine{{"x = ~s\"a\\\"b\"", 1}, {"y = ~s\"a\\\"#b\"", 2}, {"z = ~S\"path\\\"", 3}, {"w = ~s\"a\\\"#c\"", 4}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := normalizedLines(tc.source, false); !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("got %#v want %#v", got, tc.want)
+			}
+		})
+	}
+}
