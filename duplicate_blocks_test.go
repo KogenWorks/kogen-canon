@@ -200,6 +200,8 @@ func TestDuplicateNormalizationRawSigils(t *testing.T) {
 		{"slash", "x = ~R/dir\\/\n# comment here\ny = 1\n", []blockLine{{"x = ~R/dir\\/", 1}, {"y = 1", 3}}},
 		{"apostrophe", "x = ~C'a\\'\n# comment here\ny = 1\n", []blockLine{{"x = ~C'a\\'", 1}, {"y = 1", 3}}},
 		{"mixed", "x = ~s\"a\\\"b\"\ny = ~s\"a\\\"#b\" # outside\nz = ~S\"path\\\" # outside\nw = ~s\"a\\\"#c\" # outside\n", []blockLine{{"x = ~s\"a\\\"b\"", 1}, {"y = ~s\"a\\\"#b\"", 2}, {"z = ~S\"path\\\"", 3}, {"w = ~s\"a\\\"#c\"", 4}}},
+		{"digit names", "# comment\nx = ~S2/value # inside/ # outside\ny = ~S2T0/value # content/ # outside\nz = ~S2/can't\\/ # outside\n", []blockLine{{"x = ~S2/value # inside/", 2}, {"y = ~S2T0/value # content/", 3}, {"z = ~S2/can't\\/", 4}}},
+		{"invalid names", "# comment\na = ~ss/value # outside/\nb = ~s2/value # outside/\nc = ~Ss/value # outside/\nd = ~2S/value # outside/\ne = ~_S/value # outside/\n", []blockLine{{"a = ~ss/value", 2}, {"b = ~s2/value", 3}, {"c = ~Ss/value", 4}, {"d = ~2S/value", 5}, {"e = ~_S/value", 6}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

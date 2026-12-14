@@ -85,8 +85,13 @@ func normalizedLines(source string, goFile bool) []blockLine {
 			}
 			if !goFile && c == '~' {
 				j := i + 1
-				for j < len(line) && ((line[j] >= 'a' && line[j] <= 'z') || (line[j] >= 'A' && line[j] <= 'Z')) {
+				if j < len(line) && line[j] >= 'a' && line[j] <= 'z' {
 					j++
+				} else if j < len(line) && line[j] >= 'A' && line[j] <= 'Z' {
+					j++
+					for j < len(line) && ((line[j] >= 'A' && line[j] <= 'Z') || (line[j] >= '0' && line[j] <= '9')) {
+						j++
+					}
 				}
 				if j > i+1 && j < len(line) {
 					if k := strings.IndexByte("/|\"'([{<", line[j]); k >= 0 && !(line[j] == '"' && strings.HasPrefix(line[j:], "\"\"\"")) && !(line[j] == '\'' && strings.HasPrefix(line[j:], "'''")) {
