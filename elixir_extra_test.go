@@ -326,3 +326,25 @@ end
 		})
 	}
 }
+
+func TestProductionDefaultsKeywordTokens(t *testing.T) {
+	for _, tc := range []struct{ name, expression string }{
+		{"atom do", ":do"}, {"atom fn", ":fn"}, {"atom end", ":end"}, {"atom else", ":else"},
+		{"call do", "Example.do()"}, {"call fn", "Example.fn()"}, {"call end", "Example.end()"}, {"call else", "Example.else()"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := fmt.Sprintf(`if config_env() == :prod do
+  mode = %s
+  url = System.get_env("API_URL") || "http://localhost:4000"
+else
+  url = System.get_env("API_URL") || "http://localhost:4000"
+end
+`, tc.expression)
+			path := "config/runtime.exs"
+			want := []finding{{"home-config-defaults", path, 3, "production environment fallback contains a home or example value"}}
+			if got := checkHomeConfig(path, source); !reflect.DeepEqual(got, want) {
+				t.Fatalf("findings: %v; expected: %v", got, want)
+			}
+		})
+	}
+}

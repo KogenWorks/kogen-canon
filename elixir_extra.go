@@ -272,6 +272,9 @@ func checkHomeConfig(path, s string) []finding {
 		end := blockEnd(s, start)
 		depth := 1
 		for _, loc := range elixirTokens(regexp.MustCompile(`(?s)""".*?"""|'''.*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[^\n]*|\b(?:do|fn|end|else)\b:?`), s[m[1]:end]) {
+			if s[m[1]+loc[0]-1] == ':' || s[m[1]+loc[0]-1] == '.' {
+				continue
+			}
 			token := s[m[1]+loc[0] : m[1]+loc[1]]
 			switch token {
 			case "do", "fn":
