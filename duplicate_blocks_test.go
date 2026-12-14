@@ -177,6 +177,13 @@ func TestDuplicateNormalizationHeredocs(t *testing.T) {
 		name, source string
 		want         []blockLine
 	}{
+		{"comment double", "x = \"\"\" # doc\n  a \" # literal\n  # still inside\n  body\n  \"\"\"\na = 1 # trailing\n", []blockLine{{`x = """`, 1}, {`a " # literal`, 2}, {"# still inside", 3}, {"body", 4}, {`"""`, 5}, {"a = 1", 6}}},
+		{"comment single", "x = ''' # doc\n  a ' # literal\n  # still inside\n  body\n  '''\na = 1 # trailing\n", []blockLine{{"x = '''", 1}, {"a ' # literal", 2}, {"# still inside", 3}, {"body", 4}, {"'''", 5}, {"a = 1", 6}}},
+		{"comment double s", "x = ~s\"\"\" # doc\n  a \" # literal\n  # still inside\n  body\n  \"\"\"\na = 1 # trailing\n", []blockLine{{`x = ~s"""`, 1}, {`a " # literal`, 2}, {"# still inside", 3}, {"body", 4}, {`"""`, 5}, {"a = 1", 6}}},
+		{"comment double S", "x = ~S\"\"\" # doc\n  a \" # literal\n  # still inside\n  body\n  \"\"\"\na = 1 # trailing\n", []blockLine{{`x = ~S"""`, 1}, {`a " # literal`, 2}, {"# still inside", 3}, {"body", 4}, {`"""`, 5}, {"a = 1", 6}}},
+		{"comment single s", "x = ~s''' # doc\n  a ' # literal\n  # still inside\n  body\n  '''\na = 1 # trailing\n", []blockLine{{"x = ~s'''", 1}, {"a ' # literal", 2}, {"# still inside", 3}, {"body", 4}, {"'''", 5}, {"a = 1", 6}}},
+		{"comment single S", "x = ~S''' # doc\n  a ' # literal\n  # still inside\n  body\n  '''\na = 1 # trailing\n", []blockLine{{"x = ~S'''", 1}, {"a ' # literal", 2}, {"# still inside", 3}, {"body", 4}, {"'''", 5}, {"a = 1", 6}}},
+		{"comment modifier", "x = ~w\"\"\" # doc\n  alpha # literal\n  \"\"\"a # closing\na = 1 # trailing\n", []blockLine{{`x = ~w"""`, 1}, {"alpha # literal", 2}, {`"""a`, 3}, {"a = 1", 4}}},
 		{"word", "~w\"\"\"\nfoo\n\"\"\"a\n# comment only\nresult = :ok # trailing\n", []blockLine{{`~w"""`, 1}, {"foo", 2}, {`"""a`, 3}, {"result = :ok", 5}}},
 		{"regex", "~r\"\"\"\nfoo\n\"\"\"cs# closing\n# comment only\nresult = :ok # trailing\n", []blockLine{{`~r"""`, 1}, {"foo", 2}, {`"""cs`, 3}, {"result = :ok", 5}}},
 		{"apostrophe", "~w'''\nfoo\n'''a # closing\n# comment only\nresult = :ok # trailing\n", []blockLine{{"~w'''", 1}, {"foo", 2}, {"'''a", 3}, {"result = :ok", 5}}},

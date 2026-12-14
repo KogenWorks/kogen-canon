@@ -24,6 +24,11 @@ type blockPair struct {
 	line, otherLine int
 }
 
+func heredocOpenerTail(tail string) bool {
+	stripped := strings.TrimLeftFunc(tail, unicode.IsSpace)
+	return stripped == "" || (len(stripped) < len(tail) && strings.HasPrefix(stripped, "#"))
+}
+
 func normalizedLines(source string, goFile bool) []blockLine {
 	var result []blockLine
 	block := false
@@ -101,7 +106,7 @@ func normalizedLines(source string, goFile bool) []blockLine {
 					}
 				}
 				if j > i+1 && j < len(line) {
-					if (strings.HasPrefix(line[j:], "\"\"\"") || strings.HasPrefix(line[j:], "'''")) && strings.TrimSpace(line[j+3:]) == "" {
+					if (strings.HasPrefix(line[j:], "\"\"\"") || strings.HasPrefix(line[j:], "'''")) && heredocOpenerTail(line[j+3:]) {
 						heredocSigil = true
 					}
 					if k := strings.IndexByte("/|\"'([{<", line[j]); k >= 0 && !(line[j] == '"' && strings.HasPrefix(line[j:], "\"\"\"")) && !(line[j] == '\'' && strings.HasPrefix(line[j:], "'''")) {
@@ -115,7 +120,7 @@ func normalizedLines(source string, goFile bool) []blockLine {
 					}
 				}
 			}
-			if !goFile && (c == '"' || c == '\'') && i+3 <= len(line) && line[i:i+3] == strings.Repeat(string(c), 3) && strings.TrimSpace(line[i+3:]) == "" {
+			if !goFile && (c == '"' || c == '\'') && i+3 <= len(line) && line[i:i+3] == strings.Repeat(string(c), 3) && heredocOpenerTail(line[i+3:]) {
 				heredoc = line[i : i+3]
 				b.WriteString(heredoc)
 				i += 2

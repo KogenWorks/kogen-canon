@@ -1,0 +1,61 @@
+{
+  "correct": {
+    "files": {
+      "duplicate_blocks.go": {
+        "patch": "--- a/duplicate_blocks.go\n+++ b/duplicate_blocks.go\n@@ -101,7 +101,7 @@\n \t\t\t\t\t}\n \t\t\t\t}\n \t\t\t\tif j > i+1 && j < len(line) {\n-\t\t\t\t\tif (strings.HasPrefix(line[j:], \"\\\"\\\"\\\"\") || strings.HasPrefix(line[j:], \"'''\")) && strings.TrimSpace(line[j+3:]) == \"\" {\n+\t\t\t\t\tif (strings.HasPrefix(line[j:], \"\\\"\\\"\\\"\") || strings.HasPrefix(line[j:], \"'''\")) && heredocOpenerTail(line[j+3:]) {\n \t\t\t\t\t\theredocSigil = true\n \t\t\t\t\t}\n \t\t\t\t\tif k := strings.IndexByte(\"/|\\\"'([{<\", line[j]); k >= 0 && !(line[j] == '\"' && strings.HasPrefix(line[j:], \"\\\"\\\"\\\"\")) && !(line[j] == '\\'' && strings.HasPrefix(line[j:], \"'''\")) {\n@@ -115,7 +115,7 @@\n \t\t\t\t\t}\n \t\t\t\t}\n \t\t\t}\n-\t\t\tif !goFile && (c == '\"' || c == '\\'') && i+3 <= len(line) && line[i:i+3] == strings.Repeat(string(c), 3) && strings.TrimSpace(line[i+3:]) == \"\" {\n+\t\t\tif !goFile && (c == '\"' || c == '\\'') && i+3 <= len(line) && line[i:i+3] == strings.Repeat(string(c), 3) && heredocOpenerTail(line[i+3:]) {\n \t\t\t\theredoc = line[i : i+3]\n \t\t\t\tb.WriteString(heredoc)\n \t\t\t\ti += 2\n@@ -142,6 +142,11 @@\n \t\t}\n \t}\n \treturn result\n+}\n+\n+func heredocOpenerTail(suffix string) bool {\n+\ttail := strings.TrimLeftFunc(suffix, unicode.IsSpace)\n+\treturn tail == \"\" || (len(tail) < len(suffix) && strings.HasPrefix(tail, \"#\"))\n }\n \n func duplicateBlocks(root string) ([]finding, error) {\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Reject a spaced comment as an opener suffix",
+      "scenario": "Strip comments around a double-quoted heredoc",
+      "step": "Then canon-dup-heredoc-opener-comment: the normalized lines are exactly",
+      "files": {
+        "duplicate_blocks.go": {
+          "patch": "--- a/duplicate_blocks.go\n+++ b/duplicate_blocks.go\n@@ -146,7 +146,7 @@\n \n func heredocOpenerTail(suffix string) bool {\n \ttail := strings.TrimLeftFunc(suffix, unicode.IsSpace)\n-\treturn tail == \"\" || (len(tail) < len(suffix) && strings.HasPrefix(tail, \"#\"))\n+\treturn tail == \"\"\n }\n \n func duplicateBlocks(root string) ([]finding, error) {\n"
+        }
+      }
+    },
+    {
+      "name": "Keep the opener comment in the normalized output",
+      "scenario": "Strip comments around a double-quoted heredoc",
+      "step": "Then canon-dup-heredoc-opener-comment: the normalized lines are exactly",
+      "files": {
+        "duplicate_blocks.go": {
+          "patch": "--- a/duplicate_blocks.go\n+++ b/duplicate_blocks.go\n@@ -117,9 +117,8 @@\n \t\t\t}\n \t\t\tif !goFile && (c == '\"' || c == '\\'') && i+3 <= len(line) && line[i:i+3] == strings.Repeat(string(c), 3) && heredocOpenerTail(line[i+3:]) {\n \t\t\t\theredoc = line[i : i+3]\n-\t\t\t\tb.WriteString(heredoc)\n-\t\t\t\ti += 2\n-\t\t\t\tcontinue\n+\t\t\t\tb.WriteString(line[i:])\n+\t\t\t\tbreak\n \t\t\t}\n \t\t\tif c == '\"' || c == '\\'' || (goFile && c == '`') {\n \t\t\t\tquote = c\n"
+        }
+      }
+    },
+    {
+      "name": "Strip literal hashes from heredoc body lines",
+      "scenario": "Strip comments around a double-quoted heredoc",
+      "step": "Then canon-dup-heredoc-opener-comment: the normalized lines are exactly",
+      "files": {
+        "duplicate_blocks.go": {
+          "patch": "--- a/duplicate_blocks.go\n+++ b/duplicate_blocks.go\n@@ -51,7 +51,7 @@\n \t\t\t\theredoc = \"\"\n \t\t\t\theredocSigil = false\n \t\t\t} else {\n-\t\t\t\tb.WriteString(line)\n+\t\t\t\tb.WriteString(strings.SplitN(line, \"#\", 2)[0])\n \t\t\t\tstart = len(line)\n \t\t\t}\n \t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Leak ordinary quote state past the closer",
+      "scenario": "Strip comments around a double-quoted heredoc",
+      "step": "Then canon-dup-heredoc-opener-comment: the normalized lines are exactly",
+      "files": {
+        "duplicate_blocks.go": {
+          "patch": "--- a/duplicate_blocks.go\n+++ b/duplicate_blocks.go\n@@ -48,6 +48,7 @@\n \t\t\tif strings.HasPrefix(trimmed, heredoc) && (stripped == \"\" || (strings.HasPrefix(stripped, \"#\") && (modifiers > 0 || len(stripped) < len(tail)))) {\n \t\t\t\tstart = len(line) - len(trimmed) + len(heredoc) + modifiers\n \t\t\t\tb.WriteString(line[:start])\n+\t\t\t\tquote = heredoc[0]\n \t\t\t\theredoc = \"\"\n \t\t\t\theredocSigil = false\n \t\t\t} else {\n"
+        }
+      }
+    },
+    {
+      "name": "Forget sigil state for commented openers",
+      "scenario": "Recognize a sigil closer with a modifier after a commented opener",
+      "step": "Then canon-dup-heredoc-opener-comment: the normalized lines are exactly",
+      "files": {
+        "duplicate_blocks.go": {
+          "patch": "--- a/duplicate_blocks.go\n+++ b/duplicate_blocks.go\n@@ -101,7 +101,7 @@\n \t\t\t\t\t}\n \t\t\t\t}\n \t\t\t\tif j > i+1 && j < len(line) {\n-\t\t\t\t\tif (strings.HasPrefix(line[j:], \"\\\"\\\"\\\"\") || strings.HasPrefix(line[j:], \"'''\")) && heredocOpenerTail(line[j+3:]) {\n+\t\t\t\t\tif (strings.HasPrefix(line[j:], \"\\\"\\\"\\\"\") || strings.HasPrefix(line[j:], \"'''\")) && strings.TrimSpace(line[j+3:]) == \"\" {\n \t\t\t\t\t\theredocSigil = true\n \t\t\t\t\t}\n \t\t\t\t\tif k := strings.IndexByte(\"/|\\\"'([{<\", line[j]); k >= 0 && !(line[j] == '\"' && strings.HasPrefix(line[j:], \"\\\"\\\"\\\"\")) && !(line[j] == '\\'' && strings.HasPrefix(line[j:], \"'''\")) {\n"
+        }
+      }
+    }
+  ]
+}
