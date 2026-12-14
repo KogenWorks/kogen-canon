@@ -49,7 +49,7 @@ func handwrittenCode(source string) string {
 		depth := 1
 		j := i + 3
 		for ; j < len(b) && depth > 0; j++ {
-			if b[j] == '\\' {
+			if b[j] == '\\' && (b[i+1] == 's' || b[i+1] == 'c') {
 				j++
 				continue
 			}

@@ -1,0 +1,51 @@
+{
+  "correct": {
+    "files": {
+      "handwritten_db.go": {
+        "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -49,7 +49,7 @@\n \t\tdepth := 1\n \t\tj := i + 3\n \t\tfor ; j < len(b) && depth > 0; j++ {\n-\t\t\tif b[j] == '\\\\' {\n+\t\t\tif (b[i+1] == 's' || b[i+1] == 'c') && b[j] == '\\\\' {\n \t\t\t\tj++\n \t\t\t\tcontinue\n \t\t\t}\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "~S incorrectly escapes its closer",
+      "scenario": "Report live database calls after raw sigils",
+      "step": "Then canon-handwritten-db-raw-elixir-sigils: the check exits 1 with exactly these handwritten database output lines:",
+      "files": {
+        "handwritten_db.go": {
+          "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -49,7 +49,7 @@\n \t\tdepth := 1\n \t\tj := i + 3\n \t\tfor ; j < len(b) && depth > 0; j++ {\n-\t\t\tif (b[i+1] == 's' || b[i+1] == 'c') && b[j] == '\\\\' {\n+\t\t\tif (b[i+1] == 's' || b[i+1] == 'c' || b[i+1] == 'S') && b[j] == '\\\\' {\n \t\t\t\tj++\n \t\t\t\tcontinue\n \t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "~C incorrectly escapes its closer",
+      "scenario": "Report live database calls after raw sigils",
+      "step": "Then canon-handwritten-db-raw-elixir-sigils: the check exits 1 with exactly these handwritten database output lines:",
+      "files": {
+        "handwritten_db.go": {
+          "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -49,7 +49,7 @@\n \t\tdepth := 1\n \t\tj := i + 3\n \t\tfor ; j < len(b) && depth > 0; j++ {\n-\t\t\tif (b[i+1] == 's' || b[i+1] == 'c') && b[j] == '\\\\' {\n+\t\t\tif (b[i+1] == 's' || b[i+1] == 'c' || b[i+1] == 'C') && b[j] == '\\\\' {\n \t\t\t\tj++\n \t\t\t\tcontinue\n \t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "~s ends at its escaped closer",
+      "scenario": "Ignore database call text after escaped delimiters in lowercase sigils",
+      "step": "Then canon-handwritten-db-raw-elixir-sigils: the check exits 0 with exactly these handwritten database output lines:",
+      "files": {
+        "handwritten_db.go": {
+          "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -49,7 +49,7 @@\n \t\tdepth := 1\n \t\tj := i + 3\n \t\tfor ; j < len(b) && depth > 0; j++ {\n-\t\t\tif (b[i+1] == 's' || b[i+1] == 'c') && b[j] == '\\\\' {\n+\t\t\tif b[i+1] == 'c' && b[j] == '\\\\' {\n \t\t\t\tj++\n \t\t\t\tcontinue\n \t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "~c ends at its escaped closer",
+      "scenario": "Ignore database call text after escaped delimiters in lowercase sigils",
+      "step": "Then canon-handwritten-db-raw-elixir-sigils: the check exits 0 with exactly these handwritten database output lines:",
+      "files": {
+        "handwritten_db.go": {
+          "patch": "--- a/handwritten_db.go\n+++ b/handwritten_db.go\n@@ -49,7 +49,7 @@\n \t\tdepth := 1\n \t\tj := i + 3\n \t\tfor ; j < len(b) && depth > 0; j++ {\n-\t\t\tif (b[i+1] == 's' || b[i+1] == 'c') && b[j] == '\\\\' {\n+\t\t\tif b[i+1] == 's' && b[j] == '\\\\' {\n \t\t\t\tj++\n \t\t\t\tcontinue\n \t\t\t}\n"
+        }
+      }
+    }
+  ]
+}
