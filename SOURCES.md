@@ -120,3 +120,8 @@ The coordination tests now check distinct PostgreSQL backends. The installed
 fixture trial reproduced connection exhaustion with four daemon pools and
 18 ordinary slots. Smaller pools preserved four workers and all 21 scenarios.
 These results support isolation and capacity checks. No speedup is implied.
+
+PostgreSQL fixture locks, Studio SharedDecisionsTest, 14 December 2026.
+At seed 86541, pg_locks showed ExclusiveLock on identity_operators in
+10 of 10 setups using operator carry-over and 0 of 10 using a fixture
+insert. The revised suite passed 1,769 tests. No speedup was demonstrated.

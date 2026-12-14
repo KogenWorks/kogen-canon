@@ -34,6 +34,15 @@ func TestIndependentRecipeRouting(t *testing.T) {
 					t.Errorf("%s want %t", name, want)
 				}
 			}
+			for _, prompt := range []string{"Investigate an ExclusiveLock in test setup", "Remove a fixture table lock"} {
+				got := build(prompt)
+				if strings.Contains(got, "Recipe diagnose-lock-contention:") != tc.pg {
+					t.Errorf("%q should route lock guidance only for PostgreSQL", prompt)
+				}
+				if tc.pg && !strings.Contains(got, "pg_locks") {
+					t.Errorf("%q missing the fixture lock diagnostic", prompt)
+				}
+			}
 			css := build("Adjust CSS padding")
 			if strings.Contains(css, "Recipe ") || !strings.Contains(css, "AT1.") {
 				t.Fatal("CSS should retain rules without test recipes")
