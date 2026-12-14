@@ -32,7 +32,7 @@ func checkGoProduction(path, rel string) []finding {
 	imports := map[string]string{}
 	for _, imp := range file.Imports {
 		name, _ := strconv.Unquote(imp.Path.Value)
-		alias := filepath.Base(name)
+		alias := importPathName(name)
 		if imp.Name != nil {
 			alias = imp.Name.Name
 		}

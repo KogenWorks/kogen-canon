@@ -8,6 +8,13 @@ import (
 	"strings"
 )
 
+func importPathName(name string) string {
+	if matched, _ := regexp.MatchString(`^v([2-9]|[1-9][0-9]+)$`, path.Base(name)); matched {
+		name = path.Dir(name)
+	}
+	return path.Base(name)
+}
+
 func isKogenComponent(manifest string) bool {
 	for _, line := range strings.Split(manifest, "\n") {
 		fields := strings.Fields(line)
@@ -16,10 +23,7 @@ func isKogenComponent(manifest string) bool {
 			if unquoted, err := strconv.Unquote(name); err == nil {
 				name = unquoted
 			}
-			if matched, _ := regexp.MatchString(`^v([2-9]|[1-9][0-9]+)$`, path.Base(name)); matched {
-				name = path.Dir(name)
-			}
-			name = path.Base(name)
+			name = importPathName(name)
 			return name != "kogen-executor" && (name == "kogen" || strings.HasPrefix(name, "kogen-"))
 		}
 	}
