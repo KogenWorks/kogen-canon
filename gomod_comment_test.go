@@ -61,6 +61,11 @@ func TestIsKogenComponentQuotedSlashes(t *testing.T) {
 		{"inline double quote", `module ( "github.com/KogenWorks/kogen-doctor" )`, true},
 		{"executor block", "module (\n github.com/KogenWorks/kogen-executor/v2\n)", false},
 		{"other block", "module ( github.com/KogenWorks/sample )", false},
+		{"compact single line", "module(github.com/KogenWorks/kogen-doctor)\n", true},
+		{"compact multiline", "module(\n\tgithub.com/KogenWorks/kogen-doctor\n)", true},
+		{"compact quoted", `module("github.com/KogenWorks/kogen-doctor")`, true},
+		{"compact other", "module(github.com/KogenWorks/sample)", false},
+		{"compact executor", "module(github.com/KogenWorks/kogen-executor)", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := isKogenComponent(tc.manifest); got != tc.want {

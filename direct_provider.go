@@ -39,10 +39,14 @@ func isKogenComponent(manifest string) bool {
 		}
 		fields := strings.Fields(line)
 		if !inModule {
-			if len(fields) < 2 || fields[0] != "module" {
-				continue
+			if len(fields) > 0 && strings.HasPrefix(fields[0], "module(") {
+				fields[0] = strings.TrimPrefix(fields[0], "module")
+			} else {
+				if len(fields) < 2 || fields[0] != "module" {
+					continue
+				}
+				fields = fields[1:]
 			}
-			fields = fields[1:]
 			if strings.HasPrefix(fields[0], "(") {
 				inModule = true
 				fields[0] = strings.TrimPrefix(fields[0], "(")
