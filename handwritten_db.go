@@ -42,6 +42,10 @@ func handwrittenCode(source string) string {
 			close = '}'
 		case '<':
 			close = '>'
+		case '\'', '"':
+			if i+4 < len(b) && b[i+3] == open && b[i+4] == open {
+				continue
+			}
 		case '/', '|':
 		default:
 			continue
