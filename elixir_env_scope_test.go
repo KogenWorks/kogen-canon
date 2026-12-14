@@ -110,7 +110,7 @@ func TestElixirEnvSigils(t *testing.T) {
 				source := "defmodule App do\n" +
 					" @literal " + prefix + "System.get_env System.fetch_env Mix.env" + delimiter.close + "\n" +
 					" @interpolation " + prefix + "#{System.get_env}" + delimiter.close + "\n"
-				if lower || paired {
+				if lower {
 					source += " @escaped " + prefix + "before\\" + delimiter.close + "\n Mix.env\n" + delimiter.close + ", System.fetch_env\n"
 				} else {
 					source += " @after " + prefix + "\\" + delimiter.close + ", System.fetch_env\n"
@@ -124,12 +124,12 @@ func TestElixirEnvSigils(t *testing.T) {
 					want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", 3, "environment access outside a Config or Release module"})
 				}
 				line := 4
-				if lower || paired {
+				if lower {
 					line = 6
 				}
 				want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", line, "environment access outside a Config or Release module"})
 				if paired {
-					want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", 7, "environment access outside a Config or Release module"})
+					want = append(want, finding{"elixir-env-in-lib", "lib/app.ex", line + 1, "environment access outside a Config or Release module"})
 				}
 				if got := checkElixirEnv("lib/app.ex", source); !reflect.DeepEqual(got, want) {
 					t.Errorf("got %#v, want %#v", got, want)
