@@ -76,8 +76,8 @@ func isRustKogenComponent(manifest string) bool {
 	manifest = strings.TrimPrefix(manifest, "\uFEFF")
 	inPackage := false
 	var quote byte
-	nameLine := regexp.MustCompile(`^name\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
-	multiline := regexp.MustCompile(`^name[ \t]*=[ \t]*("""|''')`)
+	nameLine := regexp.MustCompile(`^(?:name|"name"|'name')\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
+	multiline := regexp.MustCompile(`^(?:name|"name"|'name')[ \t]*=[ \t]*("""|''')`)
 	lines := strings.Split(manifest, "\n")
 	for i := 0; i < len(lines); i++ {
 		line := strings.TrimSpace(lines[i])

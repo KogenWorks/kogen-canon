@@ -46,6 +46,19 @@ func TestRustKogenComponentMultiline(t *testing.T) {
 		{"continued other", "[\"package\"]\nname = \"\"\"my-\\\napp\"\"\"\n", false},
 		{"literal backslash", "[package]\nname = '''ko\\\ngen-context'''\n", false},
 		{"escaped backslash", "[package]\nname = \"\"\"ko\\\\\ngen-context\"\"\"\n", false},
+		{"double key basic", "[package]\n\"name\" = \"kogen-demo\"\n", true},
+		{"single key basic", "[package]\n'name' = \"kogen-demo\"\n", true},
+		{"double key literal", "[package]\n\"name\" = 'kogen-demo'\n", true},
+		{"single key literal", "[package]\n'name' = 'kogen-demo'\n", true},
+		{"double key multiline basic", "[package]\n\"name\" = \"\"\"\nkogen-demo\n\"\"\"\n", true},
+		{"single key multiline basic", "[package]\n'name' = \"\"\"\nkogen-demo\n\"\"\"\n", true},
+		{"double key multiline literal", "[package]\n\"name\" = '''\nkogen-demo\n'''\n", true},
+		{"single key multiline literal", "[package]\n'name' = '''\nkogen-demo\n'''\n", true},
+		{"double key root", "[package]\n\"name\" = 'kogen'\n", true},
+		{"single key executor", "[package]\n'name' = 'kogen-executor'\n", false},
+		{"double key other", "[package]\n\"name\" = 'my-app'\n", false},
+		{"double key outside", "[[bin]]\n\"name\" = 'kogen-demo'\n[package]\nname = 'my-app'\n", false},
+		{"single key outside multiline", "[[bin]]\n'name' = '''\nkogen-demo\n'''\n[package]\nname = 'my-app'\n", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
