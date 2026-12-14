@@ -211,3 +211,45 @@ func TestRustInlinePackageHashStrings(t *testing.T) {
 		})
 	}
 }
+
+func TestRustPackageNameEscapes(t *testing.T) {
+	cases := []struct {
+		name, manifest string
+		want           bool
+	}{
+		{"reported", "[package]\nname = \"kogen\\u002dcanon\"\n", true},
+		{"hex escape", `[package]
+name = "kogen\x2dcanon"`, true},
+		{"hex executor", `[package]
+name = "kogen\x2dexecutor"`, false},
+		{"invalid unicode scalar", `[package]
+name = "kogen-\uD800"`, false},
+		{"malformed hex", `[package]
+name = "kogen-\x2"`, false},
+		{"long unicode", `[package]
+name = "kogen\U0000002dcanon"`, true},
+		{"executor", `[package]
+name = "kogen\u002dexecutor"`, false},
+		{"dotted", `package.name = "kogen\u002dcanon"`, true},
+		{"same line triple", "[package]\nname = \"\"\"kogen\\u002dcanon\"\"\"", true},
+		{"spanning triple", "[package]\nname = \"\"\"\nkogen\\u002dcanon\n\"\"\"", true},
+		{"literal", `[package]
+name = 'kogen\u002dcanon'`, false},
+		{"triple literal", "[package]\nname = '''kogen\\u002dcanon'''", false},
+		{"unknown", `[package]
+name = "kogen-\q"`, false},
+		{"octal", `[package]
+name = "kogen-\141"`, false},
+		{"incomplete unicode", `[package]
+name = "kogen-\u002"`, false},
+		{"malformed triple", "[package]\nname = \"\"\"kogen-\\q\"\"\"", false},
+		{"malformed dotted", `package.name = "kogen-\q"`, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isRustKogenComponent(tc.manifest); got != tc.want {
+				t.Errorf("got %t, want %t", got, tc.want)
+			}
+		})
+	}
+}

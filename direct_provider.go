@@ -78,7 +78,7 @@ func isRustKogenComponent(manifest string) bool {
 	inRoot := true
 	depth := 0
 	var quote byte
-	nameLine := regexp.MustCompile(`^((?:package|"package"|'package')[ \t]*\.[ \t]*)?(?:name|"name"|'name')\s*=\s*(?:"""([^"]*)"""|'''([^']*)'''|"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
+	nameLine := regexp.MustCompile(`^((?:package|"package"|'package')[ \t]*\.[ \t]*)?(?:name|"name"|'name')\s*=\s*(?:"""((?:\\.|[^"\\])*)"""|'''([^']*)'''|"((?:\\.|[^"\\])*)"|'([^']*)')\s*(?:#.*)?$`)
 	multiline := regexp.MustCompile(`^((?:package|"package"|'package')[ \t]*\.[ \t]*)?(?:name|"name"|'name')[ \t]*=[ \t]*("""|''')`)
 	inlinePackage := regexp.MustCompile(`^(?:package|"package"|'package')[ \t]*=[ \t]*\{`)
 	lines := strings.Split(manifest, "\n")
@@ -100,7 +100,15 @@ func isRustKogenComponent(manifest string) bool {
 				}
 			}
 			if match := nameLine.FindStringSubmatch(line); match != nil && ((inRoot && match[1] != "") || (inPackage && match[1] == "")) {
-				return isKogenName(match[2] + match[3] + match[4] + match[5])
+				name := match[2] + match[3] + match[4] + match[5]
+				if match[3] == "" && match[5] == "" {
+					var ok bool
+					name, ok = rustDecodeBasicName(name)
+					if !ok {
+						return false
+					}
+				}
+				return isKogenName(name)
 			}
 			opening := strings.TrimSuffix(strings.TrimLeft(lines[i], " \t"), "\r")
 			if match := multiline.FindStringSubmatch(opening); match != nil {
@@ -153,6 +161,13 @@ func isRustKogenComponent(manifest string) bool {
 						name = normalized.String()
 					}
 					name = strings.TrimSuffix(name, "\n")
+					if match[2] == `"""` {
+						var ok bool
+						name, ok = rustDecodeBasicName(name)
+						if !ok {
+							return false
+						}
+					}
 					return isKogenName(name)
 				}
 				continue
@@ -163,6 +178,34 @@ func isRustKogenComponent(manifest string) bool {
 		}
 	}
 	return false
+}
+
+func rustDecodeBasicName(content string) (string, bool) {
+	var decoded strings.Builder
+	for content != "" {
+		if content[0] == '\\' {
+			if len(content) < 2 || !strings.ContainsRune(`btnfre"\uUx`, rune(content[1])) {
+				return "", false
+			}
+			if content[1] == 'e' {
+				decoded.WriteByte(27)
+				content = content[2:]
+				continue
+			}
+		}
+		if content[0] == '\n' || content[0] == '"' {
+			decoded.WriteByte(content[0])
+			content = content[1:]
+			continue
+		}
+		ch, _, tail, err := strconv.UnquoteChar(content, '"')
+		if err != nil {
+			return "", false
+		}
+		decoded.WriteRune(ch)
+		content = tail
+	}
+	return decoded.String(), true
 }
 
 func rustMultilineQuote(line string, quote byte, depth *int) byte {
