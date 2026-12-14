@@ -79,6 +79,13 @@ func checkRepository(root string) ([]finding, []string, error) {
 	}
 	if len(goModules) > 0 {
 		checks = append(checks, "go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api")
+	} else {
+		for _, component := range rustComponents {
+			if component {
+				checks = append(checks, "go-direct-provider-api")
+				break
+			}
+		}
 	}
 	if len(exModules) > 0 {
 		checks = append(checks, "exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults", "handwritten-test-db")

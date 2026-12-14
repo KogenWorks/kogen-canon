@@ -35,7 +35,7 @@ func isKogenComponent(manifest string) bool {
 
 func isRustKogenComponent(manifest string) bool {
 	inPackage := false
-	nameLine := regexp.MustCompile(`^name\s*=\s*"([^"]*)"\s*(?:#.*)?$`)
+	nameLine := regexp.MustCompile(`^name\s*=\s*(?:"([^"]*)"|'([^']*)')\s*(?:#.*)?$`)
 	for _, line := range strings.Split(manifest, "\n") {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "[") {
@@ -43,7 +43,7 @@ func isRustKogenComponent(manifest string) bool {
 			inPackage = strings.HasSuffix(header, "]") && strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(header, "["), "]")) == "package"
 		} else if inPackage {
 			if match := nameLine.FindStringSubmatch(line); match != nil {
-				return isKogenName(match[1])
+				return isKogenName(match[1] + match[2])
 			}
 		}
 	}
