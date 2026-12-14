@@ -2,12 +2,14 @@ package main
 
 import (
 	"embed"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -19,7 +21,7 @@ var canon embed.FS
 const rulesUsage = "usage: kogen-canon rules <repo-dir> --phase <build|review|doctor> [--task <file>]"
 
 // stackOrder is the order in which stacks are ranked.
-var stackOrder = []string{"go", "phoenix", "elixir", "static-site", "any"}
+var stackOrder = []string{"go", "phoenix", "elixir", "static-site", "ecto", "postgresql", "cucumber", "any"}
 
 func matchGlob(pattern, name string) bool {
 	if !strings.Contains(pattern, "/") {
@@ -154,6 +156,9 @@ func runRules(args []string, out, errOut io.Writer) int {
 	checks := checkLines(stacks)
 	var build, review []string
 	for _, e := range entries {
+		if phase == "build" && haveTask && e.recipe && !matches(e) {
+			continue
+		}
 		build = append(build, e.build)
 		if e.review != "" {
 			review = append(review, e.review)
@@ -206,6 +211,10 @@ func detectStacks(root string) map[string]bool {
 			if entry.Type()&fs.ModeSymlink != 0 {
 				return nil
 			}
+			if !entry.Type().IsRegular() {
+				return nil
+			}
+			detectTools(path, entry.Name(), stacks)
 			switch entry.Name() {
 			case "go.mod":
 				if _, err := os.Stat(path); err == nil {
@@ -214,6 +223,17 @@ func detectStacks(root string) map[string]bool {
 			case "mix.exs":
 				if mix, err := os.ReadFile(path); err == nil {
 					stacks["elixir"] = true
+					for _, line := range strings.Split(string(mix), "\n") {
+						code, _, _ := strings.Cut(line, "#")
+						for _, dep := range mixDep.FindAllStringSubmatch(code, -1) {
+							switch dep[1] {
+							case "ecto", "ecto_sql", "phoenix_ecto":
+								stacks["ecto"] = true
+							case "postgrex":
+								stacks["postgresql"] = true
+							}
+						}
+					}
 					if strings.Contains(string(mix), "{:phoenix,") {
 						stacks["phoenix"] = true
 					}
@@ -312,4 +332,43 @@ func checkLines(stacks map[string]bool) []string {
 		lines = append(lines, fmt.Sprintf("Check: %s (%d real problems)", c.id, c.real))
 	}
 	return lines
+}
+
+var mixDep = regexp.MustCompile(`\{\s*:(ecto|ecto_sql|phoenix_ecto|postgrex)\s*,`)
+var goDep = regexp.MustCompile(`(?m)^\s*(?:require\s+)?(github\.com/(?:jackc/pgx(?:/v[0-9]+)?|lib/pq|cucumber/godog))\s+v`)
+
+// Tool dependencies are independent of the application's language.
+func detectTools(path, name string, stacks map[string]bool) {
+	switch name {
+	case "go.mod":
+		data, _ := os.ReadFile(path)
+		for _, dep := range goDep.FindAllSubmatch(data, -1) {
+			if string(dep[1]) == "github.com/cucumber/godog" {
+				stacks["cucumber"] = true
+			} else {
+				stacks["postgresql"] = true
+			}
+		}
+	case "package.json":
+		var pkg struct{ Dependencies, DevDependencies map[string]string }
+		data, err := os.ReadFile(path)
+		if err != nil || json.Unmarshal(data, &pkg) != nil {
+			return
+		}
+		for _, deps := range []map[string]string{pkg.Dependencies, pkg.DevDependencies} {
+			if deps["@cucumber/cucumber"] != "" {
+				stacks["cucumber"] = true
+			}
+			if deps["pg"] != "" || deps["postgres"] != "" {
+				stacks["postgresql"] = true
+			}
+		}
+	case "cucumber-tools.sh", "check-cucumber.js":
+		if filepath.Base(filepath.Dir(path)) == "scripts" {
+			data, _ := os.ReadFile(path)
+			if strings.Contains(string(data), "@cucumber/cucumber") {
+				stacks["cucumber"] = true
+			}
+		}
+	}
 }

@@ -107,3 +107,9 @@ Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mi
 ExUnit measurement: Mix.Tasks.Test (https://mix.hexdocs.pm/Mix.Tasks.Test.html), ExUnit.Case (https://hexdocs.pm/ex_unit/ExUnit.Case.html), and the request's Mix 1.20.4 probe.
 Checks: names verified against file lists in optimum_credo and kogen_credo clones; golangci/staticcheck lists are general practice.
 | PT1-PT8 | studio suite session 2026-12-09 (RESULT.md, LOG.md, CONVERT.md): PT1 223s to 146s; PT2 616s to 426s; PT3 sandbox needs lock off; PT4 CONVERT.md rule 3; PT5 CONVERT.md rule 5; PT6 146s to 90s; PT7 wall time varied 50 to 105s for identical code; PT8 RESULT.md lessons |
+
+Test performance recipes (any, Cucumber, Ecto, PostgreSQL) draw on Studio's
+parallel installed checks (3b0bb25), concurrent schema tests (dbe479a9)
+and Canon's existing ExUnit and Phoenix SQL Sandbox examples. Worker counts
+are comparison points, not defaults. Database cloning is an isolation option,
+not a measured speedup for other projects.

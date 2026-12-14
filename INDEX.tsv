@@ -52,3 +52,13 @@ checks/elixir.md#swallowed-errors	elixir	lib/**/*.ex	swallowed-errors,rescue	115
 checks/elixir.md#home-config-defaults	elixir	config/runtime.exs	home-config-defaults,get_env	101	check	-	-
 checks/elixir.md#handwritten-test-db	elixir	test/**/*_test.exs	handwritten-test-db,database,DataCase	186	check	-	-
 checks/any.md#duplicate-code-block	any	*.go,*.ex,*.exs	duplicate-code-block,reuse	106	check	-	-
+recipes/any/diagnose-slow-test-suite.md	any	test/**,tests/**,features/**	slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time	364	recipes	-	-
+recipes/any/parallelize-independent-tests.md	any	test/**,tests/**,features/**	parallel,async tests,slow suite,slow tests,test performance	358	recipes	-	-
+recipes/any/share-expensive-test-preparation.md	any	test/**,tests/**,features/**	test setup,fixture,installed package,installed-package,smoke test,parallel,slow suite	306	recipes	-	-
+recipes/any/measure-test-suite-improvements.md	any	test/**,tests/**,features/**	slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,benchmark	365	recipes	-	-
+recipes/cucumber/parallelize-acceptance-scenarios.md	cucumber	test/**,tests/**,features/**	cucumber,parallel,acceptance suite,slow scenarios,slow suite	376	recipes	-	-
+recipes/cucumber/isolate-worker-state.md	cucumber	test/**,tests/**,features/**	cucumber,parallel,scenario state,scenario isolation,flaky scenario	361	recipes	-	-
+recipes/postgresql/diagnose-lock-contention.md	postgresql	test/**,tests/**,features/**	lock wait,lock contention,transactionid,unique key,unique-key,blocked query,slow suite,slow tests,deadlock	465	recipes	-	-
+recipes/postgresql/diagnose-deadlocks.md	postgresql	test/**,tests/**,features/**	deadlock,40p01,lock upgrade,drop trigger	422	recipes	-	-
+recipes/postgresql/reuse-migrated-test-databases.md	postgresql	test/**,tests/**,features/**	database template,migrated database,database clone,database creation,per-test database,slow suite,slow tests	427	recipes	-	-
+recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox,ownershiperror,ecto,checkout,async tests,parallel	386	recipes	-	-
