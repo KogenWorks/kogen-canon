@@ -139,6 +139,11 @@ func TestGoInitImportSelectors(t *testing.T) {
 		name, source string
 		want         []finding
 	}{
+		{"error construction", "package lib\nimport \"errors\"\nvar errBoom error\nfunc init() { errBoom = errors.New(\"boom\") }\n", nil},
+		{"aliased error construction", "package lib\nimport e \"errors\"\nvar errBoom error\nfunc init() { errBoom = e.New(\"boom\") }\n", nil},
+		{"other New", "package lib\nimport errors \"example.test/errors\"\nfunc init() { errors.New(\"boom\") }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
+		{"other errors selector", "package lib\nimport \"errors\"\nfunc init() { errors.Join(nil) }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
+		{"error construction and side effect", "package lib\nimport (\"errors\"; \"log\")\nvar errBoom error\nfunc init() { errBoom = errors.New(\"boom\"); log.SetFlags(0) }\n", []finding{{"go-init", "library/a.go", 4, "init performs import side effects or installs global hooks"}}},
 		{"shadowed call", "package lib\nimport \"os\"\nvar _ = os.Args\nfunc init() { os := local{}; os.Run() }\n", nil},
 		{"shadowed assignment", "package lib\nimport \"os\"\nvar _ = os.Args\nfunc init() { os := local{}; os.n = 1 }\n", nil},
 		{"combined reproduction", "package lib\nimport \"os\"\nvar _ = os.Args\ntype local struct{ n int }\nfunc (local) Run() {}\nfunc init() { os := local{}; os.Run(); os.n = 1 }\n", nil},

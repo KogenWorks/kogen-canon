@@ -112,7 +112,7 @@ func checkGoProduction(path, rel string) []finding {
 						break
 					}
 					pkg := imports[id.Name]
-					if pkg != "" && pkg != "math" && pkg != "strings" && pkg != "strconv" && pkg != "bytes" && pkg != "regexp" {
+					if pkg != "" && pkg != "math" && pkg != "strings" && pkg != "strconv" && pkg != "bytes" && pkg != "regexp" && !(pkg == "errors" && sel.Sel.Name == "New") {
 						sideEffect = true
 					}
 				case *ast.AssignStmt:
