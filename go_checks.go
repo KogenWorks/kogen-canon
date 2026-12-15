@@ -118,7 +118,15 @@ func checkGoProduction(path, rel string) []finding {
 				case *ast.AssignStmt:
 					for _, lhs := range node.Lhs {
 						if sel, ok := lhs.(*ast.SelectorExpr); ok {
-							if id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != "" {
+							root := sel.X
+							for {
+								nested, ok := root.(*ast.SelectorExpr)
+								if !ok {
+									break
+								}
+								root = nested.X
+							}
+							if id, ok := root.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != "" {
 								sideEffect = true
 							}
 						}

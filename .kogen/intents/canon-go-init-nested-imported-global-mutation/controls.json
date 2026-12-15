@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "go_checks.go": {
+        "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -118,7 +118,15 @@\n \t\t\t\tcase *ast.AssignStmt:\n \t\t\t\t\tfor _, lhs := range node.Lhs {\n \t\t\t\t\t\tif sel, ok := lhs.(*ast.SelectorExpr); ok {\n-\t\t\t\t\t\t\tif id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n+\t\t\t\t\t\t\troot := sel.X\n+\t\t\t\t\t\t\tfor {\n+\t\t\t\t\t\t\t\tparent, ok := root.(*ast.SelectorExpr)\n+\t\t\t\t\t\t\t\tif !ok {\n+\t\t\t\t\t\t\t\t\tbreak\n+\t\t\t\t\t\t\t\t}\n+\t\t\t\t\t\t\t\troot = parent.X\n+\t\t\t\t\t\t\t}\n+\t\t\t\t\t\t\tif id, ok := root.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n \t\t\t\t\t\t\t\tsideEffect = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Misses nested assignments",
+      "scenario": "Report the DefaultClient timeout assignment",
+      "step": "Then canon-go-init-nested-imported-global-mutation: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -118,15 +118,7 @@\n \t\t\t\tcase *ast.AssignStmt:\n \t\t\t\t\tfor _, lhs := range node.Lhs {\n \t\t\t\t\t\tif sel, ok := lhs.(*ast.SelectorExpr); ok {\n-\t\t\t\t\t\t\troot := sel.X\n-\t\t\t\t\t\t\tfor {\n-\t\t\t\t\t\t\t\tparent, ok := root.(*ast.SelectorExpr)\n-\t\t\t\t\t\t\t\tif !ok {\n-\t\t\t\t\t\t\t\t\tbreak\n-\t\t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\t\troot = parent.X\n-\t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif id, ok := root.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n+\t\t\t\t\t\t\tif id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n \t\t\t\t\t\t\t\tsideEffect = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Follows only one nested receiver",
+      "scenario": "Report a deeper assignment through an aliased import",
+      "step": "Then canon-go-init-nested-imported-global-mutation: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -119,11 +119,7 @@\n \t\t\t\t\tfor _, lhs := range node.Lhs {\n \t\t\t\t\t\tif sel, ok := lhs.(*ast.SelectorExpr); ok {\n \t\t\t\t\t\t\troot := sel.X\n-\t\t\t\t\t\t\tfor {\n-\t\t\t\t\t\t\t\tparent, ok := root.(*ast.SelectorExpr)\n-\t\t\t\t\t\t\t\tif !ok {\n-\t\t\t\t\t\t\t\t\tbreak\n-\t\t\t\t\t\t\t\t}\n+\t\t\t\t\t\t\tif parent, ok := root.(*ast.SelectorExpr); ok {\n \t\t\t\t\t\t\t\troot = parent.X\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t\tif id, ok := root.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n"
+        }
+      }
+    },
+    {
+      "name": "Uses the import spelling even when locally shadowed",
+      "scenario": "Leave local and shadowed field assignments unreported",
+      "step": "Then canon-go-init-nested-imported-global-mutation: the check exits 0 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -126,7 +126,7 @@\n \t\t\t\t\t\t\t\t}\n \t\t\t\t\t\t\t\troot = parent.X\n \t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif id, ok := root.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n+\t\t\t\t\t\t\tif id, ok := root.(*ast.Ident); ok && imports[id.Name] != \"\" {\n \t\t\t\t\t\t\t\tsideEffect = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Reports nested mutations outside the existing library scope",
+      "scenario": "Leave main and harness init functions exempt",
+      "step": "Then canon-go-init-nested-imported-global-mutation: the check exits 0 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -98,7 +98,7 @@\n \t\tif !ok || fn.Body == nil {\n \t\t\tcontinue\n \t\t}\n-\t\tif fn.Recv == nil && fn.Name.Name == \"init\" && file.Name.Name != \"main\" && !harness {\n+\t\tif fn.Recv == nil && fn.Name.Name == \"init\" {\n \t\t\tsideEffect := false\n \t\t\tast.Inspect(fn.Body, func(n ast.Node) bool {\n \t\t\t\tswitch node := n.(type) {\n"
+        }
+      }
+    },
+    {
+      "name": "Drops direct assignments when adding nested detection",
+      "scenario": "Keep detecting direct assignments hooks and imported calls",
+      "step": "Then canon-go-init-nested-imported-global-mutation: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -126,7 +126,7 @@\n \t\t\t\t\t\t\t\t}\n \t\t\t\t\t\t\t\troot = parent.X\n \t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif id, ok := root.(*ast.Ident); ok && id.Obj == nil && imports[id.Name] != \"\" {\n+\t\t\t\t\t\t\tif id, ok := root.(*ast.Ident); ok && root != sel.X && id.Obj == nil && imports[id.Name] != \"\" {\n \t\t\t\t\t\t\t\tsideEffect = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n"
+        }
+      }
+    },
+    {
+      "name": "Stops recognizing package-level hooks",
+      "scenario": "Keep detecting direct assignments hooks and imported calls",
+      "step": "Then canon-go-init-nested-imported-global-mutation: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -130,14 +130,6 @@\n \t\t\t\t\t\t\t\tsideEffect = true\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n-\t\t\t\t\t\tif id, ok := lhs.(*ast.Ident); ok {\n-\t\t\t\t\t\t\tif id.Obj != nil && id.Obj.Kind == ast.Var && file.Scope.Objects[id.Name] == id.Obj && goHook(path, file, id.Obj) {\n-\t\t\t\t\t\t\t\tsideEffect = true\n-\t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\tif id.Obj == nil && node.Tok != token.DEFINE && siblingGoHook(path, file, id.Name) {\n-\t\t\t\t\t\t\t\tsideEffect = true\n-\t\t\t\t\t\t\t}\n-\t\t\t\t\t\t}\n \t\t\t\t\t}\n \t\t\t\t}\n \t\t\t\treturn true\n"
+        }
+      }
+    },
+    {
+      "name": "Stops recognizing side-effecting calls",
+      "scenario": "Keep detecting direct assignments hooks and imported calls",
+      "step": "Then canon-go-init-nested-imported-global-mutation: the check exits 1 and prints:",
+      "files": {
+        "go_checks.go": {
+          "patch": "--- a/go_checks.go\n+++ b/go_checks.go\n@@ -102,19 +102,6 @@\n \t\t\tsideEffect := false\n \t\t\tast.Inspect(fn.Body, func(n ast.Node) bool {\n \t\t\t\tswitch node := n.(type) {\n-\t\t\t\tcase *ast.CallExpr:\n-\t\t\t\t\tsel, ok := node.Fun.(*ast.SelectorExpr)\n-\t\t\t\t\tif !ok {\n-\t\t\t\t\t\tbreak\n-\t\t\t\t\t}\n-\t\t\t\t\tid, ok := sel.X.(*ast.Ident)\n-\t\t\t\t\tif !ok || id.Obj != nil {\n-\t\t\t\t\t\tbreak\n-\t\t\t\t\t}\n-\t\t\t\t\tpkg := imports[id.Name]\n-\t\t\t\t\tif pkg != \"\" && pkg != \"math\" && pkg != \"strings\" && pkg != \"strconv\" && pkg != \"bytes\" && pkg != \"regexp\" {\n-\t\t\t\t\t\tsideEffect = true\n-\t\t\t\t\t}\n \t\t\t\tcase *ast.AssignStmt:\n \t\t\t\t\tfor _, lhs := range node.Lhs {\n \t\t\t\t\t\tif sel, ok := lhs.(*ast.SelectorExpr); ok {\n"
+        }
+      }
+    }
+  ]
+}

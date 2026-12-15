@@ -145,6 +145,11 @@ func TestGoInitImportSelectors(t *testing.T) {
 		{"imported call", "package lib\nimport \"log\"\nfunc init() { log.SetFlags(0) }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
 		{"receiver method", "package lib\nimport \"log\"\ntype Server struct{}\nfunc (s *Server) init() { log.SetFlags(0) }\nfunc init() { log.SetFlags(0) }\n", []finding{{"go-init", "library/a.go", 5, "init performs import side effects or installs global hooks"}}},
 		{"imported assignment", "package lib\nimport \"os\"\nfunc init() { os.Stdout = os.Stderr }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
+		{"nested imported assignment", "package lib; import (\"net/http\"; \"time\"); func init() { http.DefaultClient.Timeout = time.Second }\n", []finding{{"go-init", "library/a.go", 1, "init performs import side effects or installs global hooks"}}},
+		{"deep aliased assignment", "package lib\nimport pkg \"example.test/globals\"\nfunc init() { pkg.A.B.C = 1 }\n", []finding{{"go-init", "library/a.go", 3, "init performs import side effects or installs global hooks"}}},
+		{"local field", "package lib\nimport \"time\"\nfunc init() { var client struct{ Timeout time.Duration }; client.Timeout = time.Second }\n", nil},
+		{"shadowed nested assignment", "package lib\nimport (\"net/http\"; \"time\")\nvar _ = http.DefaultClient\nfunc init() { var http struct{ DefaultClient struct{ Timeout time.Duration } }; http.DefaultClient.Timeout = time.Second }\n", nil},
+		{"shadowed assignment with call", "package lib\nimport (\"net/http\"; \"log\")\nvar _ = http.DefaultClient\nfunc init() { var http struct{ DefaultClient struct{ Timeout int } }; http.DefaultClient.Timeout = 1; log.SetFlags(0) }\n", []finding{{"go-init", "library/a.go", 4, "init performs import side effects or installs global hooks"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
