@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "rust_inline_package.go": {
+        "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -2,7 +2,6 @@\n \n import (\n \t\"regexp\"\n-\t\"strconv\"\n \t\"strings\"\n )\n \n@@ -64,25 +63,10 @@\n \t\t\t}\n \t\t\treturn \"\"\n \t\t})\n-\t\tvar decoded strings.Builder\n-\t\tfor content != \"\" {\n-\t\t\tif content[0] == '\\n' || content[0] == '\"' {\n-\t\t\t\tdecoded.WriteByte(content[0])\n-\t\t\t\tcontent = content[1:]\n-\t\t\t\tcontinue\n-\t\t\t}\n-\t\t\tch, _, tail, err := strconv.UnquoteChar(content, '\"')\n-\t\t\tif err != nil {\n-\t\t\t\treturn \"\", false\n-\t\t\t}\n-\t\t\tdecoded.WriteRune(ch)\n-\t\t\tcontent = tail\n-\t\t}\n-\t\treturn decoded.String(), true\n+\t\treturn rustDecodeBasicName(content)\n \t}\n \tif quote == '\\'' {\n \t\treturn value[1 : len(value)-1], true\n \t}\n-\tname, err := strconv.Unquote(value)\n-\treturn name, err == nil\n+\treturn rustDecodeBasicName(value[1 : len(value)-1])\n }\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Single-line basic names still accept Go escapes",
+      "scenario": "Reject a non-TOML escape in <case>",
+      "step": "Then canon-rust-inline-package-toml-escapes: check exits 0 with empty stdout and stderr",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -2,6 +2,7 @@\n \n import (\n \t\"regexp\"\n+\t\"strconv\"\n \t\"strings\"\n )\n \n@@ -68,5 +69,6 @@\n \tif quote == '\\'' {\n \t\treturn value[1 : len(value)-1], true\n \t}\n-\treturn rustDecodeBasicName(value[1 : len(value)-1])\n+\tname, err := strconv.Unquote(value)\n+\treturn name, err == nil\n }\n"
+        }
+      }
+    },
+    {
+      "name": "Multiline basic names still accept Go escapes",
+      "scenario": "Reject a non-TOML escape in <case>",
+      "step": "Then canon-rust-inline-package-toml-escapes: check exits 0 with empty stdout and stderr",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -2,6 +2,7 @@\n \n import (\n \t\"regexp\"\n+\t\"strconv\"\n \t\"strings\"\n )\n \n@@ -63,7 +64,21 @@\n \t\t\t}\n \t\t\treturn \"\"\n \t\t})\n-\t\treturn rustDecodeBasicName(content)\n+\t\tvar decoded strings.Builder\n+\t\tfor content != \"\" {\n+\t\t\tif content[0] == '\\n' || content[0] == '\"' {\n+\t\t\t\tdecoded.WriteByte(content[0])\n+\t\t\t\tcontent = content[1:]\n+\t\t\t\tcontinue\n+\t\t\t}\n+\t\t\tch, _, tail, err := strconv.UnquoteChar(content, '\"')\n+\t\t\tif err != nil {\n+\t\t\t\treturn \"\", false\n+\t\t\t}\n+\t\t\tdecoded.WriteRune(ch)\n+\t\t\tcontent = tail\n+\t\t}\n+\t\treturn decoded.String(), true\n \t}\n \tif quote == '\\'' {\n \t\treturn value[1 : len(value)-1], true\n"
+        }
+      }
+    },
+    {
+      "name": "Inline basic names reject the escape character escape",
+      "scenario": "Recognize a basic name with <case>",
+      "step": "Then canon-rust-inline-package-toml-escapes: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -50,6 +50,9 @@\n \n func rustInlineString(value string) (string, bool) {\n \tquote := value[0]\n+\tif quote == '\"' && strings.Contains(value, `\\e`) {\n+\t\treturn \"\", false\n+\t}\n \tif len(value) >= 6 && value[:3] == strings.Repeat(string(quote), 3) {\n \t\tcontent := strings.ReplaceAll(value[3:len(value)-3], \"\\r\\n\", \"\\n\")\n \t\tcontent = strings.TrimPrefix(content, \"\\n\")\n"
+        }
+      }
+    },
+    {
+      "name": "Inline basic names reject escaped Unicode and hex dashes",
+      "scenario": "Recognize a basic name with <case>",
+      "step": "Then canon-rust-inline-package-toml-escapes: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -50,6 +50,9 @@\n \n func rustInlineString(value string) (string, bool) {\n \tquote := value[0]\n+\tif quote == '\"' && (strings.Contains(value, `\\u002d`) || strings.Contains(value, `\\x2d`)) {\n+\t\treturn \"\", false\n+\t}\n \tif len(value) >= 6 && value[:3] == strings.Repeat(string(quote), 3) {\n \t\tcontent := strings.ReplaceAll(value[3:len(value)-3], \"\\r\\n\", \"\\n\")\n \t\tcontent = strings.TrimPrefix(content, \"\\n\")\n"
+        }
+      }
+    },
+    {
+      "name": "Inline basic names drop escaped backslashes and quotes",
+      "scenario": "Recognize a basic name with <case>",
+      "step": "Then canon-rust-inline-package-toml-escapes: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -50,6 +50,9 @@\n \n func rustInlineString(value string) (string, bool) {\n \tquote := value[0]\n+\tif quote == '\"' {\n+\t\tvalue = strings.NewReplacer(`\\\\`, \"\", `\\\"`, \"\").Replace(value)\n+\t}\n \tif len(value) >= 6 && value[:3] == strings.Repeat(string(quote), 3) {\n \t\tcontent := strings.ReplaceAll(value[3:len(value)-3], \"\\r\\n\", \"\\n\")\n \t\tcontent = strings.TrimPrefix(content, \"\\n\")\n"
+        }
+      }
+    },
+    {
+      "name": "Inline literal names are decoded like basic names",
+      "scenario": "Keep the inline <form> name literal",
+      "step": "Then canon-rust-inline-package-toml-escapes: check exits 0 with empty stdout and stderr",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -54,7 +54,7 @@\n \t\tcontent := strings.ReplaceAll(value[3:len(value)-3], \"\\r\\n\", \"\\n\")\n \t\tcontent = strings.TrimPrefix(content, \"\\n\")\n \t\tif quote == '\\'' {\n-\t\t\treturn content, true\n+\t\t\treturn rustDecodeBasicName(content)\n \t\t}\n \t\tcontinuation := regexp.MustCompile(`\\\\(?:\\\\|[ \\t]*\\n[ \\t\\n]*)`)\n \t\tcontent = continuation.ReplaceAllStringFunc(content, func(part string) string {\n@@ -66,7 +66,7 @@\n \t\treturn rustDecodeBasicName(content)\n \t}\n \tif quote == '\\'' {\n-\t\treturn value[1 : len(value)-1], true\n+\t\treturn rustDecodeBasicName(value[1 : len(value)-1])\n \t}\n \treturn rustDecodeBasicName(value[1 : len(value)-1])\n }\n"
+        }
+      }
+    },
+    {
+      "name": "Multiline inline basic names no longer join continued lines",
+      "scenario": "Join a multiline inline basic name across a continuation",
+      "step": "Then canon-rust-inline-package-toml-escapes: check exits 1 with empty stderr and this stdout:",
+      "files": {
+        "rust_inline_package.go": {
+          "patch": "--- a/rust_inline_package.go\n+++ b/rust_inline_package.go\n@@ -56,13 +56,6 @@\n \t\tif quote == '\\'' {\n \t\t\treturn content, true\n \t\t}\n-\t\tcontinuation := regexp.MustCompile(`\\\\(?:\\\\|[ \\t]*\\n[ \\t\\n]*)`)\n-\t\tcontent = continuation.ReplaceAllStringFunc(content, func(part string) string {\n-\t\t\tif part == `\\\\` {\n-\t\t\t\treturn part\n-\t\t\t}\n-\t\t\treturn \"\"\n-\t\t})\n \t\treturn rustDecodeBasicName(content)\n \t}\n \tif quote == '\\'' {\n"
+        }
+      }
+    }
+  ]
+}

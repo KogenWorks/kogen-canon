@@ -2,7 +2,6 @@ package main
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 )
 
@@ -64,25 +63,10 @@ func rustInlineString(value string) (string, bool) {
 			}
 			return ""
 		})
-		var decoded strings.Builder
-		for content != "" {
-			if content[0] == '\n' || content[0] == '"' {
-				decoded.WriteByte(content[0])
-				content = content[1:]
-				continue
-			}
-			ch, _, tail, err := strconv.UnquoteChar(content, '"')
-			if err != nil {
-				return "", false
-			}
-			decoded.WriteRune(ch)
-			content = tail
-		}
-		return decoded.String(), true
+		return rustDecodeBasicName(content)
 	}
 	if quote == '\'' {
 		return value[1 : len(value)-1], true
 	}
-	name, err := strconv.Unquote(value)
-	return name, err == nil
+	return rustDecodeBasicName(value[1 : len(value)-1])
 }
