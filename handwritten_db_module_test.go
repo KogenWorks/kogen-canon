@@ -18,6 +18,7 @@ func TestHandwrittenDBModuleOwnership(t *testing.T) {
 		{"masked use", "defmodule A do\n @moduledoc \"\"\"\n use App.DataCase\n \"\"\"\n # use App.DataCase\n Postgrex.start_link()\nend\n", 6},
 		{"outside module", "use App.DataCase\ndefmodule A do\n Repo.checkout()\nend\n", 3},
 		{"exempt siblings", "defmodule A do\n use App.DataCase\n Repo.checkout()\nend\ndefmodule B do\n use App.DataCase\n Repo.start_link()\nend\n", 0},
+		{"interpolation siblings", "defmodule A do\n use App.DataCase\n _ = \"#{Repo.checkout()}\"\nend\ndefmodule B do\n _ = \"#{Postgrex.start_link()}\"\nend\n", 6},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
