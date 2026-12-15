@@ -176,7 +176,7 @@ func envCodeOnly(source string) string {
 
 func checkElixirEnv(path, source string) []finding {
 	source = envCodeOnly(source)
-	tokens := regexp.MustCompile(`\bdefmodule\s+([A-Za-z_][A-Za-z0-9_.]*)|\b(do|fn|end)\b(:?)`)
+	tokens := regexp.MustCompile(`\bdefmodule\s+([A-Za-z_][A-Za-z0-9_.]*)|\b(do|fn|end)\b(:?)|([()\[\]{};,])`)
 	calls := regexp.MustCompile(`(Elixir\.)?(System\.(get_env|fetch_env!?)|Mix\.env)`)
 	identifier := func(r rune) bool {
 		return r == '!' || r == '?' ||
@@ -191,21 +191,34 @@ func checkElixirEnv(path, source string) []finding {
 	matches := tokens.FindAllStringSubmatchIndex(source, -1)
 	next := 0
 	for lineNo, line := range strings.Split(source, "\n") {
-		call := -1
-		for _, loc := range calls.FindAllStringIndex(line, -1) {
-			before, _ := utf8.DecodeLastRuneInString(line[:loc[0]])
-			after, _ := utf8.DecodeRuneInString(line[loc[1]:])
-			if (loc[0] == 0 || (!identifier(before) && before != '.')) && (loc[1] == len(line) || !identifier(after)) {
-				call = loc[0]
-				break
-			}
+		type inlineScope struct {
+			module          string
+			depth, brackets int
 		}
+		var inline []inlineScope
+		brackets := 0
 		process := func(limit int) {
 			for next < len(matches) && matches[next][0] < limit {
 				m := matches[next]
 				next++
 				if m[2] >= 0 {
 					pending = source[m[2]:m[3]]
+					continue
+				}
+				if m[8] >= 0 {
+					switch source[m[8]:m[9]] {
+					case "(", "[", "{":
+						brackets++
+					case ")", "]", "}":
+						for len(inline) > 0 && brackets <= inline[len(inline)-1].brackets {
+							inline = inline[:len(inline)-1]
+						}
+						brackets--
+					case ";", ",":
+						for len(inline) > 0 && brackets == inline[len(inline)-1].brackets && len(stack) == inline[len(inline)-1].depth {
+							inline = inline[:len(inline)-1]
+						}
+					}
 					continue
 				}
 				if m[4] < 0 {
@@ -217,6 +230,9 @@ func checkElixirEnv(path, source string) []finding {
 				}
 				if source[m[6]:m[7]] == ":" {
 					if word == "do" {
+						if pending != "" {
+							inline = append(inline, inlineScope{pending, len(stack), brackets})
+						}
 						pending = ""
 					}
 					continue
@@ -224,6 +240,9 @@ func checkElixirEnv(path, source string) []finding {
 				if word == "end" {
 					if len(stack) > 0 {
 						stack = stack[:len(stack)-1]
+						for len(inline) > 0 && len(stack) < inline[len(inline)-1].depth {
+							inline = inline[:len(inline)-1]
+						}
 					}
 				} else {
 					stack = append(stack, scope{pending})
@@ -231,10 +250,23 @@ func checkElixirEnv(path, source string) []finding {
 				}
 			}
 		}
-		if call >= 0 {
-			process(offset + call)
+		for _, loc := range calls.FindAllStringIndex(line, -1) {
+			before, _ := utf8.DecodeLastRuneInString(line[:loc[0]])
+			after, _ := utf8.DecodeRuneInString(line[loc[1]:])
+			if (loc[0] != 0 && (identifier(before) || before == '.')) || (loc[1] != len(line) && identifier(after)) {
+				continue
+			}
+			process(offset + loc[0])
 			module := ""
+			inlineDepth := 0
+			if len(inline) > 0 {
+				module = inline[len(inline)-1].module
+				inlineDepth = inline[len(inline)-1].depth
+			}
 			for i := len(stack) - 1; i >= 0; i-- {
+				if len(inline) > 0 && i < inlineDepth {
+					break
+				}
 				if stack[i].module != "" {
 					module = stack[i].module
 					break
@@ -242,6 +274,7 @@ func checkElixirEnv(path, source string) []finding {
 			}
 			if !strings.HasSuffix(module, "Config") && !strings.HasSuffix(module, "Release") {
 				findings = append(findings, finding{"elixir-env-in-lib", path, lineNo + 1, "environment access outside a Config or Release module"})
+				break
 			}
 		}
 		process(offset + len(line) + 1)
