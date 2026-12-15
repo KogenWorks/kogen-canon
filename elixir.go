@@ -92,7 +92,7 @@ func envCodeOnly(source string) string {
 	code = func(i int, interpolation bool) int {
 		depth := 0
 		for i < len(source) {
-			if (source[i] == '"' || source[i] == '\'' || source[i] == '#') && !quoteCharacter(source, i) {
+			if source[i] == '#' && !quoteCharacter(source, i) {
 				if loc := quotedOrComment.FindStringIndex(source[i:]); loc != nil && loc[0] == 0 {
 					blankBytes(masked, i, i+loc[1])
 					i += loc[1]
@@ -110,20 +110,24 @@ func envCodeOnly(source string) string {
 					depth--
 				}
 			}
-			if source[i] != '~' || i+2 >= len(source) || !((source[i+1] >= 'a' && source[i+1] <= 'z') || (source[i+1] >= 'A' && source[i+1] <= 'Z')) {
-				i++
-				continue
-			}
-			interpolate := source[i+1] >= 'a' && source[i+1] <= 'z'
-			end := i + 2
-			if !interpolate {
-				for end < len(source) && ((source[end] >= 'A' && source[end] <= 'Z') || (source[end] >= '0' && source[end] <= '9')) {
-					end++
+			interpolate := true
+			end := i
+			if (source[i] != '"' && source[i] != '\'') || quoteCharacter(source, i) {
+				if source[i] != '~' || i+2 >= len(source) || !((source[i+1] >= 'a' && source[i+1] <= 'z') || (source[i+1] >= 'A' && source[i+1] <= 'Z')) {
+					i++
+					continue
 				}
-			}
-			if end >= len(source) || !strings.ContainsRune("/|([{<\"'", rune(source[end])) {
-				i++
-				continue
+				interpolate = source[i+1] >= 'a' && source[i+1] <= 'z'
+				end = i + 2
+				if !interpolate {
+					for end < len(source) && ((source[end] >= 'A' && source[end] <= 'Z') || (source[end] >= '0' && source[end] <= '9')) {
+						end++
+					}
+				}
+				if end >= len(source) || !strings.ContainsRune("/|([{<\"'", rune(source[end])) {
+					i++
+					continue
+				}
 			}
 			open := source[end]
 			heredoc := (open == '"' || open == '\'') && end+2 < len(source) && source[end+1] == open && source[end+2] == open

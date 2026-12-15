@@ -80,9 +80,7 @@ import testing "example.com/other"
 func f(t *testing.T) { t.Skip() }`, nil},
 		{"shadowing", `package p
 import "testing"
-func f(t *testing.T) { { t := thing{}; t.Skip() }; t.Skip() }`, []finding{
-			{"go-unconditional-skip", "a_test.go", 3, "t.Skip outside an if statement"},
-		}},
+func f(t *testing.T) { { t := thing{}; t.Skip() }; t.Skip() }`, []finding{{"go-unconditional-skip", "a_test.go", 3, "t.Skip outside an if statement"}}},
 		{"expression", `package p
 import "testing"
 func f(t *testing.T) {
@@ -98,9 +96,7 @@ import "testing"
 func f(t *testing.T, ch chan int) {
  select { case <-ch: t.Skip() }
  t.Skip()
-}`, []finding{
-			{"go-unconditional-skip", "a_test.go", 5, "t.Skip outside an if statement"},
-		}},
+}`, []finding{{"go-unconditional-skip", "a_test.go", 5, "t.Skip outside an if statement"}}},
 		{"outside branch", `package p
 import "testing"
 func f(t *testing.T) {
@@ -109,11 +105,7 @@ func f(t *testing.T) {
  select { default: t.Skip() }
  if true { t.Skip() }
  t.Skip()
-}`, []finding{
-			{"go-unconditional-skip", "a_test.go", 4, "t.Skip outside an if statement"},
-			{"go-unconditional-skip", "a_test.go", 5, "t.Skip outside an if statement"},
-			{"go-unconditional-skip", "a_test.go", 8, "t.Skip outside an if statement"},
-		}},
+}`, []finding{{"go-unconditional-skip", "a_test.go", 4, "t.Skip outside an if statement"}, {"go-unconditional-skip", "a_test.go", 5, "t.Skip outside an if statement"}, {"go-unconditional-skip", "a_test.go", 8, "t.Skip outside an if statement"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := fixture(t, map[string]string{"a_test.go": tc.source})
@@ -222,7 +214,7 @@ Mix.env()
  def b, do: Mix.env() # comment
 end
 `
-	want := []finding{{"elixir-env-in-lib", "lib/example.ex", 7, "environment access outside a Config or Release module"}, {"elixir-env-in-lib", "lib/example.ex", 8, "environment access outside a Config or Release module"}}
+	want := []finding{{"elixir-env-in-lib", "lib/example.ex", 3, "environment access outside a Config or Release module"}, {"elixir-env-in-lib", "lib/example.ex", 7, "environment access outside a Config or Release module"}, {"elixir-env-in-lib", "lib/example.ex", 8, "environment access outside a Config or Release module"}}
 	if got := checkElixirEnv("lib/example.ex", source); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
