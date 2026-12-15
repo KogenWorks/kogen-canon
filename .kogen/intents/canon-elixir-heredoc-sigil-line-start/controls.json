@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "elixir.go": {
+        "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -150,7 +150,7 @@\n \t\t\t\t\ti += 2\n \t\t\t\t\tcontinue\n \t\t\t\t}\n-\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (interpolate || strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n+\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n \t\t\t\t\tblankBytes(masked, i, i+width)\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "Midline triples still close double-quoted lowercase heredocs",
+      "scenario": "Ignore literal environment calls after midline triples",
+      "step": "Then canon-elixir-heredoc-sigil-line-start: the check exits 0 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -150,7 +150,7 @@\n \t\t\t\t\ti += 2\n \t\t\t\t\tcontinue\n \t\t\t\t}\n-\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n+\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (interpolate && delim == '\"' || strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n \t\t\t\t\tblankBytes(masked, i, i+width)\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "Midline triples still close single-quoted lowercase heredocs",
+      "scenario": "Ignore literal environment calls after midline triples",
+      "step": "Then canon-elixir-heredoc-sigil-line-start: the check exits 0 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -150,7 +150,7 @@\n \t\t\t\t\ti += 2\n \t\t\t\t\tcontinue\n \t\t\t\t}\n-\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n+\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (interpolate && delim == '\\'' || strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n \t\t\t\t\tblankBytes(masked, i, i+width)\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "Reject space-indented lowercase closers",
+      "scenario": "Report live code after a space-indented closer",
+      "step": "Then canon-elixir-heredoc-sigil-line-start: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -150,7 +150,7 @@\n \t\t\t\t\ti += 2\n \t\t\t\t\tcontinue\n \t\t\t\t}\n-\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n+\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \"\\t\") == \"\"))) {\n \t\t\t\t\tblankBytes(masked, i, i+width)\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "Reject tab-indented lowercase closers",
+      "scenario": "Report live code after a tab-indented closer",
+      "step": "Then canon-elixir-heredoc-sigil-line-start: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -150,7 +150,7 @@\n \t\t\t\t\ti += 2\n \t\t\t\t\tcontinue\n \t\t\t\t}\n-\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n+\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \") == \"\"))) {\n \t\t\t\t\tblankBytes(masked, i, i+width)\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "Reject an unindented lowercase closer",
+      "scenario": "Report interpolation after a midline triple and code after an unindented closer",
+      "step": "Then canon-elixir-heredoc-sigil-line-start: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -150,7 +150,7 @@\n \t\t\t\t\ti += 2\n \t\t\t\t\tcontinue\n \t\t\t\t}\n-\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\"))) {\n+\t\t\t\tif source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (strings.Trim(source[strings.LastIndex(source[:i], \"\\n\")+1:i], \" \\t\") == \"\" && source[i-1] != '\\n'))) {\n \t\t\t\t\tblankBytes(masked, i, i+width)\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n"
+        }
+      }
+    },
+    {
+      "name": "Lowercase heredoc interpolation is masked as text",
+      "scenario": "Report interpolation after a midline triple and code after an unindented closer",
+      "step": "Then canon-elixir-heredoc-sigil-line-start: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -155,7 +155,7 @@\n \t\t\t\t\ti += width\n \t\t\t\t\tbreak\n \t\t\t\t}\n-\t\t\t\tif interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {\n+\t\t\t\tif interpolate && !heredoc && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {\n \t\t\t\t\tblankBytes(masked, i, i+2)\n \t\t\t\t\ti = code(i+2, true)\n \t\t\t\t\tcontinue\n"
+        }
+      }
+    },
+    {
+      "name": "Literal text becomes executable after interpolation",
+      "scenario": "Report interpolation after a midline triple and code after an unindented closer",
+      "step": "Then canon-elixir-heredoc-sigil-line-start: the check exits 1 with exactly this environment output:",
+      "files": {
+        "elixir.go": {
+          "patch": "--- a/elixir.go\n+++ b/elixir.go\n@@ -158,6 +158,9 @@\n \t\t\t\tif interpolate && source[i] == '#' && i+1 < len(source) && source[i+1] == '{' {\n \t\t\t\t\tblankBytes(masked, i, i+2)\n \t\t\t\t\ti = code(i+2, true)\n+\t\t\t\t\tif heredoc {\n+\t\t\t\t\t\tbreak\n+\t\t\t\t\t}\n \t\t\t\t\tcontinue\n \t\t\t\t}\n \t\t\t\tblankBytes(masked, i, i+1)\n"
+        }
+      }
+    }
+  ]
+}

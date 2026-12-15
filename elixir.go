@@ -150,7 +150,7 @@ func envCodeOnly(source string) string {
 					i += 2
 					continue
 				}
-				if source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && (interpolate || strings.Trim(source[strings.LastIndex(source[:i], "\n")+1:i], " \t") == ""))) {
+				if source[i] == delim && (!heredoc || (i+2 < len(source) && source[i+1] == delim && source[i+2] == delim && strings.Trim(source[strings.LastIndex(source[:i], "\n")+1:i], " \t") == "")) {
 					blankBytes(masked, i, i+width)
 					i += width
 					break

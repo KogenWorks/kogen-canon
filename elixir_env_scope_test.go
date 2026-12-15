@@ -80,7 +80,7 @@ func TestElixirEnvSigils(t *testing.T) {
 		{"raw query", "Helper", `~SQL|#{System.get_env("A")}|`, []int{3, 5}},
 		{"raw ordinary escape", "Helper", `~SQL(\q), System.get_env("A")`, []int{2, 3, 5}},
 		{"angle", "Helper", `~s<Mix.env()>`, []int{3, 5}},
-		{"heredoc", "Helper", `~s"""Mix.env()"""`, []int{3, 5}},
+		{"heredoc", "Helper", `~s"""Mix.env()"""`, nil},
 		{"reproduction", "Helper", `~s(System.get_env("X"))`, []int{3, 5}},
 		{"nested string paren", "Helper", `~s(a (b) <> System.get_env("SECRET")`, []int{2, 3, 5}},
 		{"nested raw paren", "Helper", `~S(a (b) <> System.get_env("SECRET")`, []int{2, 3, 5}},
