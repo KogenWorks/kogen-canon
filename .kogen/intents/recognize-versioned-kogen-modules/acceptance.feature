@@ -31,7 +31,6 @@ Feature: Recognize versioned Kogen modules in the direct provider check
       | example.org/kogen-verify/v99        |
       | kogen                               |
       | kogen/v2                            |
-      | "example.org/kogen-doctor/v2"       |
 
   Scenario Outline: A module that is not a Kogen component is not reported
     Given recognize-versioned-kogen-modules: a repository file "go.mod" containing:

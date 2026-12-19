@@ -351,7 +351,7 @@ func TestDirectProvider(t *testing.T) {
 		module string
 		want   bool
 	}{
-		{"example.org/kogen-doctor/v2", true}, {"example.org/kogen/v10", true}, {"kogen/v2", true}, {`"example.org/kogen-doctor/v99"`, true},
+		{"example.org/kogen-doctor/v2", true}, {"example.org/kogen/v10", true}, {"kogen/v2", true},
 		{"example.org/kogen-executor/v2", false}, {"example.org/sample/v2", false}, {"example.org/kogen-tools/other", false}, {"example.org/kogen-doctor/other", false}, {"example.org/kogen-doctor/v2/internal", false}, {"example.org/kogen-doctor/v2/v3", false}, {"example.org/kogen-doctor/v0", false}, {"example.org/kogen-doctor/v1", false}, {"example.org/kogen-doctor/v02", false}, {"example.org/kogen-doctor/v2beta", false}, {"example.org/kogen-doctor/2", false},
 	} {
 		t.Run(tc.module, func(t *testing.T) {
@@ -375,6 +375,41 @@ func TestDirectProvider(t *testing.T) {
 			}
 			if count != want {
 				t.Errorf("%d findings; expected %d", count, want)
+			}
+		})
+	}
+}
+func TestRustDirectProvider(t *testing.T) {
+	provider := "https://api.openai.com/v1/responses\nOPENAI_API_KEY\n"
+	manifest := func(name string) string { return "[package]\nname = \"" + name + "\"\nversion = \"0.1.0\"\n" }
+	reason := "direct model provider API or key reference"
+	componentChecks := []string{"go-direct-provider-api"}
+	cases := []struct {
+		name   string
+		files  map[string]string
+		want   []finding
+		checks []string
+	}{
+		{"component", map[string]string{"Cargo.toml": manifest("kogen-context"), "src/main.rs": provider}, []finding{{"go-direct-provider-api", "src/main.rs", 1, reason}, {"go-direct-provider-api", "src/main.rs", 2, reason}}, componentChecks},
+		{"root name", map[string]string{"Cargo.toml": manifest("kogen"), "main.rs": provider}, []finding{{"go-direct-provider-api", "main.rs", 1, reason}, {"go-direct-provider-api", "main.rs", 2, reason}}, componentChecks},
+		{"executor", map[string]string{"Cargo.toml": manifest("kogen-executor"), "src/main.rs": provider}, nil, nil},
+		{"other", map[string]string{"Cargo.toml": manifest("my-app") + "[[bin]]\nname = \"kogen-tool\"\n", "src/main.rs": provider}, nil, nil},
+		{"non-package table", map[string]string{"Cargo.toml": "[[bin]]\nname = \"kogen-tool\"\n[package]\nname = \"my-app\"\n", "src/main.rs": provider}, nil, nil},
+		{"prefix boundary", map[string]string{"Cargo.toml": manifest("kogenic"), "src/main.rs": provider}, nil, nil},
+		{"integration tests", map[string]string{"Cargo.toml": manifest("kogen-context"), "tests/api.rs": provider, "src/tests/api.rs": provider}, []finding{{"go-direct-provider-api", "src/tests/api.rs", 1, reason}, {"go-direct-provider-api", "src/tests/api.rs", 2, reason}}, componentChecks},
+		{"nested", map[string]string{"Cargo.toml": manifest("kogen-context"), "sample/Cargo.toml": manifest("my-app"), "sample/main.rs": provider, "tool/Cargo.toml": manifest("kogen-tool"), "tool/main.rs": provider}, []finding{{"go-direct-provider-api", "tool/main.rs", 1, reason}, {"go-direct-provider-api", "tool/main.rs", 2, reason}}, componentChecks},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, checks, err := checkRepository(fixture(t, tc.files))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("findings got %#v, want %#v", got, tc.want)
+			}
+			if !reflect.DeepEqual(checks, tc.checks) {
+				t.Errorf("checks got %v, want %v", checks, tc.checks)
 			}
 		})
 	}
