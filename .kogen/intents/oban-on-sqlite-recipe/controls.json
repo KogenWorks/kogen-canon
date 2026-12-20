@@ -1,0 +1,66 @@
+{
+  "correct": {
+    "files": {
+      "recipes/elixir/oban-on-sqlite.md": "1. Configure Oban with `engine: Oban.Engines.Lite` on an `ecto_sqlite3` repo.\n2. Call `Oban.Migration.up()` in an Ecto migration to create the Oban tables.\n3. Add `jason` as a dependency in `mix.exs`, since it is not pulled in automatically.\n4. Set `busy_timeout: 5000` on the repo to avoid `Exqlite.Error` `database is locked` errors at startup and during migrations.\n5. Verified behaviours on SQLite: scheduling, queue limits, cancel, restart survival, retry then discard, and unique jobs.\n6. Not verified: Oban Web, one SQLite file shared with application tables under load, and the default notifier (the verification run used `Oban.Notifiers.PG`).\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -32,5 +32,6 @@\n recipes/elixir/reproduce-flaky-test.md\telixir\ttest/**\tflaky,seed,repeat-until-failure\t403\trecipes\t-\t-\n recipes/elixir/stub-http-with-req-test.md\telixir\ttest/**,config/test.exs\tReq.Test,HTTP,stub\t331\trecipes\t-\t-\n recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t946\trecipes\t-\t-\n+recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t652\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t601\trecipes\t-\t-\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "omits busy_timeout from recipe",
+      "scenario": "Recipe documents Oban on SQLite setup, verified behaviours and unverified areas",
+      "step": "Then oban-on-sqlite-recipe: \"recipes/elixir/oban-on-sqlite.md\" exists and contains the required setup steps",
+      "files": {
+        "recipes/elixir/oban-on-sqlite.md": "1. Configure Oban with `engine: Oban.Engines.Lite` on an `ecto_sqlite3` repo.\n2. Call `Oban.Migration.up()` in an Ecto migration to create the Oban tables.\n3. Add `jason` as a dependency in `mix.exs`, since it is not pulled in automatically.\n4. Verified behaviours on SQLite: scheduling, queue limits, cancel, restart survival, retry then discard, and unique jobs.\n5. Not verified: Oban Web, one SQLite file shared with application tables under load, and the default notifier (the verification run used `Oban.Notifiers.PG`).\n"
+      }
+    },
+    {
+      "name": "omits unverified areas from recipe",
+      "scenario": "Recipe documents Oban on SQLite setup, verified behaviours and unverified areas",
+      "step": "And oban-on-sqlite-recipe: \"recipes/elixir/oban-on-sqlite.md\" lists the verified behaviours and what was not verified",
+      "files": {
+        "recipes/elixir/oban-on-sqlite.md": "1. Configure Oban with `engine: Oban.Engines.Lite` on an `ecto_sqlite3` repo.\n2. Call `Oban.Migration.up()` in an Ecto migration to create the Oban tables.\n3. Add `jason` as a dependency in `mix.exs`, since it is not pulled in automatically.\n4. Set `busy_timeout: 5000` on the repo to avoid `Exqlite.Error` `database is locked` errors at startup and during migrations.\n5. Verified behaviours on SQLite: scheduling, queue limits, cancel, restart survival, retry then discard, and unique jobs (using `Oban.Notifiers.PG`).\n"
+      }
+    },
+    {
+      "name": "alters PC4 in rules/phoenix/contexts.md",
+      "scenario": "Recipe documents Oban on SQLite setup, verified behaviours and unverified areas",
+      "step": "And oban-on-sqlite-recipe: \"rules/phoenix/contexts.md\" keeps its existing rules unchanged:",
+      "files": {
+        "rules/phoenix/contexts.md": "- PC2. Context functions take the current scope and return not-found for rows the scope cannot see.\n- PC3. Phoenix.Token for signed expiring tokens; verify webhook signatures before using the body.\n- PC4. Oban workers return `:ok`, `{:error, _}` or `{:snooze, s}`; set `unique` for dedupe; use `Oban.Engines.Lite` on SQLite.\n- PC5. Oban `rescue_after` is milliseconds, `max_age` is seconds.\n- PC6. Enqueue jobs inside the `Ecto.Multi` that writes their data.\n"
+      }
+    },
+    {
+      "name": "assigns wrong stack in INDEX.tsv so build omits the recipe",
+      "scenario": "kogen-canon rules delivers the Oban on SQLite recipe to Elixir builds",
+      "step": "Then oban-on-sqlite-recipe: phase \"build\" exits 0 and prints a \"Recipe oban-on-sqlite:\" line containing \"Oban.Engines.Lite\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -33,5 +33,5 @@\n recipes/elixir/stub-http-with-req-test.md\telixir\ttest/**,config/test.exs\tReq.Test,HTTP,stub\t331\trecipes\t-\t-\n recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t946\trecipes\t-\t-\n-recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t652\trecipes\t-\t-\n+recipes/elixir/oban-on-sqlite.md\tgo\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t652\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t601\trecipes\t-\t-\n"
+        }
+      }
+    },
+    {
+      "name": "uses wrong byte count in INDEX.tsv",
+      "scenario": "INDEX.tsv registers the Oban on SQLite recipe with exact byte size",
+      "step": "Then oban-on-sqlite-recipe: INDEX.tsv has a row for \"recipes/elixir/oban-on-sqlite.md\" with stack \"elixir\", globs \"lib/**,config/**,priv/repo/migrations/**\", kind \"recipes\", exact file byte size and keywords including \"Oban\", \"SQLite\", \"ecto_sqlite3\" and \"database is locked\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -33,5 +33,5 @@\n recipes/elixir/stub-http-with-req-test.md\telixir\ttest/**,config/test.exs\tReq.Test,HTTP,stub\t331\trecipes\t-\t-\n recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t946\trecipes\t-\t-\n-recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t652\trecipes\t-\t-\n+recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t100\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t601\trecipes\t-\t-\n"
+        }
+      }
+    },
+    {
+      "name": "omits ecto_sqlite3 keyword in INDEX.tsv",
+      "scenario": "INDEX.tsv registers the Oban on SQLite recipe with exact byte size",
+      "step": "Then oban-on-sqlite-recipe: INDEX.tsv has a row for \"recipes/elixir/oban-on-sqlite.md\" with stack \"elixir\", globs \"lib/**,config/**,priv/repo/migrations/**\", kind \"recipes\", exact file byte size and keywords including \"Oban\", \"SQLite\", \"ecto_sqlite3\" and \"database is locked\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -33,5 +33,5 @@\n recipes/elixir/stub-http-with-req-test.md\telixir\ttest/**,config/test.exs\tReq.Test,HTTP,stub\t331\trecipes\t-\t-\n recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t946\trecipes\t-\t-\n-recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t652\trecipes\t-\t-\n+recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,database is locked\t652\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t601\trecipes\t-\t-\n"
+        }
+      }
+    }
+  ]
+}

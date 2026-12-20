@@ -1,0 +1,32 @@
+# Add Oban on SQLite Elixir recipe
+
+Slug: oban-on-sqlite-recipe
+Model: not applicable — the change adds an Elixir recipe file and its INDEX.tsv row with no state machine or interacting state
+Acceptance:
+- .kogen/intents/oban-on-sqlite-recipe/acceptance.feature
+- features/steps/oban-on-sqlite-recipe__canon.js
+
+Add recipe `recipes/elixir/oban-on-sqlite.md` documenting how to run Oban on SQLite in Elixir projects: use `engine: Oban.Engines.Lite` with `ecto_sqlite3`, call `Oban.Migration.up()` in a migration, add `jason` as a dependency because it is not pulled in, and set `busy_timeout: 5000` on the repo. List the verified behaviours (scheduling, queue limits, cancel, restart survival, retry then discard, unique) and state what was not verified: Oban Web, one file shared with application tables under load, and the default notifier (the verification run used `Oban.Notifiers.PG`).
+
+Add a row for `recipes/elixir/oban-on-sqlite.md` in `INDEX.tsv` with stack `elixir`, globs `lib/**,config/**,priv/repo/migrations/**`, kind `recipes`, keywords including `Oban`, `SQLite`, `ecto_sqlite3` and `database is locked`, and its exact file byte size so `kogen-canon rules` hands it to Elixir builds when the task matches its keywords and prints no recipes in `review`. Keep all other rules (including `rules/phoenix/contexts.md`), recipes, routing and checks unchanged, and exclude `recipes/elixir/oban-on-sqlite.md` from the unrelated-document SHA-256 snapshots of earlier Intents `correct-sandbox-advisory-lock-guidance` and `lock-recipe-names-wait-log-and-marker` while keeping every other assertion unchanged.
+
+## Decisions
+- Add recipes/elixir/oban-on-sqlite.md documenting Oban on SQLite setup (Oban.Engines.Lite with ecto_sqlite3, Oban.Migration.up(), jason dependency, busy_timeout: 5000), verified behaviours (scheduling, queue limits, cancel, restart survival, retry then discard, unique) and unverified areas (Oban Web, shared-file load with application tables, default notifier since the run used Oban.Notifiers.PG). (decision: D1, round 1) (constraint: keep all other rules, recipes, routing and checks unchanged) (constraint: keep rules/phoenix/contexts.md PC2 through PC6 unchanged) (evidence: recipes/elixir/test-run-leaves-nothing-behind.md; recipes/elixir/stub-http-with-req-test.md; rules/phoenix/contexts.md) (source: request)
+- Add the INDEX.tsv row for recipes/elixir/oban-on-sqlite.md with stack elixir, globs lib/**,config/**,priv/repo/migrations/**, kind recipes, keywords including Oban, SQLite, ecto_sqlite3 and database is locked, and exact byte size so existing kogen-canon rules embedding delivers it in build on matching tasks and omits recipes in review without Go code changes. (decision: D2, round 1) (constraint: INDEX.tsv byte size equals the exact byte size of recipes/elixir/oban-on-sqlite.md) (constraint: make check passes) (evidence: INDEX.tsv; rules.go; rules_test.go; recipe_routing_test.go; Makefile; scripts/check.sh) (source: request)
+- Exclude recipes/elixir/oban-on-sqlite.md from the unrelated-document SHA-256 snapshots in earlier Intents correct-sandbox-advisory-lock-guidance and lock-recipe-names-wait-log-and-marker while keeping every other assertion unchanged. (decision: D3, round 1) (constraint: keep every other assertion and snapshot digest of both earlier Intents unchanged) (evidence: .kogen/intents/correct-sandbox-advisory-lock-guidance/acceptance.feature; features/steps/correct-sandbox-advisory-lock-guidance__steps.js; .kogen/intents/lock-recipe-names-wait-log-and-marker/acceptance.feature; features/steps/lock-recipe-names-wait-log-and-marker__recipes.js) (source: request)
+
+## Source comparison
+- Addressed: Acceptance 1 and 2 (`recipes/elixir/oban-on-sqlite.md` exists and contains `Oban.Engines.Lite`, `ecto_sqlite3`, `Oban.Migration.up()`, `jason` as a dependency since it is not pulled in, `busy_timeout: 5000`, verified behaviours scheduling, queue limits, cancel, restart survival, retry then discard and unique, and unverified areas Oban Web, shared-file load with application tables and default notifier with `Oban.Notifiers.PG`); scenario "Recipe documents Oban on SQLite setup, verified behaviours and unverified areas".
+- Addressed: Acceptance 3 (`INDEX.tsv` row for `recipes/elixir/oban-on-sqlite.md` with stack `elixir`, globs `lib/**,config/**,priv/repo/migrations/**`, kind `recipes`, exact byte size and keywords including `Oban`, `SQLite`, `ecto_sqlite3` and `database is locked`); scenario "INDEX.tsv registers the Oban on SQLite recipe with exact byte size".
+- Addressed: Acceptance 4 (built `kogen-canon rules` on a `mix.exs` fixture with a task file about adding Oban to a SQLite app prints `Recipe oban-on-sqlite:` containing `Oban.Engines.Lite` in `build`, prints no `Recipe ` line in `review`, and omits `Recipe oban-on-sqlite:` for an unrelated task); scenario "kogen-canon rules delivers the Oban on SQLite recipe to Elixir builds".
+- Addressed: Acceptance 5 (`rules/phoenix/contexts.md` keeps PC2–PC6 unchanged, earlier Intents `correct-sandbox-advisory-lock-guidance` and `lock-recipe-names-wait-log-and-marker` exclude the new recipe from their unrelated-document snapshots while keeping every other rule and recipe unchanged, and `make check` passes via configured checks).
+- Omitted by scope: the 19–20 Dec 2026 throwaway script versions and timing measurements (Oban 2.24.3, ecto_sqlite3 0.27.0, Elixir 1.20.4, OTP 29, SQLite 3.55.0, 5 s / 5.04 s, WAL pool size 5) are motivating problem context and not required literals in the recipe text.
+
+## Tests
+- Recipe `recipes/elixir/oban-on-sqlite.md` covering Oban.Engines.Lite with ecto_sqlite3, Oban.Migration.up(), jason dependency, busy_timeout: 5000, verified behaviours and unverified areas while keeping rules/phoenix/contexts.md unchanged: scenario "Recipe documents Oban on SQLite setup, verified behaviours and unverified areas" (scenario)
+- Built `kogen-canon rules` delivery of `Recipe oban-on-sqlite:` for `mix.exs` fixtures in build (matching vs unrelated task) and omission of recipes in review: scenario "kogen-canon rules delivers the Oban on SQLite recipe to Elixir builds" (scenario)
+- Exact `INDEX.tsv` row metadata, keywords and byte size for `recipes/elixir/oban-on-sqlite.md`: scenario "INDEX.tsv registers the Oban on SQLite recipe with exact byte size" (regression)
+- Existing Go formatting, build, vet and test suite (`make check`): configured checks `format`, `compile`, `vet` and `go-test` (existing)
+
+## Feasibility
+- none
