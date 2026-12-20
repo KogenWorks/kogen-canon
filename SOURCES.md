@@ -124,6 +124,10 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | CS2 | Cucumber step-file cross-step state belongs under a slug-scoped World key or module variables, never generic keys (`repos`, `state`, `fixtures`) |
 | CS3 | Cucumber `After` hooks clean up only what their own file created and tolerate other shapes under the World instead of throwing `object is not iterable` |
 | CS4 | Search other Cucumber step files for the same name before adding a World key |
+| PR1 | Local PostgreSQL cluster on macOS initialized by `initdb` has a superuser named after the OS user and may have no `postgres` role |
+| PR2 | Test and dev PostgreSQL config reads the role from `PGUSER` instead of hardcoding `postgres` |
+| PR3 | Setup either sets `PGUSER` to an existing role or runs `createuser -s postgres`; a missing role stops with its own error without fallback |
+| PR4 | `role "postgres" does not exist` is an environment fact to fix in setup, not a code failure to retry |
 
 Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mix phx.new + elixirdrops. migration, liveview-handler: codegen. parallelize, split, groups, flaky, req-test: elixirdrops + codegen recipes (elixir-parallel-test-module-split, flaky-test-fix, req-test-stub-external-http) + skills optimize-ci. Go recipes: observed kogen-loop + general practice. add-vite-page: codegen static/developer.md.
 ExUnit measurement: Mix.Tasks.Test (https://mix.hexdocs.pm/Mix.Tasks.Test.html), ExUnit.Case (https://hexdocs.pm/ex_unit/ExUnit.Case.html), and the request's Mix 1.20.4 probe.

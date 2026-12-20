@@ -69,3 +69,4 @@ rules/ios/xcodegen.md	ios	project.yml	project.yml,xcodegen,Info.plist,MARKETING_
 rules/ios/acceptance-driver.md	ios	**/*UITests*/**,*.swift	XCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator	644	rules	ID1:none;ID2:none;ID3:none	ID1:no;ID2:no;ID3:no
 rules/cucumber/step-files.md	cucumber	features/**,test/**,tests/**	Cucumber,World,hook,After,step files	694	rules	CS1:none;CS2:none;CS3:none;CS4:none	CS1:no;CS2:no;CS3:no;CS4:no
 recipes/any/parse-dates-with-small-local-model.md	any	**/*	date parsing,natural language date,small model,local model,calendar,weekday,temperature	600	recipes	-	-
+rules/postgresql/roles.md	postgresql	config/**,test/**,*.env*	PostgreSQL,role,PGUSER,createuser,macOS	569	rules	PR1:none;PR2:none;PR3:none;PR4:none	PR1:no;PR2:no;PR3:no;PR4:no

@@ -1,0 +1,74 @@
+{
+  "correct": {
+    "files": {
+      "rules/postgresql/roles.md": "- PR1. A local PostgreSQL cluster may have no role named `postgres`: on macOS the cluster created by `initdb` has a superuser named after the OS user.\n- PR2. Test and dev config never hardcodes the role `postgres`; it reads the role from `PGUSER`.\n- PR3. The documented setup either sets `PGUSER` to the role that exists or creates the role with `createuser -s postgres`; a missing role stops with its own error and config does not fall back to another role.\n- PR4. `role \"postgres\" does not exist` is an environment fact to fix in the setup, not a code failure to retry.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -69,3 +69,4 @@\n rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t644\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t694\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t600\trecipes\t-\t-\n+rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t572\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -124,4 +124,8 @@\n | CS2 | Cucumber step-file cross-step state belongs under a slug-scoped World key or module variables, never generic keys (`repos`, `state`, `fixtures`) |\n | CS3 | Cucumber `After` hooks clean up only what their own file created and tolerate other shapes under the World instead of throwing `object is not iterable` |\n | CS4 | Search other Cucumber step files for the same name before adding a World key |\n+| PR1 | Local PostgreSQL clusters on macOS (e.g. via initdb/Homebrew) create a superuser named after the OS user, not `postgres` |\n+| PR2 | Test and dev config never hardcodes the role `postgres`; it reads the role from `PGUSER` |\n+| PR3 | Documented setup sets `PGUSER` or runs `createuser -s postgres`; missing roles fail with their own error with no fallback |\n+| PR4 | `role \"postgres\" does not exist` is an environment fact to fix in the setup, not a code failure to retry |\n \n"
+      },
+      "rules_test.go": {
+        "patch": "--- a/rules_test.go\n+++ b/rules_test.go\n@@ -243,3 +243,3 @@\n \t\t{[]string{\"lib/shop/orders.ex\"}, []string{\"rules/any/code.md\", \"rules/any/reuse.md\", \"rules/elixir/style.md\", \"rules/elixir/idioms.md\", \"rules/elixir/errors.md\", \"rules/elixir/config.md\", \"rules/elixir/otp.md\", \"rules/phoenix/ecto.md\", \"rules/phoenix/contexts.md\", \"rules/phoenix/suite-speed.md\"}},\n-\t\t{[]string{\"test/orders_live_test.exs\"}, []string{\"rules/any/code.md\", \"rules/any/tests.md\", \"rules/any/reuse.md\", \"rules/elixir/style.md\", \"rules/elixir/idioms.md\", \"rules/elixir/errors.md\", \"rules/elixir/exunit.md\", \"rules/elixir/exunit-stubs.md\", \"rules/phoenix/sandbox.md\", \"rules/phoenix/sandbox-setup.md\", \"rules/phoenix/liveview-tests.md\", \"rules/phoenix/suite-speed.md\", \"rules/cucumber/step-files.md\"}},\n+\t\t{[]string{\"test/orders_live_test.exs\"}, []string{\"rules/any/code.md\", \"rules/any/tests.md\", \"rules/any/reuse.md\", \"rules/elixir/style.md\", \"rules/elixir/idioms.md\", \"rules/elixir/errors.md\", \"rules/elixir/exunit.md\", \"rules/elixir/exunit-stubs.md\", \"rules/phoenix/sandbox.md\", \"rules/phoenix/sandbox-setup.md\", \"rules/phoenix/liveview-tests.md\", \"rules/phoenix/suite-speed.md\", \"rules/cucumber/step-files.md\", \"rules/postgresql/roles.md\"}},\n \t} {\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "duplicate-prefix",
+      "scenario": "Rule file defines PostgreSQL role rules with a new two-letter prefix",
+      "step": "Then postgres-role-follows-the-os-user-on-macos: \"rules/postgresql/roles.md\" exists with rule lines using a new two-letter id prefix",
+      "files": {
+        "rules/postgresql/roles.md": "- PT1. A local PostgreSQL cluster may have no role named `postgres`: on macOS the cluster created by `initdb` has a superuser named after the OS user.\n- PT2. Test and dev config never hardcodes the role `postgres`; it reads the role from `PGUSER`.\n- PT3. The documented setup either sets `PGUSER` to the role that exists or creates the role with `createuser -s postgres`; a missing role stops with its own error and config does not fall back to another role.\n- PT4. `role \"postgres\" does not exist` is an environment fact to fix in the setup, not a code failure to retry.\n"
+      }
+    },
+    {
+      "name": "missing-no-fallback-and-setup-guidance",
+      "scenario": "Rule file defines PostgreSQL role rules with a new two-letter prefix",
+      "step": "And postgres-role-follows-the-os-user-on-macos: \"rules/postgresql/roles.md\" states the local cluster, PGUSER, setup without fallback and environment-fact rules",
+      "files": {
+        "rules/postgresql/roles.md": "- PR1. Set `PGUSER` on macOS.\n- PR2. Run `createuser -s postgres` when needed.\n"
+      }
+    },
+    {
+      "name": "wrong-stack-in-index",
+      "scenario": "kogen-canon rules hands the PostgreSQL role rules to stack postgresql in build and review only",
+      "step": "Then postgres-role-follows-the-os-user-on-macos: the PostgreSQL fixture prints the role rules containing \"PGUSER\" in build and as \"Breach:\" lines in review",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -70,3 +70,3 @@\n rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t694\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t600\trecipes\t-\t-\n-rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t572\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n+rules/postgresql/roles.md\tgo\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t572\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n"
+        }
+      }
+    },
+    {
+      "name": "leaks-to-go-stack",
+      "scenario": "kogen-canon rules hands the PostgreSQL role rules to stack postgresql in build and review only",
+      "step": "And postgres-role-follows-the-os-user-on-macos: the Go fixture prints neither \"PGUSER\" nor any PostgreSQL role rule in build or review",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -70,3 +70,3 @@\n rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t694\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t600\trecipes\t-\t-\n-rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t572\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n+rules/postgresql/roles.md\tany\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t572\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n"
+        }
+      }
+    },
+    {
+      "name": "wrong-byte-size",
+      "scenario": "INDEX.tsv and SOURCES.md are consistent",
+      "step": "Then postgres-role-follows-the-os-user-on-macos: INDEX.tsv has a row for \"rules/postgresql/roles.md\" with stack \"postgresql\", globs \"config/**,test/**,*.env*\", kind \"rules\" and exact file byte size",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -70,3 +70,3 @@\n rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t694\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t600\trecipes\t-\t-\n-rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t572\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n+rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t999\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n"
+        }
+      }
+    },
+    {
+      "name": "missing-sources-row",
+      "scenario": "INDEX.tsv and SOURCES.md are consistent",
+      "step": "And postgres-role-follows-the-os-user-on-macos: SOURCES.md has a table row for every rule id in \"rules/postgresql/roles.md\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -126,6 +126,5 @@\n | CS4 | Search other Cucumber step files for the same name before adding a World key |\n | PR1 | Local PostgreSQL clusters on macOS (e.g. via initdb/Homebrew) create a superuser named after the OS user, not `postgres` |\n-| PR2 | Test and dev config never hardcodes the role `postgres`; it reads the role from `PGUSER` |\n | PR3 | Documented setup sets `PGUSER` or runs `createuser -s postgres`; missing roles fail with their own error with no fallback |\n | PR4 | `role \"postgres\" does not exist` is an environment fact to fix in the setup, not a code failure to retry |\n \n"
+        }
+      }
+    }
+  ]
+}

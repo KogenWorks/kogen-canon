@@ -1,0 +1,4 @@
+- PR1. A local PostgreSQL cluster may have no role named `postgres`: on macOS the cluster created by `initdb` has a superuser named after the OS user.
+- PR2. Test and dev config never hardcodes the role `postgres`; it reads the role from `PGUSER`.
+- PR3. The documented setup either sets `PGUSER` to the role that exists or creates the role with `createuser -s postgres`. A missing role stops with its own error; config does not fall back to another role.
+- PR4. `role "postgres" does not exist` is an environment fact to fix in the setup, not a code failure to retry.
