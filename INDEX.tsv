@@ -4,7 +4,7 @@ rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	165
 rules/any/config.md	any	config/**,*.env*	config,env,seed	70	rules	AG2:none	AG2:unknown
 rules/any/ci.md	any	.github/**,Makefile	ci,slow,pipeline,runner	270	rules	AI2:none;AI3:none;AI4:none	AI2:unknown;AI3:unknown;AI4:unknown
 rules/any/reuse.md	any	*.go,*.ex,*.exs	duplicate,reuse,module	162	rules	AR1:duplicate-code-block	AR1:unknown
-rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case	248	rules	ES1:none;ES3:none;ES6:none	ES1:unknown;ES3:unknown;ES6:yes
+rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case,sigil,heredoc,MismatchedDelimiterError	645	rules	ES1:none;ES3:none;ES6:none;ES7:none	ES1:unknown;ES3:unknown;ES6:yes;ES7:no
 rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTime,params	367	rules	EI1:none;EI3:none;EI4:grep String.to_integer(params	EI1:yes;EI3:unknown;EI4:unknown
 rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	329	rules	EE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none	EE2:no;EE3:yes;EE4:no;EE5:no
 rules/elixir/config.md	elixir	config/**,lib/**	get_env,compile_env,runtime.exs	140	rules	EN3:none;EN4:none	EN3:unknown;EN4:unknown

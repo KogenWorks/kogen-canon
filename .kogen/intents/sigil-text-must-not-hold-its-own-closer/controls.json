@@ -1,0 +1,69 @@
+{
+  "correct": {
+    "files": {
+      "rules/elixir/style.md": "- ES1. Generators and framework defaults come before invented set-up.\n- ES3. Struct type is `@type t :: %__MODULE__{}` without keys.\n- ES6. `with` for three or more failable steps; `case` over nested `if`; `if` for booleans, not `case true/false`.\n- ES7. Literal text that may contain brackets, quotes or parentheses goes in a heredoc (`\"\"\"` or `~S\"\"\"`), or in a sigil whose delimiter does not occur in the text; the closing delimiter of an uppercase sigil such as `~S(...)` cannot appear inside it and a backslash does not help (`MismatchedDelimiterError`, e.g. `~S(\"days\" (every N days))`); long fixed texts (prompts, templates, messages) always go in a heredoc.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -4,7 +4,7 @@\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n rules/any/reuse.md\tany\t*.go,*.ex,*.exs\tduplicate,reuse,module\t162\trules\tAR1:duplicate-code-block\tAR1:unknown\n-rules/elixir/style.md\telixir\t**/*.ex,**/*.exs\tspec,impl,struct,with,case\t248\trules\tES1:none;ES3:none;ES6:none\tES1:unknown;ES3:unknown;ES6:yes\n+rules/elixir/style.md\telixir\t**/*.ex,**/*.exs\tspec,impl,struct,with,case,sigil,heredoc,MismatchedDelimiterError\t665\trules\tES1:none;ES3:none;ES6:none\tES1:unknown;ES3:unknown;ES6:yes\n rules/elixir/idioms.md\telixir\t**/*.ex,**/*.exs\ttuple,defdelegate,Decimal,DateTime,params\t367\trules\tEI1:none;EI3:none;EI4:grep String.to_integer(params\tEI1:yes;EI3:unknown;EI4:unknown\n rules/elixir/errors.md\telixir\t**/*.ex,**/*.exs\trescue,raise,System.cmd,GenServer.call,timeout\t329\trules\tEE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none\tEE2:no;EE3:yes;EE4:no;EE5:no\n rules/elixir/config.md\telixir\tconfig/**,lib/**\tget_env,compile_env,runtime.exs\t140\trules\tEN3:none;EN4:none\tEN3:unknown;EN4:unknown\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -23,6 +23,7 @@\n | AI4 | skills optimize-ci |\n | ES3 | codegen developer.md; cursor_rules elixir_code_generation |\n | ES6 | codegen developer.md; cursor_rules elixir_error_handling |\n+| ES7 | sigil-text-must-not-hold-its-own-closer (closing delimiter inside uppercase sigil like ~S(...) fails with MismatchedDelimiterError; use heredoc or non-occurring delimiter) |\n | EI1 | codegen developer.md; elixirdrops \"contexts return tuples\" |\n | EI3 | elixirdrops \"Module Behind the Curtain\"; codegen developer.md |\n | EI4 | elixirdrops Integer.parse/Decimal/DateTime drops |\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "missing-heredoc-and-delimiter-rule",
+      "scenario": "ES7 in rules/elixir/style.md forbids sigil delimiter collisions and requires heredocs for long fixed texts",
+      "step": "Then sigil-text-must-not-hold-its-own-closer: \"rules/elixir/style.md\" defines rule \"ES7\" after \"ES6\" requiring heredocs or non-occurring sigil delimiters",
+      "files": {
+        "rules/elixir/style.md": "- ES1. Generators and framework defaults come before invented set-up.\n- ES3. Struct type is `@type t :: %__MODULE__{}` without keys.\n- ES6. `with` for three or more failable steps; `case` over nested `if`; `if` for booleans, not `case true/false`.\n- ES7. Avoid `MismatchedDelimiterError` by using `~S\"\"\"` heredoc.\n"
+      }
+    },
+    {
+      "name": "altered-existing-es6-line",
+      "scenario": "ES7 in rules/elixir/style.md forbids sigil delimiter collisions and requires heredocs for long fixed texts",
+      "step": "And sigil-text-must-not-hold-its-own-closer: \"rules/elixir/style.md\" keeps its three existing lines word for word:",
+      "files": {
+        "rules/elixir/style.md": "- ES1. Generators and framework defaults come before invented set-up.\n- ES3. Struct type is `@type t :: %__MODULE__{}` without keys.\n- ES6. Use `with` for failable steps and `case` over nested `if`.\n- ES7. Literal text that may contain brackets, quotes or parentheses goes in a heredoc (`\"\"\"` or `~S\"\"\"`), or in a sigil whose delimiter does not occur in the text; the closing delimiter of an uppercase sigil such as `~S(...)` cannot appear inside it and a backslash does not help (`MismatchedDelimiterError`, e.g. `~S(\"days\" (every N days))`); long fixed texts (prompts, templates, messages) always go in a heredoc.\n"
+      }
+    },
+    {
+      "name": "omits-es7-from-build-and-review",
+      "scenario": "kogen-canon rules delivers ES7 to Elixir projects in build and review only",
+      "step": "Then sigil-text-must-not-hold-its-own-closer: the \"mix.exs\" repository in phase \"build\" exits 0 and prints an \"ES7\" rule line containing \"MismatchedDelimiterError\"",
+      "files": {
+        "rules/elixir/style.md": "- ES1. Generators and framework defaults come before invented set-up.\n- ES3. Struct type is `@type t :: %__MODULE__{}` without keys.\n- ES6. `with` for three or more failable steps; `case` over nested `if`; `if` for booleans, not `case true/false`.\n"
+      }
+    },
+    {
+      "name": "leaks-es7-to-go-stack",
+      "scenario": "kogen-canon rules delivers ES7 to Elixir projects in build and review only",
+      "step": "And sigil-text-must-not-hold-its-own-closer: the \"go.mod\" repository in phases \"build\" and \"review\" exits 0 and prints neither \"ES7.\" nor \"MismatchedDelimiterError\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -4,7 +4,7 @@\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n rules/any/reuse.md\tany\t*.go,*.ex,*.exs\tduplicate,reuse,module\t162\trules\tAR1:duplicate-code-block\tAR1:unknown\n-rules/elixir/style.md\telixir\t**/*.ex,**/*.exs\tspec,impl,struct,with,case,sigil,heredoc,MismatchedDelimiterError\t665\trules\tES1:none;ES3:none;ES6:none\tES1:unknown;ES3:unknown;ES6:yes\n+rules/elixir/style.md\tany\t**/*.ex,**/*.exs\tspec,impl,struct,with,case,sigil,heredoc,MismatchedDelimiterError\t665\trules\tES1:none;ES3:none;ES6:none\tES1:unknown;ES3:unknown;ES6:yes\n rules/elixir/idioms.md\telixir\t**/*.ex,**/*.exs\ttuple,defdelegate,Decimal,DateTime,params\t367\trules\tEI1:none;EI3:none;EI4:grep String.to_integer(params\tEI1:yes;EI3:unknown;EI4:unknown\n rules/elixir/errors.md\telixir\t**/*.ex,**/*.exs\trescue,raise,System.cmd,GenServer.call,timeout\t329\trules\tEE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none\tEE2:no;EE3:yes;EE4:no;EE5:no\n rules/elixir/config.md\telixir\tconfig/**,lib/**\tget_env,compile_env,runtime.exs\t140\trules\tEN3:none;EN4:none\tEN3:unknown;EN4:unknown\n"
+        }
+      }
+    },
+    {
+      "name": "wrong-index-bytes-and-missing-keyword",
+      "scenario": "INDEX.tsv metadata and SOURCES.md row match the updated file",
+      "step": "Then sigil-text-must-not-hold-its-own-closer: the INDEX.tsv row of \"rules/elixir/style.md\" has the exact file byte count, keeps stack \"elixir\", globs \"**/*.ex,**/*.exs\" and kind \"rules\", and includes keywords \"spec,impl,struct,with,case,sigil,heredoc,MismatchedDelimiterError\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -4,7 +4,7 @@\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n rules/any/reuse.md\tany\t*.go,*.ex,*.exs\tduplicate,reuse,module\t162\trules\tAR1:duplicate-code-block\tAR1:unknown\n-rules/elixir/style.md\telixir\t**/*.ex,**/*.exs\tspec,impl,struct,with,case,sigil,heredoc,MismatchedDelimiterError\t665\trules\tES1:none;ES3:none;ES6:none\tES1:unknown;ES3:unknown;ES6:yes\n+rules/elixir/style.md\telixir\t**/*.ex,**/*.exs\tspec,impl,struct,with,case,sigil,heredoc\t248\trules\tES1:none;ES3:none;ES6:none\tES1:unknown;ES3:unknown;ES6:yes\n rules/elixir/idioms.md\telixir\t**/*.ex,**/*.exs\ttuple,defdelegate,Decimal,DateTime,params\t367\trules\tEI1:none;EI3:none;EI4:grep String.to_integer(params\tEI1:yes;EI3:unknown;EI4:unknown\n rules/elixir/errors.md\telixir\t**/*.ex,**/*.exs\trescue,raise,System.cmd,GenServer.call,timeout\t329\trules\tEE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none\tEE2:no;EE3:yes;EE4:no;EE5:no\n rules/elixir/config.md\telixir\tconfig/**,lib/**\tget_env,compile_env,runtime.exs\t140\trules\tEN3:none;EN4:none\tEN3:unknown;EN4:unknown\n"
+        }
+      }
+    },
+    {
+      "name": "missing-sources-row",
+      "scenario": "INDEX.tsv metadata and SOURCES.md row match the updated file",
+      "step": "And sigil-text-must-not-hold-its-own-closer: \"SOURCES.md\" has a table row for \"ES7\" and keeps rows for \"ES3, ES6\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -23,7 +23,6 @@\n | AI4 | skills optimize-ci |\n | ES3 | codegen developer.md; cursor_rules elixir_code_generation |\n | ES6 | codegen developer.md; cursor_rules elixir_error_handling |\n-| ES7 | sigil-text-must-not-hold-its-own-closer (closing delimiter inside uppercase sigil like ~S(...) fails with MismatchedDelimiterError; use heredoc or non-occurring delimiter) |\n | EI1 | codegen developer.md; elixirdrops \"contexts return tuples\" |\n | EI3 | elixirdrops \"Module Behind the Curtain\"; codegen developer.md |\n | EI4 | elixirdrops Integer.parse/Decimal/DateTime drops |\n"
+        }
+      }
+    }
+  ]
+}

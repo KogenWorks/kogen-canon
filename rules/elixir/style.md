@@ -1,3 +1,4 @@
 - ES1. Generators and framework defaults come before invented set-up.
 - ES3. Struct type is `@type t :: %__MODULE__{}` without keys.
 - ES6. `with` for three or more failable steps; `case` over nested `if`; `if` for booleans, not `case true/false`.
+- ES7. Literal text that may contain brackets, quotes or parentheses goes in a heredoc (`"""` or `~S"""`) or in a sigil whose delimiter does not occur in the text; an uppercase sigil such as `~S(...)` cannot hold its own closing delimiter and a backslash does not help (`MismatchedDelimiterError`, e.g. `~S(see (1))` fails). Long fixed texts (prompts, templates, messages) always go in a heredoc.

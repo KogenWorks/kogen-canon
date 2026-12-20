@@ -23,6 +23,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AI4 | skills optimize-ci |
 | ES3 | codegen developer.md; cursor_rules elixir_code_generation |
 | ES6 | codegen developer.md; cursor_rules elixir_error_handling |
+| ES7 | sigil-text-must-not-hold-its-own-closer (uppercase sigil delimiter collisions cause `MismatchedDelimiterError`; use heredocs `"""`/`~S"""` or a non-occurring delimiter) |
 | EI1 | codegen developer.md; elixirdrops "contexts return tuples" |
 | EI3 | elixirdrops "Module Behind the Curtain"; codegen developer.md |
 | EI4 | elixirdrops Integer.parse/Decimal/DateTime drops |
