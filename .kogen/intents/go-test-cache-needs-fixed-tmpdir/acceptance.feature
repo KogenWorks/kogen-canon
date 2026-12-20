@@ -44,5 +44,5 @@ Feature: Go test cache rule and slow-test recipe require fixed TMPDIR and GOCACH
 
   Scenario: INDEX.tsv byte counts and SOURCES.md rows match the updated files
     Then go-test-cache-needs-fixed-tmpdir: the INDEX.tsv row of "rules/go/tests.md" has the exact file byte count and keeps stack "go", globs "*_test.go", keywords "go test,t.Run,table,t.Parallel,TempDir" and kind "rules"
-    And go-test-cache-needs-fixed-tmpdir: the INDEX.tsv row of "recipes/go/fix-slow-or-flaky-go-tests.md" has the exact file byte count and keeps stack "go", globs "*_test.go", keywords "slow,flaky,race,Sleep" and kind "recipes"
+    And go-test-cache-needs-fixed-tmpdir: the INDEX.tsv row of "recipes/go/fix-slow-or-flaky-go-tests.md" has the exact file byte count and keeps stack "go", globs "*_test.go", keywords "slow,flaky,race,Sleep,ps -A,PATH" and kind "recipes"
     And go-test-cache-needs-fixed-tmpdir: "SOURCES.md" has a table row for "GT9" and keeps rows for "GT1, GT3, GT4, GT6, GT8"

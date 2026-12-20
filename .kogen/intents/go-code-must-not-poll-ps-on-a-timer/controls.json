@@ -1,0 +1,56 @@
+{
+  "correct": {
+    "files": {
+      "recipes/go/fix-slow-or-flaky-go-tests.md": "1. `go test -race -count=1 ./... -run X`; for flakes `-count=200 -run X`.\n2. Slowest: `go test -json ./... | jq -r 'select(.Elapsed>1)|[.Package,.Test,.Elapsed]|@tsv'`.\n3. Replace `time.Sleep` with a channel, `context` or deadline poll.\n4. Add `t.Parallel()` after removing shared package variables; use `t.TempDir()` for files.\n5. `t.Setenv` forbids `t.Parallel()`; pass the value in as a parameter instead.\n6. First check that repeated runs share one fixed `TMPDIR` and `GOCACHE` before timing or speeding up a Go suite, because a per-run `TMPDIR` defeats the `go test` cache (see `GT9` and `AI4`).\n7. When one package is much slower on one operating system, count calls to an external command such as `ps` in the code under test; code that runs `ps -A` on a ticker, in stop paths or in poll loops costs about 30 ms per call on macOS. Track children by pid (the process group or `Wait`) or ask `ps -p <pid>` for one process. To prove the share, put a shim named `ps` on `PATH` for one run and compare the package time with and without it.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -35,3 +35,3 @@\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n-recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t601\trecipes\t-\t-\n+recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep,ps -A,PATH\t1041\trecipes\t-\t-\n recipes/static-site/add-vite-page.md\tstatic-site\tvite.config.*,*.html\tsecond page,rollupOptions\t259\trecipes\t-\t-\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "step 7 omits ps -p <pid>",
+      "scenario": "kogen-canon rules delivers the updated Go slow-test recipe for a ps -A task",
+      "step": "Then go-code-must-not-poll-ps-on-a-timer: the task build run exits 0 and prints \"Recipe fix-slow-or-flaky-go-tests\" containing \"ps -p <pid>\"",
+      "files": {
+        "recipes/go/fix-slow-or-flaky-go-tests.md": "1. `go test -race -count=1 ./... -run X`; for flakes `-count=200 -run X`.\n2. Slowest: `go test -json ./... | jq -r 'select(.Elapsed>1)|[.Package,.Test,.Elapsed]|@tsv'`.\n3. Replace `time.Sleep` with a channel, `context` or deadline poll.\n4. Add `t.Parallel()` after removing shared package variables; use `t.TempDir()` for files.\n5. `t.Setenv` forbids `t.Parallel()`; pass the value in as a parameter instead.\n6. First check that repeated runs share one fixed `TMPDIR` and `GOCACHE` before timing or speeding up a Go suite, because a per-run `TMPDIR` defeats the `go test` cache (see `GT9` and `AI4`).\n7. When one package is much slower on one operating system, avoid polling `ps -A` on a ticker and prove the share with a shim named `ps` on `PATH`.\n"
+      }
+    },
+    {
+      "name": "step 7 omits shim on PATH guidance",
+      "scenario": "Step 7 of the Go slow-test recipe warns against polling ps -A and keeps steps 1 to 6",
+      "step": "And go-code-must-not-poll-ps-on-a-timer: step 7 of \"recipes/go/fix-slow-or-flaky-go-tests.md\" advises tracking children by pid or asking \"ps -p <pid>\" and proving the share with a shim on \"PATH\"",
+      "files": {
+        "recipes/go/fix-slow-or-flaky-go-tests.md": "1. `go test -race -count=1 ./... -run X`; for flakes `-count=200 -run X`.\n2. Slowest: `go test -json ./... | jq -r 'select(.Elapsed>1)|[.Package,.Test,.Elapsed]|@tsv'`.\n3. Replace `time.Sleep` with a channel, `context` or deadline poll.\n4. Add `t.Parallel()` after removing shared package variables; use `t.TempDir()` for files.\n5. `t.Setenv` forbids `t.Parallel()`; pass the value in as a parameter instead.\n6. First check that repeated runs share one fixed `TMPDIR` and `GOCACHE` before timing or speeding up a Go suite, because a per-run `TMPDIR` defeats the `go test` cache (see `GT9` and `AI4`).\n7. Avoid polling `ps -A` on a ticker; track children by pid or ask `ps -p <pid>` for one process instead of searching `PATH`.\n"
+      }
+    },
+    {
+      "name": "alters step 6 of the Go slow-test recipe",
+      "scenario": "Step 7 of the Go slow-test recipe warns against polling ps -A and keeps steps 1 to 6",
+      "step": "And go-code-must-not-poll-ps-on-a-timer: \"recipes/go/fix-slow-or-flaky-go-tests.md\" keeps steps 1 to 6 word for word:",
+      "files": {
+        "recipes/go/fix-slow-or-flaky-go-tests.md": "1. `go test -race -count=1 ./... -run X`; for flakes `-count=200 -run X`.\n2. Slowest: `go test -json ./... | jq -r 'select(.Elapsed>1)|[.Package,.Test,.Elapsed]|@tsv'`.\n3. Replace `time.Sleep` with a channel, `context` or deadline poll.\n4. Add `t.Parallel()` after removing shared package variables; use `t.TempDir()` for files.\n5. `t.Setenv` forbids `t.Parallel()`; pass the value in as a parameter instead.\n6. Share one fixed `TMPDIR` and `GOCACHE` before timing a Go suite.\n7. When one package is much slower on one operating system, count calls to an external command such as `ps` in the code under test; code that runs `ps -A` on a ticker, in stop paths or in poll loops costs about 30 ms per call on macOS. Track children by pid (the process group or `Wait`) or ask `ps -p <pid>` for one process. To prove the share, put a shim named `ps` on `PATH` for one run and compare the package time with and without it.\n"
+      }
+    },
+    {
+      "name": "omits ps -A keyword from INDEX.tsv",
+      "scenario": "INDEX.tsv row of the Go slow-test recipe lists new keywords and exact byte count",
+      "step": "Then go-code-must-not-poll-ps-on-a-timer: the INDEX.tsv row of \"recipes/go/fix-slow-or-flaky-go-tests.md\" has stack \"go\", globs \"*_test.go\", kind \"recipes\", exact file byte count, and keywords containing \"slow,flaky,race,Sleep,ps -A,PATH\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -35,3 +35,3 @@\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n-recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep,ps -A,PATH\t1041\trecipes\t-\t-\n+recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep,PATH\t1041\trecipes\t-\t-\n recipes/static-site/add-vite-page.md\tstatic-site\tvite.config.*,*.html\tsecond page,rollupOptions\t259\trecipes\t-\t-\n"
+        }
+      }
+    },
+    {
+      "name": "leaves INDEX.tsv byte count stale",
+      "scenario": "INDEX.tsv row of the Go slow-test recipe lists new keywords and exact byte count",
+      "step": "Then go-code-must-not-poll-ps-on-a-timer: the INDEX.tsv row of \"recipes/go/fix-slow-or-flaky-go-tests.md\" has stack \"go\", globs \"*_test.go\", kind \"recipes\", exact file byte count, and keywords containing \"slow,flaky,race,Sleep,ps -A,PATH\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -35,3 +35,3 @@\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n-recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep,ps -A,PATH\t1041\trecipes\t-\t-\n+recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep,ps -A,PATH\t601\trecipes\t-\t-\n recipes/static-site/add-vite-page.md\tstatic-site\tvite.config.*,*.html\tsecond page,rollupOptions\t259\trecipes\t-\t-\n"
+        }
+      }
+    }
+  ]
+}
