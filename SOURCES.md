@@ -92,6 +92,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | GT4 | observed kogen-loop (53 errors.Is) |
 | GT6 | general Go practice (weak, no owner source) |
 | GT8 | general Go practice (weak) |
+| GT9 | Go test cache keys on env vars read by tests (`os.TempDir()` reads `TMPDIR`); per-run `TMPDIR` defeats caching |
 | GC2 | general Go practice (weak) |
 | GC6 | general Go practice (weak) |
 | GC7 | general Go practice (weak) |

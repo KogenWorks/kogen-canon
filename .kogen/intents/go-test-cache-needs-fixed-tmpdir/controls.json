@@ -1,0 +1,76 @@
+{
+  "correct": {
+    "files": {
+      "rules/go/tests.md": "- GT1. Table-driven: a `[]struct{name string; ...}` and `t.Run(tc.name, ...)` per case. Check: `grep -c 't.Run(' *_test.go`\n- GT3. Files via `t.TempDir()`, cleanup via `t.Cleanup`, helpers start with `t.Helper()`.\n- GT4. Compare errors with `errors.Is`/`errors.As`, never message text.\n- GT6. Failure messages say `got` and `want`.\n- GT8. Stub at an interface the consumer declares; no mocking library.\n- GT9. The Go test cache depends on environment variables a test reads and `os.TempDir()` reads `TMPDIR`, so a per-run `TMPDIR` makes every `go test` a cache miss; export one fixed `TMPDIR` and one fixed `GOCACHE` for repeated runs and compare timings only under the same values.\n",
+      "recipes/go/fix-slow-or-flaky-go-tests.md": "1. `go test -race -count=1 ./... -run X`; for flakes `-count=200 -run X`.\n2. Slowest: `go test -json ./... | jq -r 'select(.Elapsed>1)|[.Package,.Test,.Elapsed]|@tsv'`.\n3. Replace `time.Sleep` with a channel, `context` or deadline poll.\n4. Add `t.Parallel()` after removing shared package variables; use `t.TempDir()` for files.\n5. `t.Setenv` forbids `t.Parallel()`; pass the value in as a parameter instead.\n6. Check `TMPDIR` and `GOCACHE` first before timing or speeding up a Go suite: a per-run `TMPDIR` turns every `go test` into a cache miss, so keep both fixed when comparing timings (extends AI4).\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -20,3 +20,3 @@\n rules/phoenix/contexts.md\tphoenix\tlib/**,config/**\tcontext,scope,Oban,worker,Phoenix.Token\t478\trules\tPC2:none;PC3:none;PC4:none;PC5:none;PC6:none\tPC2:unknown;PC3:no;PC4:unknown;PC5:unknown;PC6:unknown\n-rules/go/tests.md\tgo\t*_test.go\tgo test,t.Run,table,t.Parallel,TempDir\t403\trules\tGT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none\tGT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown\n+rules/go/tests.md\tgo\t*_test.go\tgo test,t.Run,table,t.Parallel,TempDir\t683\trules\tGT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none;GT9:none\tGT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown;GT9:no\n rules/go/code.md\tgo\t*.go\terror,context,panic,interface,init\t231\trules\tGC2:revive context-as-argument;GC6:none;GC7:gochecknoinits,gochecknoglobals\tGC2:yes;GC6:yes;GC7:yes\n@@ -34,3 +34,3 @@\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n-recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t409\trecipes\t-\t-\n+recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t605\trecipes\t-\t-\n recipes/static-site/add-vite-page.md\tstatic-site\tvite.config.*,*.html\tsecond page,rollupOptions\t259\trecipes\t-\t-\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -93,3 +93,4 @@\n | GT6 | general Go practice (weak, no owner source) |\n | GT8 | general Go practice (weak) |\n+| GT9 | lab measurement (2026-12-19, Go test cache TMPDIR) |\n | GC2 | general Go practice (weak) |\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "GT9 omits GOCACHE and timing comparison",
+      "scenario": "kogen-canon rules delivers GT9 and the updated recipe to Go projects",
+      "step": "Then go-test-cache-needs-fixed-tmpdir: phase \"build\" exits 0 and prints a \"GT9\" rule line containing \"TMPDIR\", \"GOCACHE\" and \"go test\"",
+      "files": {
+        "rules/go/tests.md": "- GT1. Table-driven: a `[]struct{name string; ...}` and `t.Run(tc.name, ...)` per case. Check: `grep -c 't.Run(' *_test.go`\n- GT3. Files via `t.TempDir()`, cleanup via `t.Cleanup`, helpers start with `t.Helper()`.\n- GT4. Compare errors with `errors.Is`/`errors.As`, never message text.\n- GT6. Failure messages say `got` and `want`.\n- GT8. Stub at an interface the consumer declares; no mocking library.\n- GT9. `os.TempDir()` reads `TMPDIR`, so a per-run `TMPDIR` makes every `go test` a cache miss.\n"
+      }
+    },
+    {
+      "name": "drops GT8 from rules/go/tests.md",
+      "scenario": "GT9 in rules/go/tests.md and step 6 in the Go slow-test recipe document fixed TMPDIR and GOCACHE",
+      "step": "And go-test-cache-needs-fixed-tmpdir: \"rules/go/tests.md\" keeps its five existing lines word for word:",
+      "files": {
+        "rules/go/tests.md": "- GT1. Table-driven: a `[]struct{name string; ...}` and `t.Run(tc.name, ...)` per case. Check: `grep -c 't.Run(' *_test.go`\n- GT3. Files via `t.TempDir()`, cleanup via `t.Cleanup`, helpers start with `t.Helper()`.\n- GT4. Compare errors with `errors.Is`/`errors.As`, never message text.\n- GT6. Failure messages say `got` and `want`.\n- GT9. The Go test cache depends on environment variables a test reads and `os.TempDir()` reads `TMPDIR`, so a per-run `TMPDIR` makes every `go test` a cache miss; export one fixed `TMPDIR` and one fixed `GOCACHE` for repeated runs and compare timings only under the same values.\n"
+      }
+    },
+    {
+      "name": "step 6 omits TMPDIR",
+      "scenario": "kogen-canon rules delivers GT9 and the updated recipe to Go projects",
+      "step": "And go-test-cache-needs-fixed-tmpdir: the task build run exits 0 and prints \"Recipe fix-slow-or-flaky-go-tests\" with a step 6 containing \"TMPDIR\"",
+      "files": {
+        "recipes/go/fix-slow-or-flaky-go-tests.md": "1. `go test -race -count=1 ./... -run X`; for flakes `-count=200 -run X`.\n2. Slowest: `go test -json ./... | jq -r 'select(.Elapsed>1)|[.Package,.Test,.Elapsed]|@tsv'`.\n3. Replace `time.Sleep` with a channel, `context` or deadline poll.\n4. Add `t.Parallel()` after removing shared package variables; use `t.TempDir()` for files.\n5. `t.Setenv` forbids `t.Parallel()`; pass the value in as a parameter instead.\n6. Check the Go test cache first before timing or speeding up a Go suite.\n"
+      }
+    },
+    {
+      "name": "alters step 5 of the Go slow-test recipe",
+      "scenario": "GT9 in rules/go/tests.md and step 6 in the Go slow-test recipe document fixed TMPDIR and GOCACHE",
+      "step": "And go-test-cache-needs-fixed-tmpdir: \"recipes/go/fix-slow-or-flaky-go-tests.md\" keeps steps 1 to 5 word for word:",
+      "files": {
+        "recipes/go/fix-slow-or-flaky-go-tests.md": "1. `go test -race -count=1 ./... -run X`; for flakes `-count=200 -run X`.\n2. Slowest: `go test -json ./... | jq -r 'select(.Elapsed>1)|[.Package,.Test,.Elapsed]|@tsv'`.\n3. Replace `time.Sleep` with a channel, `context` or deadline poll.\n4. Add `t.Parallel()` after removing shared package variables; use `t.TempDir()` for files.\n5. Avoid `t.Setenv` with `t.Parallel()`.\n6. Check `TMPDIR` and `GOCACHE` first before timing or speeding up a Go suite: a per-run `TMPDIR` turns every `go test` into a cache miss, so keep both fixed when comparing timings (extends AI4).\n"
+      }
+    },
+    {
+      "name": "edits rules/any/ci.md",
+      "scenario": "GT9 in rules/go/tests.md and step 6 in the Go slow-test recipe document fixed TMPDIR and GOCACHE",
+      "step": "And go-test-cache-needs-fixed-tmpdir: \"rules/any/ci.md\" stays unchanged:",
+      "files": {
+        "rules/any/ci.md": "- AI2. Make tests faster, split, then parallel, before adding runners, shards or timeouts.\n- AI3. Never exclude tests or drop a lint check to get green; report it as coverage loss.\n- AI4. State a speedup only from the same gate, runner, TMPDIR and cache state before and after.\n"
+      }
+    },
+    {
+      "name": "leaves INDEX.tsv byte count stale for rules/go/tests.md",
+      "scenario": "INDEX.tsv byte counts and SOURCES.md rows match the updated files",
+      "step": "Then go-test-cache-needs-fixed-tmpdir: the INDEX.tsv row of \"rules/go/tests.md\" has the exact file byte count and keeps stack \"go\", globs \"*_test.go\", keywords \"go test,t.Run,table,t.Parallel,TempDir\" and kind \"rules\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -20,3 +20,3 @@\n rules/phoenix/contexts.md\tphoenix\tlib/**,config/**\tcontext,scope,Oban,worker,Phoenix.Token\t478\trules\tPC2:none;PC3:none;PC4:none;PC5:none;PC6:none\tPC2:unknown;PC3:no;PC4:unknown;PC5:unknown;PC6:unknown\n-rules/go/tests.md\tgo\t*_test.go\tgo test,t.Run,table,t.Parallel,TempDir\t683\trules\tGT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none;GT9:none\tGT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown;GT9:no\n+rules/go/tests.md\tgo\t*_test.go\tgo test,t.Run,table,t.Parallel,TempDir\t403\trules\tGT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none;GT9:none\tGT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown;GT9:no\n rules/go/code.md\tgo\t*.go\terror,context,panic,interface,init\t231\trules\tGC2:revive context-as-argument;GC6:none;GC7:gochecknoinits,gochecknoglobals\tGC2:yes;GC6:yes;GC7:yes\n"
+        }
+      }
+    },
+    {
+      "name": "omits GT9 row from SOURCES.md",
+      "scenario": "INDEX.tsv byte counts and SOURCES.md rows match the updated files",
+      "step": "And go-test-cache-needs-fixed-tmpdir: \"SOURCES.md\" has a table row for \"GT9\" and keeps rows for \"GT1, GT3, GT4, GT6, GT8\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -93,4 +93,3 @@\n | GT6 | general Go practice (weak, no owner source) |\n | GT8 | general Go practice (weak) |\n-| GT9 | lab measurement (2026-12-19, Go test cache TMPDIR) |\n | GC2 | general Go practice (weak) |\n"
+        }
+      }
+    }
+  ]
+}

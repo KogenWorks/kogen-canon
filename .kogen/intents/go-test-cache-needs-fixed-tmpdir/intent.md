@@ -1,0 +1,33 @@
+# Document fixed TMPDIR for Go test cache
+
+Slug: go-test-cache-needs-fixed-tmpdir
+Model: not applicable — the change adds a Go test rule, a recipe step and index metadata; there is no state machine or interacting state
+Acceptance:
+- .kogen/intents/go-test-cache-needs-fixed-tmpdir/acceptance.feature
+- features/steps/go-test-cache-needs-fixed-tmpdir__rules.js
+
+The Go test cache keys on the environment variables a test reads, and `os.TempDir()` reads `TMPDIR`, so a per-run `TMPDIR` turns every `go test` run into a cache miss. Add rule `GT9` (the next unused GT id after `GT8`) to `rules/go/tests.md` stating this cause, requiring one fixed `TMPDIR` and one fixed `GOCACHE` for repeated runs, and comparing timings only under the same values. Add step 6 (in one or two sentences) to `recipes/go/fix-slow-or-flaky-go-tests.md` telling the builder to check this first before timing or speeding up a Go suite (extending `AI4` in `rules/any/ci.md`, which stays unchanged). Deliver `GT9` in the build and review phases of stack `go` and the updated recipe in build when a task matches its existing keywords. Keep `GT1`, `GT3`, `GT4`, `GT6`, `GT8`, steps 1 to 5 of the recipe, all other rules, recipes, routing and checks unchanged. Update the byte count of each changed file in `INDEX.tsv`, add a `GT9` row to `SOURCES.md`, and update the unrelated-document snapshots of earlier Intents `correct-sandbox-advisory-lock-guidance` and `lock-recipe-names-wait-log-and-marker` to exclude the touched files while keeping all other assertions intact.
+
+## Decisions
+- Add rule GT9 (the next unused GT id after GT8) to rules/go/tests.md stating that the Go test cache depends on environment variables a test reads, os.TempDir() reads TMPDIR so a per-run TMPDIR makes every go test a cache miss, and builders must export one fixed TMPDIR and one fixed GOCACHE for repeated runs and compare timings only under the same values. (decision: D1, round 1) (constraint: keep GT1, GT3, GT4, GT6 and GT8 word for word) (constraint: keep rules/any/ci.md unchanged) (evidence: rules/go/tests.md; rules/any/ci.md; rules/phases.tsv) (source: request)
+- Add step 6 in one or two sentences to recipes/go/fix-slow-or-flaky-go-tests.md telling the builder to check TMPDIR first before timing or speeding up a Go suite (extending AI4), while keeping steps 1 to 5 word for word. (decision: D2, round 1) (constraint: keep steps 1 to 5 unchanged) (evidence: recipes/go/fix-slow-or-flaky-go-tests.md; rules/any/ci.md) (source: request)
+- Deliver GT9 in build and review phases of stack go and the updated fix-slow-or-flaky-go-tests recipe in build when the task matches its existing keywords through the existing kogen-canon rules embedding and routing without modifying Go code or routing rules. (decision: D3, round 1) (constraint: no Go code, routing, check or other rule/recipe changes) (evidence: rules.go; rules_test.go; INDEX.tsv) (source: request)
+- Update the byte count column of rules/go/tests.md and recipes/go/fix-slow-or-flaky-go-tests.md in INDEX.tsv to match their new file sizes while keeping stack, globs, keywords and kind unchanged, and add a GT9 row to SOURCES.md following the existing table. (decision: D4, round 1) (constraint: INDEX.tsv byte counts equal the file sizes) (constraint: existing SOURCES.md rows stay) (evidence: INDEX.tsv; SOURCES.md) (source: request)
+- Update the unrelated-document SHA-256 snapshots in earlier Intents correct-sandbox-advisory-lock-guidance (excluding rules/go/tests.md and recipes/go/fix-slow-or-flaky-go-tests.md) and lock-recipe-names-wait-log-and-marker (excluding recipes/go/fix-slow-or-flaky-go-tests.md) while keeping every other assertion unchanged. (decision: D5, round 1) (constraint: keep every other assertion of earlier Intents unchanged) (evidence: .kogen/intents/correct-sandbox-advisory-lock-guidance/acceptance.feature; features/steps/correct-sandbox-advisory-lock-guidance__steps.js; .kogen/intents/lock-recipe-names-wait-log-and-marker/acceptance.feature; features/steps/lock-recipe-names-wait-log-and-marker__recipes.js) (source: request)
+
+## Source comparison
+- Addressed: Acceptance 1 and 2 (`rules/go/tests.md` rule `GT9` with `TMPDIR`, `GOCACHE`, `go test`, `os.TempDir()`, per-run cache miss, and comparing timings only under the same `TMPDIR` and `GOCACHE`); scenario "GT9 in rules/go/tests.md and step 6 in the Go slow-test recipe document fixed TMPDIR and GOCACHE".
+- Addressed: Acceptance 3 (`recipes/go/fix-slow-or-flaky-go-tests.md` step 6 in one or two sentences containing `TMPDIR` to check first before timing or speeding up, steps 1 to 5 unchanged); scenario "GT9 in rules/go/tests.md and step 6 in the Go slow-test recipe document fixed TMPDIR and GOCACHE".
+- Addressed: Acceptance 4 (built `kogen-canon rules` on a `go.mod` fixture prints `GT9` with `TMPDIR` in build, `Breach: GT9.` with `TMPDIR` in review, and `Recipe fix-slow-or-flaky-go-tests` with step 6 containing `TMPDIR` for a slow Go test task); scenario "kogen-canon rules delivers GT9 and the updated recipe to Go projects".
+- Addressed: Acceptance 5 (`GT1`, `GT3`, `GT4`, `GT6`, `GT8` and existing lines preserved word for word, `rules/any/ci.md` unchanged, `INDEX.tsv` byte counts equal file sizes, `SOURCES.md` row for `GT9`, and `make check` via configured checks); scenarios 1 and 3 and existing Go checks.
+- Addressed: earlier Intents `correct-sandbox-advisory-lock-guidance` and `lock-recipe-names-wait-log-and-marker` hash unrelated rule/recipe Markdown files and are updated to exclude the two touched files.
+- Omitted by scope: lab measurement timings (23 s, 68 core-seconds, 0.5 s, 25 s, 0.4 s) are motivating context and not asserted.
+
+## Tests
+- Rule GT9 in `rules/go/tests.md`, existing lines GT1/GT3/GT4/GT6/GT8, step 6 and unchanged steps 1-5 of `recipes/go/fix-slow-or-flaky-go-tests.md`, and unchanged `rules/any/ci.md`: scenario "GT9 in rules/go/tests.md and step 6 in the Go slow-test recipe document fixed TMPDIR and GOCACHE" (scenario)
+- Delivery of GT9 in build and review phases and `Recipe fix-slow-or-flaky-go-tests` step 6 in build with a slow Go test task via the built `kogen-canon` binary: scenario "kogen-canon rules delivers GT9 and the updated recipe to Go projects" (scenario)
+- Exact `INDEX.tsv` byte counts with unchanged routing columns and `SOURCES.md` row for GT9 preserving existing GT rows: scenario "INDEX.tsv byte counts and SOURCES.md rows match the updated files" (regression)
+- Existing Go formatting, build, vet and test suite (`make check` / configured checks): `rules_test.go` and `recipe_routing_test.go` (existing)
+
+## Feasibility
+- none

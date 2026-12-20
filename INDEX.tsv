@@ -18,7 +18,7 @@ rules/phoenix/migrations.md	phoenix	priv/repo/migrations/**	migration,references
 rules/phoenix/liveview.md	phoenix	lib/**/*_live*.ex,lib/**/*.heex,lib/**/*_web/**	LiveView,mount,assign,stream,phx-	858	rules	PL1:none;PL2:none;PL3:none;PL4:compiler (attr);PL5:none;PL6:none;PL7:none;PL8:OptimumCredo ToggleOnlyHandleEvent partial;PL9:compiler (~p);PL10:none	PL1:yes;PL2:no;PL3:no;PL4:yes;PL5:no;PL6:no;PL7:unknown;PL8:no;PL9:yes;PL10:yes
 rules/phoenix/liveview-tests.md	phoenix	test/**/*_live_test.exs,test/**/live/**	LiveView,render_click,element,live(	543	rules	PV1:none;PV2:none;PV3:none;PV4:none;PV5:none;PV6:none;PV7:none	PV1:no;PV2:no;PV3:no;PV4:unknown;PV5:no;PV6:unknown;PV7:unknown
 rules/phoenix/contexts.md	phoenix	lib/**,config/**	context,scope,Oban,worker,Phoenix.Token	478	rules	PC2:none;PC3:none;PC4:none;PC5:none;PC6:none	PC2:unknown;PC3:no;PC4:unknown;PC5:unknown;PC6:unknown
-rules/go/tests.md	go	*_test.go	go test,t.Run,table,t.Parallel,TempDir	403	rules	GT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none	GT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown
+rules/go/tests.md	go	*_test.go	go test,t.Run,table,t.Parallel,TempDir	690	rules	GT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none	GT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown
 rules/go/code.md	go	*.go	error,context,panic,interface,init	231	rules	GC2:revive context-as-argument;GC6:none;GC7:gochecknoinits,gochecknoglobals	GC2:yes;GC6:yes;GC7:yes
 rules/static-site/build.md	static-site	package.json,vite.config.*,*.html,src/**	Tailwind,Vite,static,page,build	632	rules	WB2:none;WB4:none;WB5:none;WB6:none;WB7:none;WB8:none;WB9:none	WB2:yes;WB4:unknown;WB5:yes;WB6:unknown;WB7:unknown;WB8:unknown;WB9:unknown
 recipes/phoenix/move-suite-to-sql-sandbox.md	phoenix	test/**,config/test.exs	sandbox,DataCase,database clone,slow suite	3865	recipes	-	-
@@ -32,7 +32,7 @@ recipes/elixir/serialize-shared-state-with-groups.md	elixir	test/**	put_env,grou
 recipes/elixir/reproduce-flaky-test.md	elixir	test/**	flaky,seed,repeat-until-failure	403	recipes	-	-
 recipes/elixir/stub-http-with-req-test.md	elixir	test/**,config/test.exs	Req.Test,HTTP,stub	331	recipes	-	-
 recipes/go/table-driven-tests.md	go	*_test.go	table-driven,t.Run	339	recipes	-	-
-recipes/go/fix-slow-or-flaky-go-tests.md	go	*_test.go	slow,flaky,race,Sleep	409	recipes	-	-
+recipes/go/fix-slow-or-flaky-go-tests.md	go	*_test.go	slow,flaky,race,Sleep	601	recipes	-	-
 recipes/static-site/add-vite-page.md	static-site	vite.config.*,*.html	second page,rollupOptions	259	recipes	-	-
 checks/any.md	any	**/*	checks	816	checks	-	-
 checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	2443	checks	-	-
