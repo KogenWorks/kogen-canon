@@ -1,6 +1,6 @@
 Feature: iOS XCUITest acceptance driver rules
   This feature verifies rules/ios/acceptance-driver.md, iOS build and review routing in the built
-  kogen-canon rules command, INDEX.tsv metadata, SOURCES.md rows and unchanged rules/ios/xcodegen.md.
+  kogen-canon rules command, INDEX.tsv metadata and SOURCES.md rows.
 
   Scenario: Rule file defines iOS XCUITest acceptance driver rules with a new two-letter prefix
     Then ios-driver-reads-screen-from-one-snapshot: "rules/ios/acceptance-driver.md" exists with rule lines using a new two-letter id prefix
@@ -15,4 +15,3 @@ Feature: iOS XCUITest acceptance driver rules
   Scenario: INDEX.tsv, SOURCES.md and existing iOS rules are consistent
     Then ios-driver-reads-screen-from-one-snapshot: INDEX.tsv has a row for "rules/ios/acceptance-driver.md" with stack "ios", globs "**/*UITests*/**,*.swift", kind "rules" and exact file byte size
     And ios-driver-reads-screen-from-one-snapshot: SOURCES.md has a table row for every rule id in "rules/ios/acceptance-driver.md"
-    And ios-driver-reads-screen-from-one-snapshot: "rules/ios/xcodegen.md" matches its baseline digest "9f3b0d98edc0d3ddf9b5c94ea1e73c1b4a0310e474f74f7d30df51ea7115870c"

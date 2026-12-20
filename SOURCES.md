@@ -117,6 +117,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | IX6 | XcodeGen project.yml template settings checked with Xcode 27.2 (ENABLE_USER_SCRIPT_SANDBOXING: YES) |
 | IX7 | XcodeGen project.yml template settings checked with Xcode 27.2 (current iOS deploymentTarget) |
 | IX8 | XcodeGen project.yml template settings checked with Xcode 27.2 (verify against built app Info.plist) |
+| IX9 | App Transport Security local networking exception (`NSAppTransportSecurity` with `NSAllowsLocalNetworking: YES` in `info.properties` on the app target in `project.yml`, never `NSAllowsArbitraryLoads`) for iOS simulator tests calling a local HTTP stand-in server |
 | ID1 | XCUITest acceptance driver reads screen from one snapshot (`snapshot()`) or by `accessibilityIdentifier` |
 | ID2 | XCUITest acceptance driver never walks a live element query (e.g. `allElementsBoundByIndex`) while elements can disappear (`Failed to get matching snapshot`) |
 | ID3 | XCUITest acceptance driver reports every value read in one pass at the end; app side gives each value a stable identifier |

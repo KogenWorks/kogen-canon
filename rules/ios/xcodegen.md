@@ -6,3 +6,4 @@
 - IX6. Declare `ENABLE_USER_SCRIPT_SANDBOXING: YES` on the app target in `project.yml`; XcodeGen defaults it to `NO`.
 - IX7. Declare a current iOS `deploymentTarget` in `project.yml`, not XcodeGen's default `17.0`.
 - IX8. Verify the app target settings against the built app's `Info.plist`, not the project file (settings checked with Xcode 27.2).
+- IX9. When simulator tests call a local stand-in server over plain HTTP, declare `NSAppTransportSecurity` with `NSAllowsLocalNetworking: YES` in `info.properties` on the app target in `project.yml`; `NSAllowsLocalNetworking` allows local addresses only so real servers stay HTTPS-only, and never use `NSAllowsArbitraryLoads`.
