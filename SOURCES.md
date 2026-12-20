@@ -8,6 +8,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AC4 | core.md prefs ("stay in scope") |
 | AC5 | cursor_rules elixir_error_handling; elixir_ci |
 | AC7 | codegen developer.md ("grep fn usage before removing") |
+| AC8 | api-meaning-change-updates-old-scenarios (when a change gives a header, field or status code a new meaning, grep and update broken acceptance scenarios and tests in the same change) |
 | AT1 | codegen testing.md (regression test) |
 | AT2 | codegen testing.md (behavior not loading); LiveView tests |
 | AT3 | codegen testing.md (tautological count) |

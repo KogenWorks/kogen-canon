@@ -1,0 +1,69 @@
+{
+  "correct": {
+    "files": {
+      "rules/any/code.md": "- AC2. No fallback, default or retry that hides a failure; let it raise or return the error. Required input missing means stop.\n- AC4. Change only what the request needs; no extra files, options or abstractions.\n- AC5. Never hardcode a value so a test passes.\n- AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.\n- AC8. When a change gives a header, field or status code a new meaning, search the existing acceptance scenarios and tests for uses that the new meaning breaks and change them in the same change; grep the header, field name or status in the scenarios, tests, examples and docs (for example, a change id reused by two requests).\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,5 +1,5 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n-rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t370\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n+rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t699\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1657\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -8,6 +8,7 @@\n | AC4 | core.md prefs (\"stay in scope\") |\n | AC5 | cursor_rules elixir_error_handling; elixir_ci |\n | AC7 | codegen developer.md (\"grep fn usage before removing\") |\n+| AC8 | api-meaning-change-updates-old-scenarios (when a change gives a header, field or status code a new meaning, search existing acceptance scenarios and tests and update broken uses in the same change) |\n | AT1 | codegen testing.md (regression test) |\n | AT2 | codegen testing.md (behavior not loading); LiveView tests |\n | AT3 | codegen testing.md (tautological count) |\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "omits new meaning and change id",
+      "scenario": "AC8 in rules/any/code.md requires updating scenarios on new meanings",
+      "step": "Then api-meaning-change-updates-old-scenarios: \"rules/any/code.md\" defines rule \"AC8\" after \"AC7\" requiring searching and updating scenarios and tests on new meanings",
+      "files": {
+        "rules/any/code.md": "- AC2. No fallback, default or retry that hides a failure; let it raise or return the error. Required input missing means stop.\n- AC4. Change only what the request needs; no extra files, options or abstractions.\n- AC5. Never hardcode a value so a test passes.\n- AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.\n- AC8. When a change updates a header, field or status code, grep the scenarios and tests and update them in the same change.\n"
+      }
+    },
+    {
+      "name": "omits grep search and same change requirement",
+      "scenario": "AC8 in rules/any/code.md requires updating scenarios on new meanings",
+      "step": "Then api-meaning-change-updates-old-scenarios: \"rules/any/code.md\" defines rule \"AC8\" after \"AC7\" requiring searching and updating scenarios and tests on new meanings",
+      "files": {
+        "rules/any/code.md": "- AC2. No fallback, default or retry that hides a failure; let it raise or return the error. Required input missing means stop.\n- AC4. Change only what the request needs; no extra files, options or abstractions.\n- AC5. Never hardcode a value so a test passes.\n- AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.\n- AC8. When a change gives a header, field or status code a new meaning, review acceptance scenarios and tests for examples such as a reused change id.\n"
+      }
+    },
+    {
+      "name": "drops an existing AC rule line",
+      "scenario": "AC8 in rules/any/code.md requires updating scenarios on new meanings",
+      "step": "And api-meaning-change-updates-old-scenarios: \"rules/any/code.md\" keeps its four existing lines word for word:",
+      "files": {
+        "rules/any/code.md": "- AC2. No fallback, default or retry that hides a failure; let it raise or return the error. Required input missing means stop.\n- AC4. Change only what the request needs; no extra files, options or abstractions.\n- AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.\n- AC8. When a change gives a header, field or status code a new meaning, search the existing acceptance scenarios and tests for uses that the new meaning breaks and change them in the same change; grep the header, field name or status in the scenarios, tests, examples and docs (for example, a change id reused by two requests).\n"
+      }
+    },
+    {
+      "name": "uses wrong stack in INDEX.tsv so Elixir does not receive AC8",
+      "scenario": "kogen-canon rules delivers AC8 to Go and Elixir projects in build and review",
+      "step": "Then api-meaning-change-updates-old-scenarios: both repositories in phase \"build\" exit 0 and print an \"AC8\" rule line containing \"new meaning\" and \"change id\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,5 +1,5 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n-rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t699\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n+rules/any/code.md\tgo\t**/*\tchange,comment,fallback,remove,scope\t699\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1657\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n"
+        }
+      }
+    },
+    {
+      "name": "leaves stale INDEX.tsv byte count",
+      "scenario": "INDEX.tsv byte count and SOURCES.md row match the updated file",
+      "step": "Then api-meaning-change-updates-old-scenarios: the INDEX.tsv row of \"rules/any/code.md\" has the exact file byte count and keeps stack \"any\", globs \"**/*\", keywords \"change,comment,fallback,remove,scope\" and kind \"rules\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,5 +1,5 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n-rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t699\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n+rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t370\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1657\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n"
+        }
+      }
+    },
+    {
+      "name": "omits AC8 row in SOURCES.md",
+      "scenario": "INDEX.tsv byte count and SOURCES.md row match the updated file",
+      "step": "And api-meaning-change-updates-old-scenarios: \"SOURCES.md\" has a table row for \"AC8\" and keeps rows for \"AC2, AC4, AC5, AC7\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -8,7 +8,6 @@\n | AC4 | core.md prefs (\"stay in scope\") |\n | AC5 | cursor_rules elixir_error_handling; elixir_ci |\n | AC7 | codegen developer.md (\"grep fn usage before removing\") |\n-| AC8 | api-meaning-change-updates-old-scenarios (when a change gives a header, field or status code a new meaning, search existing acceptance scenarios and tests and update broken uses in the same change) |\n | AT1 | codegen testing.md (regression test) |\n | AT2 | codegen testing.md (behavior not loading); LiveView tests |\n | AT3 | codegen testing.md (tautological count) |\n"
+        }
+      }
+    }
+  ]
+}
