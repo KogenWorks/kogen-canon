@@ -1,0 +1,84 @@
+{
+  "correct": {
+    "files": {
+      "rules/cucumber/step-files.md": "- CS1. Every step file of the repository loads into every run and shares one `World`; every untagged `After` or other hook runs after every scenario of every feature, including those of other files.\n- CS2. Keep state across steps under a `World` key carrying the feature's own slug or in variables of the step file's own module; never use a generic key such as `repos`, `state` or `fixtures`.\n- CS3. A hook (`After`, etc.) cleans up only what its own file created and tolerates other shapes under the `World` (a missing key, an object, a list) instead of assuming one and throwing `object is not iterable`.\n- CS4. Before adding a `World` key, search the other step files for the same name.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -67,3 +67,4 @@\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t644\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n+rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t690\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -118,4 +118,8 @@\n | ID1 | XCUITest acceptance driver reads screen from one snapshot (`snapshot()`) or by `accessibilityIdentifier` |\n | ID2 | XCUITest acceptance driver never walks a live element query (e.g. `allElementsBoundByIndex`) while elements can disappear (`Failed to get matching snapshot`) |\n | ID3 | XCUITest acceptance driver reports every value read in one pass at the end; app side gives each value a stable identifier |\n+| CS1 | Cucumber step files share one World and untagged hooks run after every scenario across all features |\n+| CS2 | Cucumber scenario state belongs under a feature-slug World key or module variables, not generic keys (`repos`, `state`, `fixtures`) |\n+| CS3 | Cucumber hooks clean up only their own file's state and tolerate other shapes under World instead of throwing `object is not iterable` |\n+| CS4 | Search other Cucumber step files for the same name before adding a World key |\n \n"
+      },
+      "rules_test.go": {
+        "patch": "--- a/rules_test.go\n+++ b/rules_test.go\n@@ -243,3 +243,3 @@\n \t\t{[]string{\"lib/shop/orders.ex\"}, []string{\"rules/any/code.md\", \"rules/any/reuse.md\", \"rules/elixir/style.md\", \"rules/elixir/idioms.md\", \"rules/elixir/errors.md\", \"rules/elixir/config.md\", \"rules/elixir/otp.md\", \"rules/phoenix/ecto.md\", \"rules/phoenix/contexts.md\", \"rules/phoenix/suite-speed.md\"}},\n-\t\t{[]string{\"test/orders_live_test.exs\"}, []string{\"rules/any/code.md\", \"rules/any/tests.md\", \"rules/any/reuse.md\", \"rules/elixir/style.md\", \"rules/elixir/idioms.md\", \"rules/elixir/errors.md\", \"rules/elixir/exunit.md\", \"rules/elixir/exunit-stubs.md\", \"rules/phoenix/sandbox.md\", \"rules/phoenix/sandbox-setup.md\", \"rules/phoenix/liveview-tests.md\", \"rules/phoenix/suite-speed.md\"}},\n+\t\t{[]string{\"test/orders_live_test.exs\"}, []string{\"rules/any/code.md\", \"rules/any/tests.md\", \"rules/any/reuse.md\", \"rules/elixir/style.md\", \"rules/elixir/idioms.md\", \"rules/elixir/errors.md\", \"rules/elixir/exunit.md\", \"rules/elixir/exunit-stubs.md\", \"rules/phoenix/sandbox.md\", \"rules/phoenix/sandbox-setup.md\", \"rules/phoenix/liveview-tests.md\", \"rules/phoenix/suite-speed.md\", \"rules/cucumber/step-files.md\"}},\n \t} {\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "duplicate-prefix",
+      "scenario": "Rule file defines Cucumber step-file rules with a new two-letter prefix",
+      "step": "Then cucumber-step-files-share-world-and-hooks: \"rules/cucumber/step-files.md\" exists with rule lines using a new two-letter id prefix",
+      "files": {
+        "rules/cucumber/step-files.md": "- AT1. Every step file of the repository loads into every run and shares one `World`; every untagged `After` or other hook runs after every scenario of every feature, including those of other files.\n- AT2. Keep state across steps under a `World` key carrying the feature's own slug or in variables of the step file's own module; never use a generic key such as `repos`, `state` or `fixtures`.\n- AT3. A hook (`After`, etc.) cleans up only what its own file created and tolerates other shapes under the `World` (a missing key, an object, a list) instead of assuming one and throwing `object is not iterable`.\n- AT4. Before adding a `World` key, search the other step files for the same name.\n"
+      }
+    },
+    {
+      "name": "missing-cleanup-and-slug-guidance",
+      "scenario": "Rule file defines Cucumber step-file rules with a new two-letter prefix",
+      "step": "And cucumber-step-files-share-world-and-hooks: \"rules/cucumber/step-files.md\" states the shared World, slug-scoped state, safe hook cleanup and key search rules",
+      "files": {
+        "rules/cucumber/step-files.md": "- CS1. Every step file of the repository loads into every run and shares one `World`.\n- CS2. Avoid `After` hook collisions.\n"
+      }
+    },
+    {
+      "name": "wrong-stack-in-index",
+      "scenario": "kogen-canon rules hands the step-file rules to stack cucumber in build and review only",
+      "step": "Then cucumber-step-files-share-world-and-hooks: the Cucumber fixture prints the step-file rules containing \"object is not iterable\" in build and as \"Breach:\" lines in review",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -68,3 +68,3 @@\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t644\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n-rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t690\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n+rules/cucumber/step-files.md\tgo\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t690\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n"
+        }
+      }
+    },
+    {
+      "name": "leaks-to-go-stack",
+      "scenario": "kogen-canon rules hands the step-file rules to stack cucumber in build and review only",
+      "step": "And cucumber-step-files-share-world-and-hooks: the Go fixture prints neither \"object is not iterable\" nor any step-file rule in build or review",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -68,3 +68,3 @@\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t644\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n-rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t690\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n+rules/cucumber/step-files.md\tany\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t690\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n"
+        }
+      }
+    },
+    {
+      "name": "wrong-byte-size",
+      "scenario": "INDEX.tsv, SOURCES.md and README.md are consistent",
+      "step": "Then cucumber-step-files-share-world-and-hooks: INDEX.tsv has a row for \"rules/cucumber/step-files.md\" with stack \"cucumber\", globs \"features/**,test/**,tests/**\", kind \"rules\" and exact file byte size",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -68,3 +68,3 @@\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t644\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n-rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t690\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n+rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t999\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n"
+        }
+      }
+    },
+    {
+      "name": "missing-sources-row",
+      "scenario": "INDEX.tsv, SOURCES.md and README.md are consistent",
+      "step": "And cucumber-step-files-share-world-and-hooks: SOURCES.md has a table row for every rule id in \"rules/cucumber/step-files.md\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -120,6 +120,5 @@\n | ID3 | XCUITest acceptance driver reports every value read in one pass at the end; app side gives each value a stable identifier |\n | CS1 | Cucumber step files share one World and untagged hooks run after every scenario across all features |\n-| CS2 | Cucumber scenario state belongs under a feature-slug World key or module variables, not generic keys (`repos`, `state`, `fixtures`) |\n | CS3 | Cucumber hooks clean up only their own file's state and tolerate other shapes under World instead of throwing `object is not iterable` |\n | CS4 | Search other Cucumber step files for the same name before adding a World key |\n \n"
+        }
+      }
+    },
+    {
+      "name": "removed-cucumber-route-in-readme",
+      "scenario": "INDEX.tsv, SOURCES.md and README.md are consistent",
+      "step": "And cucumber-step-files-share-world-and-hooks: README.md still lists the Cucumber route",
+      "files": {
+        "README.md": {
+          "patch": "--- a/README.md\n+++ b/README.md\n@@ -20,3 +20,2 @@\n | PostgreSQL | postgrex in Mix, pgx or lib/pq in Go, pg or postgres in npm |\n-| Cucumber | Godog in Go, @cucumber/cucumber in npm or a reference to that package in scripts/cucumber-tools.sh or scripts/check-cucumber.js |\n | iOS | Regular `project.yml` with a line starting with `targets:`, or regular `project.pbxproj` |\n"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+- CS1. Every step file of the repository loads into every run and shares one World; every untagged hook (including `After`) runs after every scenario of every feature, including those of other files.
+- CS2. State kept across steps lives under a World key that carries the feature's own slug, or in variables of the step file's own module, never under a generic key such as `repos`, `state` or `fixtures`.
+- CS3. An `After` hook cleans up only what its own file created, and tolerates other shapes under the World (a missing key, an object, a list) instead of assuming one (which throws `object is not iterable`).
+- CS4. Before adding a World key, search the other step files for the same name.

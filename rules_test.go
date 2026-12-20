@@ -241,7 +241,7 @@ func TestRulesFiles(t *testing.T) {
 		{[]string{"main.go"}, []string{"rules/any/code.md", "rules/any/reuse.md", "rules/go/code.md"}},
 		{[]string{"pkg/store_test.go", "main.go"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/any/reuse.md", "rules/go/tests.md", "rules/go/code.md"}},
 		{[]string{"lib/shop/orders.ex"}, []string{"rules/any/code.md", "rules/any/reuse.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/config.md", "rules/elixir/otp.md", "rules/phoenix/ecto.md", "rules/phoenix/contexts.md", "rules/phoenix/suite-speed.md"}},
-		{[]string{"test/orders_live_test.exs"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/any/reuse.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/exunit.md", "rules/elixir/exunit-stubs.md", "rules/phoenix/sandbox.md", "rules/phoenix/sandbox-setup.md", "rules/phoenix/liveview-tests.md", "rules/phoenix/suite-speed.md"}},
+		{[]string{"test/orders_live_test.exs"}, []string{"rules/any/code.md", "rules/any/tests.md", "rules/any/reuse.md", "rules/elixir/style.md", "rules/elixir/idioms.md", "rules/elixir/errors.md", "rules/elixir/exunit.md", "rules/elixir/exunit-stubs.md", "rules/phoenix/sandbox.md", "rules/phoenix/sandbox-setup.md", "rules/phoenix/liveview-tests.md", "rules/phoenix/suite-speed.md", "rules/cucumber/step-files.md"}},
 	} {
 		var want bytes.Buffer
 		for _, p := range tc.paths {
