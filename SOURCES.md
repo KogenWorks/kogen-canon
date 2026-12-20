@@ -13,6 +13,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AT3 | codegen testing.md (tautological count) |
 | AT7 | skills optimize-ci (known-bad control) |
 | AT8 | elixirdrops Req.Test; optimum_credo HttpClientInTest |
+| AT10 | zero-tests-run-is-not-a-pass (zero executed tests with exit code 0 is not a pass) |
 | AG2 | codegen _core.md (seeds) |
 | AI2 | skills optimize-ci |
 | AI3 | skills optimize-ci |

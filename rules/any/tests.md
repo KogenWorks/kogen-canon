@@ -4,3 +4,4 @@
 - AT7. A trimmed or rewritten test must still fail against a deliberately broken implementation.
 - AT8. Tests do not touch the network, the real clock or the working directory of other tests; stub at the boundary.
 - AT9. Tests and tooling write temporary files under the environment temp directory (`TMPDIR`, `System.tmp_dir!/0`, `t.TempDir()`), never a hard-coded `/tmp`.
+- AT10. A test run that executed zero tests is not a pass, and exit code 0 alone is not enough; parse the test command summary and fail when the executed count is 0 (it must be above zero) or add one real test before saying tests pass (watch for `NO TESTS RAN`, `no test files`, `Executed 0 tests`, and a Rails run of 0 tests).
