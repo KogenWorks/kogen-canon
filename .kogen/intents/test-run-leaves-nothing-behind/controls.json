@@ -1,0 +1,83 @@
+{
+  "correct": {
+    "files": {
+      "recipes/elixir/test-run-leaves-nothing-behind.md": "1. Register cleanup with `ExUnit.after_suite/1`. Callbacks run last-registered first, so register the run directory removal first and the PostgreSQL server stop after it.\n2. `ExUnit.after_suite/1` does not run on `SIGKILL`, so start a watcher as a separate shell process given the owner pid, the `pg_ctl` path and the run directory; when the owner dies, it runs `pg_ctl` with `-m immediate` to stop the server and removes the run directory.\n3. Give every other VM or OS process the tests start the same owner-pid watcher. Never end a whole process group, because that can end the test runner.\n4. Check cleanup: run one throwaway test file with an empty `TMPDIR`, `kill -9` the runner once the server is up, and within 10 s verify no `postgres -D` process for that folder remains, no child survives, and an unrelated folder placed in `TMPDIR` beforehand is still present.\n",
+      "rules/elixir/exunit.md": "- EX1. Tests run in parallel by default; keep modules `async: true`.\n- EX2. Tests that share global state (app env, named ETS, files, env vars) share one ExUnit `group:` and stay `async: true`; do not make the whole suite serial.\n- EX3. Start processes with `start_supervised!/1`, not `start_link` plus `on_exit`.\n- EX4. `on_exit` runs in another process; capture the test pid first and do not use `self()`.\n- EX5. Inside a test, do not put a short or default time limit on a wait that only reads process state or looks something up (for example `:sys.get_state(pid, :infinity)` instead of `:sys.get_state(pid)`); the ExUnit test timeout is the guard against a real hang — remove inner limits, never raise them (this does not change the bounded barrier waits of race tests in step 4 of `recipes/ecto/isolate-sandbox-owners.md`).\n- EX6. A test run that starts its own PostgreSQL or other processes stops them and removes its folder on every exit, including SIGKILL; see `recipes/elixir/test-run-leaves-nothing-behind.md`.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -10,5 +10,5 @@\n rules/elixir/config.md\telixir\tconfig/**,lib/**\tget_env,compile_env,runtime.exs\t140\trules\tEN3:none;EN4:none\tEN3:unknown;EN4:unknown\n rules/elixir/otp.md\telixir\tlib/**/*.ex\tGenServer,Task,Supervisor,Registry,init\t460\trules\tEO1:none;EO2:none;EO3:none;EO4:none;EO5:none;EO6:none\tEO1:unknown;EO2:yes;EO3:yes;EO4:yes;EO5:no;EO6:no\n-rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t831\trules\tEX1:exunit-serial-without-reason partial;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none\tEX1:no;EX2:no;EX3:no;EX4:unknown\n+rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t1023\trules\tEX1:exunit-serial-without-reason partial;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none\tEX1:no;EX2:no;EX3:no;EX4:unknown\n rules/elixir/exunit-stubs.md\telixir\ttest/**,*_test.exs\tcapture_log,Req.Test,Mox,flaky,describe\t432\trules\tEY1:none;EY2:none;EY3:none;EY4:none;EY5:none\tEY1:no;EY2:no;EY3:no;EY4:no;EY5:no\n rules/phoenix/sandbox.md\tphoenix\ttest/**,config/test.exs,test/support/**\tDataCase,ConnCase,sandbox,Repo,test database,clone\t709\trules\tPS1:ls+grep;PS2:grep;PS3:grep;PS4:none;PS5:grep\tPS1:no;PS2:no;PS3:no;PS4:no;PS5:no\n@@ -31,5 +31,6 @@\n recipes/elixir/serialize-shared-state-with-groups.md\telixir\ttest/**\tput_env,group,global state\t1749\trecipes\t-\t-\n recipes/elixir/reproduce-flaky-test.md\telixir\ttest/**\tflaky,seed,repeat-until-failure\t403\trecipes\t-\t-\n recipes/elixir/stub-http-with-req-test.md\telixir\ttest/**,config/test.exs\tReq.Test,HTTP,stub\t331\trecipes\t-\t-\n+recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t871\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t601\trecipes\t-\t-\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -39,6 +39,7 @@\n | EX3 | elixirdrops start_supervised! |\n | EX4 | elixirdrops on_exit self() |\n | EX5 | no-short-inner-timeout-in-test-waits (`:sys.get_state/1` 5 s default timeout under lock or scheduler contention; ExUnit test timeout guards hangs) |\n+| EX6 | test-run-leaves-nothing-behind (PostgreSQL and child process cleanup on every exit including SIGKILL) |\n | EY1 | elixirdrops capture_log specific; codegen testing.md |\n | EY2 | elixirdrops Req.Test; codegen req-test recipe |\n | EY3 | elixirdrops describe blocks; optimum_credo |\n"
+      },
+      "rules_test.go": {
+        "patch": "--- a/rules_test.go\n+++ b/rules_test.go\n@@ -186,6 +186,6 @@\n \tif err := os.WriteFile(task, []byte(\"Fix ON_EXIT and CONTEXT and interfaces\"), 0644); err != nil {\n \t\tt.Fatal(err)\n \t}\n-\twantIDs := []string{\"GC2\", \"GC6\", \"GC7\", \"EX4\", \"EX5\", \"GT1\", \"GT3\", \"GT4\", \"ES1\", \"EX1\", \"EX2\", \"EX3\"}\n+\twantIDs := []string{\"GC2\", \"GC6\", \"GC7\", \"EX4\", \"EX5\", \"EX6\", \"GT1\", \"GT3\", \"GT4\", \"ES1\", \"EX1\", \"EX2\", \"EX3\"}\n \tfor _, phase := range []string{\"build\", \"review\"} {\n \t\tgot := rulesRun(t, root, \"--task\", task, \"--phase\", phase)\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "omits last-registered-first and no-process-group-kill guidance from recipe",
+      "scenario": "Recipe and ExUnit rule document cleanup on every exit including SIGKILL",
+      "step": "Then test-run-leaves-nothing-behind: \"recipes/elixir/test-run-leaves-nothing-behind.md\" exists and covers after_suite order, owner-pid watcher, no process-group kill and SIGKILL verification",
+      "files": {
+        "recipes/elixir/test-run-leaves-nothing-behind.md": "1. Register cleanup with `ExUnit.after_suite/1`.\n2. Start a watcher given the owner pid, `pg_ctl` path and run directory; when the owner dies on SIGKILL, run `pg_ctl` with `-m immediate` and remove the run directory.\n3. Check cleanup: run one throwaway test file with an empty `TMPDIR`, `kill -9` the runner once the server is up, and within 10 s verify no `postgres -D` process remains and an unrelated folder is still present.\n"
+      }
+    },
+    {
+      "name": "omits test-run-leaves-nothing-behind name from EX6",
+      "scenario": "Recipe and ExUnit rule document cleanup on every exit including SIGKILL",
+      "step": "And test-run-leaves-nothing-behind: \"rules/elixir/exunit.md\" defines rule \"EX6\" requiring cleanup on every exit including SIGKILL and naming \"test-run-leaves-nothing-behind\"",
+      "files": {
+        "rules/elixir/exunit.md": "- EX1. Tests run in parallel by default; keep modules `async: true`.\n- EX2. Tests that share global state (app env, named ETS, files, env vars) share one ExUnit `group:` and stay `async: true`; do not make the whole suite serial.\n- EX3. Start processes with `start_supervised!/1`, not `start_link` plus `on_exit`.\n- EX4. `on_exit` runs in another process; capture the test pid first and do not use `self()`.\n- EX5. Inside a test, do not put a short or default time limit on a wait that only reads process state or looks something up (for example `:sys.get_state(pid, :infinity)` instead of `:sys.get_state(pid)`); the ExUnit test timeout is the guard against a real hang — remove inner limits, never raise them (this does not change the bounded barrier waits of race tests in step 4 of `recipes/ecto/isolate-sandbox-owners.md`).\n- EX6. A test run that starts its own PostgreSQL or other processes stops them and removes its folder on every exit, including SIGKILL.\n"
+      }
+    },
+    {
+      "name": "drops an existing EX rule line from exunit.md",
+      "scenario": "Recipe and ExUnit rule document cleanup on every exit including SIGKILL",
+      "step": "And test-run-leaves-nothing-behind: \"rules/elixir/exunit.md\" keeps its five existing lines word for word:",
+      "files": {
+        "rules/elixir/exunit.md": "- EX1. Tests run in parallel by default; keep modules `async: true`.\n- EX2. Tests that share global state (app env, named ETS, files, env vars) share one ExUnit `group:` and stay `async: true`; do not make the whole suite serial.\n- EX3. Start processes with `start_supervised!/1`, not `start_link` plus `on_exit`.\n- EX5. Inside a test, do not put a short or default time limit on a wait that only reads process state or looks something up (for example `:sys.get_state(pid, :infinity)` instead of `:sys.get_state(pid)`); the ExUnit test timeout is the guard against a real hang — remove inner limits, never raise them (this does not change the bounded barrier waits of race tests in step 4 of `recipes/ecto/isolate-sandbox-owners.md`).\n- EX6. A test run that starts its own PostgreSQL or other processes stops them and removes its folder on every exit, including SIGKILL; see `recipes/elixir/test-run-leaves-nothing-behind.md`.\n"
+      }
+    },
+    {
+      "name": "uses wrong stack for recipe in INDEX.tsv so build omits it",
+      "scenario": "kogen-canon rules routes EX6 and the recipe for Elixir projects",
+      "step": "Then test-run-leaves-nothing-behind: phase \"build\" exits 0 and prints \"EX6.\" and \"Recipe test-run-leaves-nothing-behind:\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -32,5 +32,5 @@\n recipes/elixir/reproduce-flaky-test.md\telixir\ttest/**\tflaky,seed,repeat-until-failure\t403\trecipes\t-\t-\n recipes/elixir/stub-http-with-req-test.md\telixir\ttest/**,config/test.exs\tReq.Test,HTTP,stub\t331\trecipes\t-\t-\n-recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t871\trecipes\t-\t-\n+recipes/elixir/test-run-leaves-nothing-behind.md\tgo\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t871\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t601\trecipes\t-\t-\n"
+        }
+      }
+    },
+    {
+      "name": "leaves stale recipe byte count in INDEX.tsv",
+      "scenario": "INDEX.tsv byte counts and SOURCES.md row stay current",
+      "step": "Then test-run-leaves-nothing-behind: INDEX.tsv has a row for \"recipes/elixir/test-run-leaves-nothing-behind.md\" with stack \"elixir\", globs \"test/**\", kind \"recipes\" and the exact file byte count",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -32,5 +32,5 @@\n recipes/elixir/reproduce-flaky-test.md\telixir\ttest/**\tflaky,seed,repeat-until-failure\t403\trecipes\t-\t-\n recipes/elixir/stub-http-with-req-test.md\telixir\ttest/**,config/test.exs\tReq.Test,HTTP,stub\t331\trecipes\t-\t-\n-recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t871\trecipes\t-\t-\n+recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t100\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n recipes/go/fix-slow-or-flaky-go-tests.md\tgo\t*_test.go\tslow,flaky,race,Sleep\t601\trecipes\t-\t-\n"
+        }
+      }
+    },
+    {
+      "name": "leaves stale exunit.md byte count in INDEX.tsv",
+      "scenario": "INDEX.tsv byte counts and SOURCES.md row stay current",
+      "step": "And test-run-leaves-nothing-behind: INDEX.tsv keeps the row of \"rules/elixir/exunit.md\" with stack \"elixir\", globs \"test/**,*_test.exs\", keywords \"async,group,start_supervised,on_exit\", kind \"rules\" and the exact file byte count",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -10,5 +10,5 @@\n rules/elixir/config.md\telixir\tconfig/**,lib/**\tget_env,compile_env,runtime.exs\t140\trules\tEN3:none;EN4:none\tEN3:unknown;EN4:unknown\n rules/elixir/otp.md\telixir\tlib/**/*.ex\tGenServer,Task,Supervisor,Registry,init\t460\trules\tEO1:none;EO2:none;EO3:none;EO4:none;EO5:none;EO6:none\tEO1:unknown;EO2:yes;EO3:yes;EO4:yes;EO5:no;EO6:no\n-rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t1023\trules\tEX1:exunit-serial-without-reason partial;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none\tEX1:no;EX2:no;EX3:no;EX4:unknown\n+rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t831\trules\tEX1:exunit-serial-without-reason partial;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none\tEX1:no;EX2:no;EX3:no;EX4:unknown\n rules/elixir/exunit-stubs.md\telixir\ttest/**,*_test.exs\tcapture_log,Req.Test,Mox,flaky,describe\t432\trules\tEY1:none;EY2:none;EY3:none;EY4:none;EY5:none\tEY1:no;EY2:no;EY3:no;EY4:no;EY5:no\n rules/phoenix/sandbox.md\tphoenix\ttest/**,config/test.exs,test/support/**\tDataCase,ConnCase,sandbox,Repo,test database,clone\t709\trules\tPS1:ls+grep;PS2:grep;PS3:grep;PS4:none;PS5:grep\tPS1:no;PS2:no;PS3:no;PS4:no;PS5:no\n"
+        }
+      }
+    },
+    {
+      "name": "omits EX6 row in SOURCES.md",
+      "scenario": "INDEX.tsv byte counts and SOURCES.md row stay current",
+      "step": "And test-run-leaves-nothing-behind: \"SOURCES.md\" has a table row for \"EX6\" and keeps rows for \"EX2, EX3, EX4, EX5\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -39,7 +39,6 @@\n | EX3 | elixirdrops start_supervised! |\n | EX4 | elixirdrops on_exit self() |\n | EX5 | no-short-inner-timeout-in-test-waits (`:sys.get_state/1` 5 s default timeout under lock or scheduler contention; ExUnit test timeout guards hangs) |\n-| EX6 | test-run-leaves-nothing-behind (PostgreSQL and child process cleanup on every exit including SIGKILL) |\n | EY1 | elixirdrops capture_log specific; codegen testing.md |\n | EY2 | elixirdrops Req.Test; codegen req-test recipe |\n | EY3 | elixirdrops describe blocks; optimum_credo |\n"
+        }
+      }
+    }
+  ]
+}

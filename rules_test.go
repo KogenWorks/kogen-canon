@@ -187,7 +187,7 @@ func TestRulesTaskOrder(t *testing.T) {
 	if err := os.WriteFile(task, []byte("Fix ON_EXIT and CONTEXT and interfaces"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	wantIDs := []string{"GC2", "GC6", "GC7", "EX4", "EX5", "GT1", "GT3", "GT4", "ES1", "EX1", "EX2", "EX3"}
+	wantIDs := []string{"GC2", "GC6", "GC7", "EX4", "EX5", "EX6", "GT1", "GT3", "GT4", "ES1", "EX1", "EX2", "EX3"}
 	for _, phase := range []string{"build", "review"} {
 		got := rulesRun(t, root, "--task", task, "--phase", phase)
 		if len(got) < len(wantIDs) {

@@ -3,3 +3,4 @@
 - EX3. Start processes with `start_supervised!/1`, not `start_link` plus `on_exit`.
 - EX4. `on_exit` runs in another process; capture the test pid first and do not use `self()`.
 - EX5. Inside a test, do not put a short or default time limit on a wait that only reads process state or looks something up (for example `:sys.get_state(pid, :infinity)` instead of `:sys.get_state(pid)`); the ExUnit test timeout is the guard against a real hang — remove inner limits, never raise them (this does not change the bounded barrier waits of race tests in step 4 of `recipes/ecto/isolate-sandbox-owners.md`).
+- EX6. A test run that starts its own PostgreSQL or other processes stops them and removes its folder on every exit, including SIGKILL; see recipe `test-run-leaves-nothing-behind`.

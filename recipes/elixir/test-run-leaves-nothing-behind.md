@@ -1,0 +1,4 @@
+1. Register `ExUnit.after_suite/1` cleanup in `test/test_helper.exs`; callbacks run last-registered first, so register the run-directory removal first and the server stop (`pg_ctl stop`) after it.
+2. `after_suite` does not run on SIGKILL, so start a watcher as a separate shell process given the owner pid (the test runner), the `pg_ctl` path and the run directory: it waits until the owner is dead, runs `pg_ctl -D <dir>/data -m immediate stop` to stop the server, then removes the run directory.
+3. Give every other VM or OS process the tests start the same owner-pid watcher; never end a whole process group, because that can end the runner itself.
+4. Verify with one throwaway test file: set an empty `TMPDIR`, put an unrelated folder in it, run `mix test`, and run `kill -9` on the runner once the server is up. Within 10 s expect no `postgres -D` process for that folder, no surviving child process, and the unrelated folder still present.

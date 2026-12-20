@@ -171,7 +171,7 @@ Then(P + 'all other recipes match the Shape snapshot:', T, function (digest) {
   const hash = createHash('sha256');
   for (const file of fs.readdirSync('recipes', { recursive: true }).filter(name => name.endsWith('.md')).sort()) {
     const relative = 'recipes/' + file.split(path.sep).join('/');
-    if (relative === RECIPE || relative === 'recipes/go/fix-slow-or-flaky-go-tests.md' || relative === 'recipes/ecto/isolate-sandbox-owners.md') continue;
+    if (relative === RECIPE || relative === 'recipes/go/fix-slow-or-flaky-go-tests.md' || relative === 'recipes/ecto/isolate-sandbox-owners.md' || relative === 'recipes/elixir/test-run-leaves-nothing-behind.md') continue;
     hash.update(relative + '\0' + fs.readFileSync(relative, 'utf8') + '\0');
   }
   assert.equal(hash.digest('hex'), digest.trim(), 'another recipe file changed');

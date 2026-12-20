@@ -40,6 +40,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | EX3 | elixirdrops start_supervised! |
 | EX4 | elixirdrops on_exit self() |
 | EX5 | no-short-inner-timeout-in-test-waits (`:sys.get_state/1` 5 s default timeout under lock or scheduler contention; ExUnit test timeout guards hangs) |
+| EX6 | test-run-leaves-nothing-behind (orphan PostgreSQL servers and leftover run folders after SIGKILL) |
 | EY1 | elixirdrops capture_log specific; codegen testing.md |
 | EY2 | elixirdrops Req.Test; codegen req-test recipe |
 | EY3 | elixirdrops describe blocks; optimum_credo |

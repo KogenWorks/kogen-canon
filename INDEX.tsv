@@ -9,7 +9,7 @@ rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTim
 rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	329	rules	EE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none	EE2:no;EE3:yes;EE4:no;EE5:no
 rules/elixir/config.md	elixir	config/**,lib/**	get_env,compile_env,runtime.exs	140	rules	EN3:none;EN4:none	EN3:unknown;EN4:unknown
 rules/elixir/otp.md	elixir	lib/**/*.ex	GenServer,Task,Supervisor,Registry,init	460	rules	EO1:none;EO2:none;EO3:none;EO4:none;EO5:none;EO6:none	EO1:unknown;EO2:yes;EO3:yes;EO4:yes;EO5:no;EO6:no
-rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	831	rules	EX1:exunit-serial-without-reason partial;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none	EX1:no;EX2:no;EX3:no;EX4:unknown
+rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	1012	rules	EX1:exunit-serial-without-reason partial;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none	EX1:no;EX2:no;EX3:no;EX4:unknown
 rules/elixir/exunit-stubs.md	elixir	test/**,*_test.exs	capture_log,Req.Test,Mox,flaky,describe	432	rules	EY1:none;EY2:none;EY3:none;EY4:none;EY5:none	EY1:no;EY2:no;EY3:no;EY4:no;EY5:no
 rules/phoenix/sandbox.md	phoenix	test/**,config/test.exs,test/support/**	DataCase,ConnCase,sandbox,Repo,test database,clone	709	rules	PS1:ls+grep;PS2:grep;PS3:grep;PS4:none;PS5:grep	PS1:no;PS2:no;PS3:no;PS4:no;PS5:no
 rules/phoenix/sandbox-setup.md	phoenix	test/**,config/test.exs	sandbox,start_owner,allow,partition,factory,doctest	558	rules	PU1:none;PU2:none;PU3:none;PU4:none;PU5:grep	PU1:no;PU2:no;PU3:no;PU4:no;PU5:unknown
@@ -31,6 +31,7 @@ recipes/elixir/split-slow-test-module.md	elixir	test/**	slow module,split,descri
 recipes/elixir/serialize-shared-state-with-groups.md	elixir	test/**	put_env,group,global state	1749	recipes	-	-
 recipes/elixir/reproduce-flaky-test.md	elixir	test/**	flaky,seed,repeat-until-failure	403	recipes	-	-
 recipes/elixir/stub-http-with-req-test.md	elixir	test/**,config/test.exs	Req.Test,HTTP,stub	331	recipes	-	-
+recipes/elixir/test-run-leaves-nothing-behind.md	elixir	test/**	initdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders	946	recipes	-	-
 recipes/go/table-driven-tests.md	go	*_test.go	table-driven,t.Run	339	recipes	-	-
 recipes/go/fix-slow-or-flaky-go-tests.md	go	*_test.go	slow,flaky,race,Sleep	601	recipes	-	-
 recipes/static-site/add-vite-page.md	static-site	vite.config.*,*.html	second page,rollupOptions	259	recipes	-	-
