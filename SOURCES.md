@@ -123,6 +123,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | ID1 | XCUITest acceptance driver reads screen from one snapshot (`snapshot()`) or by `accessibilityIdentifier` |
 | ID2 | XCUITest acceptance driver never walks a live element query (e.g. `allElementsBoundByIndex`) while elements can disappear (`Failed to get matching snapshot`) |
 | ID3 | XCUITest acceptance driver reports every value read in one pass at the end; app side gives each value a stable identifier |
+| ID4 | XCUITest acceptance driver finds every control by `accessibilityIdentifier`, never by label or visible text (such as `app.buttons["Retry"]`); label is compared only as a value after finding by identifier; app side gives every control a stable identifier without visible text |
 | CS1 | Cucumber step files share one World and untagged hooks (including `After`) run after every scenario of every feature |
 | CS2 | Cucumber step-file cross-step state belongs under a slug-scoped World key or module variables, never generic keys (`repos`, `state`, `fixtures`) |
 | CS3 | Cucumber `After` hooks clean up only what their own file created and tolerate other shapes under the World instead of throwing `object is not iterable` |
