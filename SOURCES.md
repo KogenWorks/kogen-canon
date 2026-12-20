@@ -14,6 +14,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AT7 | skills optimize-ci (known-bad control) |
 | AT8 | elixirdrops Req.Test; optimum_credo HttpClientInTest |
 | AT10 | zero-tests-run-is-not-a-pass (zero executed tests with exit code 0 is not a pass) |
+| AT11 | unix-socket-path-limit-short-tmpdir (Unix domain socket path limit is 104 bytes on macOS and 108 on Linux; deep TMPDIR causes `{:error, :einval}`) |
 | AG2 | codegen _core.md (seeds) |
 | AI2 | skills optimize-ci |
 | AI3 | skills optimize-ci |

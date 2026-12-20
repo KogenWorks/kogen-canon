@@ -5,3 +5,4 @@
 - AT8. Tests do not touch the network, the real clock or the working directory of other tests; stub at the boundary.
 - AT9. Tests and tooling write temporary files under the environment temp directory (`TMPDIR`, `System.tmp_dir!/0`, `t.TempDir()`), never a hard-coded `/tmp`.
 - AT10. A test run that executed zero tests is not a pass, and exit code 0 alone is not enough; parse the test command summary and fail when the executed count is 0 (it must be above zero) or add one real test before saying tests pass (watch for `NO TESTS RAN`, `no test files`, `Executed 0 tests`, and a Rails run of 0 tests).
+- AT11. A Unix domain socket path is limited to 104 bytes on macOS and 108 on Linux; a deep `TMPDIR` makes tests that create sockets (daemons, PostgreSQL socket directories, runtime tests) fail with `{:error, :einval}`, so keep `TMPDIR` short (for example, a symlink to a short path).

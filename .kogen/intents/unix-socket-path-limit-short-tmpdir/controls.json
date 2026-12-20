@@ -1,0 +1,69 @@
+{
+  "correct": {
+    "files": {
+      "rules/any/tests.md": "- AT1. A bug fix adds a test that fails without the fix.\n- AT2. Assert behavior a user or caller sees, not implementation or that a page loaded.\n- AT3. Never assert a value computed from the same source as the code under test (`len(x) == (len(x)-y)+y`); assert a literal.\n- AT7. A trimmed or rewritten test must still fail against a deliberately broken implementation.\n- AT8. Tests do not touch the network, the real clock or the working directory of other tests; stub at the boundary.\n- AT9. Tests and tooling write temporary files under the environment temp directory (`TMPDIR`, `System.tmp_dir!/0`, `t.TempDir()`), never a hard-coded `/tmp`.\n- AT10. A test run that executed zero tests is not a pass, and exit code 0 alone is not enough; parse the test command summary and fail when the executed count is 0 (it must be above zero) or add one real test before saying tests pass (watch for `NO TESTS RAN`, `no test files`, `Executed 0 tests`, and a Rails run of 0 tests).\n- AT11. A Unix domain socket path is limited to 104 bytes on macOS and 108 on Linux; a deep `TMPDIR` makes tests that create sockets (daemons, PostgreSQL socket directories, runtime tests) fail with `{:error, :einval}`; keep `TMPDIR` short, for example a symlink to a short path.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,6 +1,6 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t370\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n-rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t973\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n+rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1253\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n rules/any/reuse.md\tany\t*.go,*.ex,*.exs\tduplicate,reuse,module\t162\trules\tAR1:duplicate-code-block\tAR1:unknown\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -14,6 +14,7 @@\n | AT7 | skills optimize-ci (known-bad control) |\n | AT8 | elixirdrops Req.Test; optimum_credo HttpClientInTest |\n | AT10 | zero-tests-run-is-not-a-pass (zero executed tests with exit code 0 is not a pass) |\n+| AT11 | unix-socket-path-limit-short-tmpdir (12 Elixir Runtime tests failed with {:error, :einval} under a ~100-byte TMPDIR) |\n | AG2 | codegen _core.md (seeds) |\n | AI2 | skills optimize-ci |\n | AI3 | skills optimize-ci |\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "omits {:error, :einval} and socket byte limits",
+      "scenario": "AT11 in rules/any/tests.md warns about socket path limits and short TMPDIR",
+      "step": "Then unix-socket-path-limit-short-tmpdir: \"rules/any/tests.md\" defines rule \"AT11\" after \"AT9\" warning about socket path limits and keeping TMPDIR short",
+      "files": {
+        "rules/any/tests.md": "- AT1. A bug fix adds a test that fails without the fix.\n- AT2. Assert behavior a user or caller sees, not implementation or that a page loaded.\n- AT3. Never assert a value computed from the same source as the code under test (`len(x) == (len(x)-y)+y`); assert a literal.\n- AT7. A trimmed or rewritten test must still fail against a deliberately broken implementation.\n- AT8. Tests do not touch the network, the real clock or the working directory of other tests; stub at the boundary.\n- AT9. Tests and tooling write temporary files under the environment temp directory (`TMPDIR`, `System.tmp_dir!/0`, `t.TempDir()`), never a hard-coded `/tmp`.\n- AT10. A test run that executed zero tests is not a pass, and exit code 0 alone is not enough; parse the test command summary and fail when the executed count is 0 (it must be above zero) or add one real test before saying tests pass (watch for `NO TESTS RAN`, `no test files`, `Executed 0 tests`, and a Rails run of 0 tests).\n- AT11. Keep `TMPDIR` short for tests that create Unix domain sockets on macOS and Linux.\n"
+      }
+    },
+    {
+      "name": "omits keeping TMPDIR short",
+      "scenario": "AT11 in rules/any/tests.md warns about socket path limits and short TMPDIR",
+      "step": "Then unix-socket-path-limit-short-tmpdir: \"rules/any/tests.md\" defines rule \"AT11\" after \"AT9\" warning about socket path limits and keeping TMPDIR short",
+      "files": {
+        "rules/any/tests.md": "- AT1. A bug fix adds a test that fails without the fix.\n- AT2. Assert behavior a user or caller sees, not implementation or that a page loaded.\n- AT3. Never assert a value computed from the same source as the code under test (`len(x) == (len(x)-y)+y`); assert a literal.\n- AT7. A trimmed or rewritten test must still fail against a deliberately broken implementation.\n- AT8. Tests do not touch the network, the real clock or the working directory of other tests; stub at the boundary.\n- AT9. Tests and tooling write temporary files under the environment temp directory (`TMPDIR`, `System.tmp_dir!/0`, `t.TempDir()`), never a hard-coded `/tmp`.\n- AT10. A test run that executed zero tests is not a pass, and exit code 0 alone is not enough; parse the test command summary and fail when the executed count is 0 (it must be above zero) or add one real test before saying tests pass (watch for `NO TESTS RAN`, `no test files`, `Executed 0 tests`, and a Rails run of 0 tests).\n- AT11. A Unix domain socket path is limited to 104 bytes on macOS and 108 on Linux; a deep `TMPDIR` makes tests that create sockets (daemons, PostgreSQL socket directories, runtime tests) fail with `{:error, :einval}`.\n"
+      }
+    },
+    {
+      "name": "drops an existing AT rule line",
+      "scenario": "AT11 in rules/any/tests.md warns about socket path limits and short TMPDIR",
+      "step": "And unix-socket-path-limit-short-tmpdir: \"rules/any/tests.md\" keeps its seven existing lines word for word:",
+      "files": {
+        "rules/any/tests.md": "- AT1. A bug fix adds a test that fails without the fix.\n- AT2. Assert behavior a user or caller sees, not implementation or that a page loaded.\n- AT3. Never assert a value computed from the same source as the code under test (`len(x) == (len(x)-y)+y`); assert a literal.\n- AT7. A trimmed or rewritten test must still fail against a deliberately broken implementation.\n- AT9. Tests and tooling write temporary files under the environment temp directory (`TMPDIR`, `System.tmp_dir!/0`, `t.TempDir()`), never a hard-coded `/tmp`.\n- AT10. A test run that executed zero tests is not a pass, and exit code 0 alone is not enough; parse the test command summary and fail when the executed count is 0 (it must be above zero) or add one real test before saying tests pass (watch for `NO TESTS RAN`, `no test files`, `Executed 0 tests`, and a Rails run of 0 tests).\n- AT11. A Unix domain socket path is limited to 104 bytes on macOS and 108 on Linux; a deep `TMPDIR` makes tests that create sockets (daemons, PostgreSQL socket directories, runtime tests) fail with `{:error, :einval}`; keep `TMPDIR` short, for example a symlink to a short path.\n"
+      }
+    },
+    {
+      "name": "uses wrong stack in INDEX.tsv so Elixir does not receive AT11",
+      "scenario": "kogen-canon rules delivers AT11 to Go and Elixir projects in build and review",
+      "step": "Then unix-socket-path-limit-short-tmpdir: both repositories in phase \"build\" exit 0 and print an \"AT11\" rule line containing \"{:error, :einval}\", \"104\" and \"108\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,6 +1,6 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t370\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n-rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1253\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n+rules/any/tests.md\tgo\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1253\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n rules/any/reuse.md\tany\t*.go,*.ex,*.exs\tduplicate,reuse,module\t162\trules\tAR1:duplicate-code-block\tAR1:unknown\n"
+        }
+      }
+    },
+    {
+      "name": "leaves stale INDEX.tsv byte count",
+      "scenario": "INDEX.tsv byte count and SOURCES.md row match the updated file",
+      "step": "Then unix-socket-path-limit-short-tmpdir: the INDEX.tsv row of \"rules/any/tests.md\" has the exact file byte count and keeps stack \"any\", globs \"test/**,*_test.*,*.test.*\", keywords \"test,assert,regression,skip\" and kind \"rules\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,6 +1,6 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t370\trules\tAC2:none;AC4:none;AC5:none;AC7:none\tAC2:no;AC4:no;AC5:no;AC7:no\n-rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1253\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n+rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t973\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n rules/any/reuse.md\tany\t*.go,*.ex,*.exs\tduplicate,reuse,module\t162\trules\tAR1:duplicate-code-block\tAR1:unknown\n"
+        }
+      }
+    },
+    {
+      "name": "omits AT11 row in SOURCES.md",
+      "scenario": "INDEX.tsv byte count and SOURCES.md row match the updated file",
+      "step": "And unix-socket-path-limit-short-tmpdir: \"SOURCES.md\" has a table row for \"AT11\" and keeps rows for \"AT1, AT2, AT3, AT7, AT8, AT10\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -14,7 +14,6 @@\n | AT7 | skills optimize-ci (known-bad control) |\n | AT8 | elixirdrops Req.Test; optimum_credo HttpClientInTest |\n | AT10 | zero-tests-run-is-not-a-pass (zero executed tests with exit code 0 is not a pass) |\n-| AT11 | unix-socket-path-limit-short-tmpdir (12 Elixir Runtime tests failed with {:error, :einval} under a ~100-byte TMPDIR) |\n | AG2 | codegen _core.md (seeds) |\n | AI2 | skills optimize-ci |\n | AI3 | skills optimize-ci |\n"
+        }
+      }
+    }
+  ]
+}
