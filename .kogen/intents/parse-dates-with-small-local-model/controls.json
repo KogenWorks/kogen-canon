@@ -1,0 +1,56 @@
+{
+  "correct": {
+    "files": {
+      "recipes/any/parse-dates-with-small-local-model.md": "1. Put a calendar in the prompt: today plus the next 28 days, one line per day with its weekday name, and a second list by weekday. Tell the model to look dates up in the calendar rather than compute them.\n2. Add a few worked examples (six were enough) covering relative days, weekdays and repeats.\n3. Do not force a JSON schema when it lowers accuracy; ask for JSON in the prompt and parse the reply.\n4. Keep temperature 0.\n5. Tune on one sentence set and report accuracy on a held-out set; count a sentence as right only when every field is right, and report both counts (for example 18 of 40 against 34 of 40).\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -68,3 +68,4 @@\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t644\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t694\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n+recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t614\trecipes\t-\t-\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "omits temperature 0 from recipe",
+      "scenario": "Recipe documents date parsing with a small local model",
+      "step": "Then parse-dates-with-small-local-model: \"recipes/any/parse-dates-with-small-local-model.md\" exists and contains \"temperature 0\", \"held-out\", \"calendar\" and \"weekday\"",
+      "files": {
+        "recipes/any/parse-dates-with-small-local-model.md": "1. Put a calendar in the prompt: today plus the next 28 days, one line per day with its weekday name, and a second list by weekday. Tell the model to look dates up in the calendar rather than compute them.\n2. Add a few worked examples (six were enough) covering relative days, weekdays and repeats.\n3. Do not force a JSON schema when it lowers accuracy; ask for JSON in the prompt and parse the reply.\n4. Tune on one sentence set and report accuracy on a held-out set; count a sentence as right only when every field is right, and report both counts (for example 18 of 40 against 34 of 40).\n"
+      }
+    },
+    {
+      "name": "tells model to compute dates instead of looking them up",
+      "scenario": "Recipe documents date parsing with a small local model",
+      "step": "And parse-dates-with-small-local-model: \"recipes/any/parse-dates-with-small-local-model.md\" covers looking dates up without computing them, not forcing a JSON schema when it lowers accuracy, and reporting accuracy on a held-out set",
+      "files": {
+        "recipes/any/parse-dates-with-small-local-model.md": "1. Put a calendar in the prompt: today plus the next 28 days, one line per day with its weekday name, and a second list by weekday. Tell the model to compute dates directly from today's date.\n2. Add a few worked examples (six were enough) covering relative days, weekdays and repeats.\n3. Do not force a JSON schema when it lowers accuracy; ask for JSON in the prompt and parse the reply.\n4. Keep temperature 0.\n5. Tune on one sentence set and report accuracy on a held-out set; count a sentence as right only when every field is right, and report both counts (for example 18 of 40 against 34 of 40).\n"
+      }
+    },
+    {
+      "name": "forces a JSON schema in the recipe",
+      "scenario": "Recipe documents date parsing with a small local model",
+      "step": "And parse-dates-with-small-local-model: \"recipes/any/parse-dates-with-small-local-model.md\" covers looking dates up without computing them, not forcing a JSON schema when it lowers accuracy, and reporting accuracy on a held-out set",
+      "files": {
+        "recipes/any/parse-dates-with-small-local-model.md": "1. Put a calendar in the prompt: today plus the next 28 days, one line per day with its weekday name, and a second list by weekday. Tell the model to look dates up in the calendar rather than compute them.\n2. Add a few worked examples (six were enough) covering relative days, weekdays and repeats.\n3. Always force a JSON schema on the output so the reply is valid JSON.\n4. Keep temperature 0.\n5. Tune on one sentence set and report accuracy on a held-out set; count a sentence as right only when every field is right, and report both counts (for example 18 of 40 against 34 of 40).\n"
+      }
+    },
+    {
+      "name": "assigns wrong stack in INDEX.tsv so Go fixture build omits the recipe",
+      "scenario": "kogen-canon rules delivers the date-parsing recipe for matching tasks",
+      "step": "Then parse-dates-with-small-local-model: phase \"build\" exits 0 and prints a line starting with \"Recipe parse-dates-with-small-local-model\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -68,4 +68,4 @@\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t644\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t694\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n-recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t614\trecipes\t-\t-\n+recipes/any/parse-dates-with-small-local-model.md\telixir\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t614\trecipes\t-\t-\n"
+        }
+      }
+    },
+    {
+      "name": "uses wrong byte count in INDEX.tsv",
+      "scenario": "INDEX.tsv registers the date-parsing recipe with stack any and exact byte size",
+      "step": "Then parse-dates-with-small-local-model: INDEX.tsv has a row for \"recipes/any/parse-dates-with-small-local-model.md\" with stack \"any\", globs \"**/*\", kind \"recipes\" and exact file byte size",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -68,4 +68,4 @@\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t644\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files\t694\trules\tCS1:none;CS2:none;CS3:none;CS4:none\tCS1:no;CS2:no;CS3:no;CS4:no\n-recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t614\trecipes\t-\t-\n+recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t100\trecipes\t-\t-\n"
+        }
+      }
+    }
+  ]
+}
