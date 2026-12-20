@@ -1,0 +1,29 @@
+# Delete big temporary test trees in parallel
+
+Slug: delete-big-test-trees-in-parallel
+Model: not applicable — the change adds a recipe step and index metadata; there is no state machine or interacting state
+Acceptance:
+- .kogen/intents/delete-big-test-trees-in-parallel/acceptance.feature
+- features/steps/delete-big-test-trees-in-parallel__recipes.js
+
+In `recipes/any/diagnose-slow-test-suite.md`, add step 5 after existing steps 1 to 4: when teardown shows a long single-threaded delete of a big temporary tree (tens of thousands of files), delete it in parallel with `find <dir> -print0 | xargs -0 -P 8 rm -rf` instead of a recursive delete in one process, and do not give the deleting task an infinite timeout. State the gain as before and after wall times of the same gate, repeated, with the file count; it depends on the file count. Keep steps 1 to 4 of `recipes/any/diagnose-slow-test-suite.md` unchanged word for word. Update the `INDEX.tsv` row of `recipes/any/diagnose-slow-test-suite.md` to add keywords `teardown` and `xargs -P` next to the existing keywords (`slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count,teardown,xargs -P`) and update its byte count to equal the file size, while keeping stack `any`, globs `test/**,tests/**,features/**`, and kind `recipes`. Keep all other rules, recipes, routing, and checks unchanged.
+
+## Decisions
+- Add step 5 after steps 1 to 4 in recipes/any/diagnose-slow-test-suite.md stating that when teardown shows a long single-threaded delete of a big temporary tree (tens of thousands of files), delete it in parallel with find <dir> -print0 | xargs -0 -P 8 rm -rf instead of a recursive delete in one process, do not give the deleting task an infinite timeout, and state the gain as before and after wall times of the same gate, repeated, with the file count because it depends on the file count. (decision: D1, round 1) (constraint: keep steps 1 to 4 word for word) (constraint: step 5 contains xargs -0 -P 8 rm -rf and -print0) (evidence: recipes/any/diagnose-slow-test-suite.md) (source: request)
+- Update the INDEX.tsv row of recipes/any/diagnose-slow-test-suite.md to append keywords teardown and xargs -P next to the existing keywords and update its byte count to equal the file size while keeping stack any, globs test/**,tests/**,features/** and kind recipes unchanged. (decision: D2, round 1) (constraint: INDEX.tsv byte count equals file size) (constraint: keep existing keywords slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count) (evidence: INDEX.tsv) (source: request)
+- Deliver the updated diagnose-slow-test-suite recipe to stack any in the build phase when a task matches its keywords through the existing kogen-canon rules embedding and routing without changing Go code, routing, checks or other rules and recipes. (decision: D3, round 1) (constraint: no Go code, routing, check or other rule/recipe changes) (evidence: rules.go; recipe_routing_test.go; rules_test.go; INDEX.tsv; Makefile; scripts/check.sh) (source: request)
+
+## Source comparison
+- Addressed: Acceptance 1 and 2 (`recipes/any/diagnose-slow-test-suite.md` step 5 containing `xargs -0 -P 8 rm -rf` and `-print0`, advising to delete a big temporary tree in parallel instead of in one process, not to give the deleting task an infinite timeout, and to state the gain from repeated before and after wall times of the same gate with the file count); scenario "Step 5 of the slow-test diagnosis recipe advises parallel teardown deletion and keeps steps 1 to 4".
+- Addressed: Acceptance 3 and 5 (`INDEX.tsv` row for `recipes/any/diagnose-slow-test-suite.md` lists `teardown` and `xargs -P` alongside existing keywords with exact file byte count; steps 1 to 4 kept word for word; `make check` via configured checks); scenarios 1 and 3 and existing Go checks.
+- Addressed: Acceptance 4 (built `kogen-canon rules` on a `go.mod` fixture with a task file about a slow test suite whose teardown deletes a huge temporary tree prints `Recipe diagnose-slow-test-suite` containing `xargs -0 -P 8 rm -rf` in phase `build`); scenario "kogen-canon rules delivers the updated slow-test diagnosis recipe for a teardown delete task".
+- Omitted by scope: motivating suite measurements (about 90,000 database data files plus release copies, 9 to 10 seconds single-threaded delete, full check 67 seconds across four runs 67, 67, 67, 66 cut to 56 to 61 seconds across four runs 61, 61, 58, 56) are motivating context and not asserted.
+
+## Tests
+- Step 5 in `recipes/any/diagnose-slow-test-suite.md` containing `xargs -0 -P 8 rm -rf` and `-print0`, advising to delete a big temporary tree in parallel instead of in one process, not to give the deleting task an infinite timeout, and to state the gain from repeated before and after times of the same gate, while keeping steps 1 to 4 word for word: scenario "Step 5 of the slow-test diagnosis recipe advises parallel teardown deletion and keeps steps 1 to 4" (scenario)
+- Built `kogen-canon rules` delivery of `Recipe diagnose-slow-test-suite` containing `xargs -0 -P 8 rm -rf` in phase `build` for a `go.mod` fixture with a slow test suite teardown delete task: scenario "kogen-canon rules delivers the updated slow-test diagnosis recipe for a teardown delete task" (scenario)
+- `INDEX.tsv` row of `recipes/any/diagnose-slow-test-suite.md` listing `teardown`, `xargs -P` and existing keywords with exact file byte count and unchanged stack/globs/kind: scenario "INDEX.tsv row of the slow-test diagnosis recipe lists new keywords and exact byte count" (regression)
+- Existing Go formatting, build, vet and test suite (`make check` / configured checks): `recipe_routing_test.go` and `rules_test.go` (existing)
+
+## Feasibility
+- none
