@@ -36,7 +36,7 @@ Feature: The PostgreSQL lock contention recipe covers wait logging, test markers
     And lock-recipe-names-wait-log-and-marker: I run kogen-canon rules on the repository with phase "review" and the task file
     Then lock-recipe-names-wait-log-and-marker: the recipe "diagnose-lock-contention" printed for phase "doctor" equals the one printed for phase "build"
     And lock-recipe-names-wait-log-and-marker: phase "review" prints no line starting with "Recipe "
-    And lock-recipe-names-wait-log-and-marker: the INDEX.tsv row of "recipes/postgresql/diagnose-lock-contention.md" keeps stack "postgresql", globs "test/**,tests/**,features/**" and keywords "lock wait,lock contention,transactionid,unique key,unique-key,blocked query,slow suite,slow tests,deadlock,exclusivelock,table lock,test trigger"
+    And lock-recipe-names-wait-log-and-marker: the INDEX.tsv row of "recipes/postgresql/diagnose-lock-contention.md" keeps stack "postgresql", globs "test/**,tests/**,features/**" and keywords "lock wait,lock contention,transactionid,unique key,unique-key,blocked query,slow suite,slow tests,deadlock,exclusivelock,table lock,test trigger,lock table,query_canceled"
     And lock-recipe-names-wait-log-and-marker: every recipe row of INDEX.tsv states the byte size of its file
     And lock-recipe-names-wait-log-and-marker: all other recipes match the Shape snapshot:
       """
