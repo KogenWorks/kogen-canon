@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "rules/ios/acceptance-driver.md": "- ID1. An XCUITest acceptance driver reads the screen from one snapshot (`snapshot()` on the app or on one element, then walk the copy), or asks for the one element it needs by its `accessibilityIdentifier`.\n- ID2. Never walk a live element query one element at a time (for example `allElementsBoundByIndex` over all static texts) while something on screen can disappear (a notice, a spinner, a toast); recognise `Failed to get matching snapshot`.\n- ID3. Report every value read in one pass at the end so a late failure cannot leave the step without values; give each value that matters a stable `accessibilityIdentifier` on the app side.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -66,3 +66,4 @@\n recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t665\trecipes\t-\t-\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n+rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t639\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -115,4 +115,7 @@\n | IX6 | XcodeGen project.yml template settings checked with Xcode 27.2 (ENABLE_USER_SCRIPT_SANDBOXING: YES) |\n | IX7 | XcodeGen project.yml template settings checked with Xcode 27.2 (current iOS deploymentTarget) |\n | IX8 | XcodeGen project.yml template settings checked with Xcode 27.2 (verify against built app Info.plist) |\n+| ID1 | iOS simulator XCUITest acceptance driver snapshot and accessibilityIdentifier rule |\n+| ID2 | iOS simulator XCUITest acceptance driver live query failure (Failed to get matching snapshot) |\n+| ID3 | iOS simulator XCUITest acceptance driver end-of-pass reporting and stable app identifiers |\n \n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "duplicate-prefix",
+      "scenario": "Rule file defines iOS XCUITest acceptance driver rules with a new two-letter prefix",
+      "step": "Then ios-driver-reads-screen-from-one-snapshot: \"rules/ios/acceptance-driver.md\" exists with rule lines using a new two-letter id prefix",
+      "files": {
+        "rules/ios/acceptance-driver.md": "- IX1. An XCUITest acceptance driver reads the screen from one snapshot (`snapshot()` on the app or on one element, then walk the copy), or asks for the one element it needs by its `accessibilityIdentifier`.\n- IX2. Never walk a live element query one element at a time (for example `allElementsBoundByIndex` over all static texts) while something on screen can disappear (a notice, a spinner, a toast); recognise `Failed to get matching snapshot`.\n- IX3. Report every value read in one pass at the end so a late failure cannot leave the step without values; give each value that matters a stable `accessibilityIdentifier` on the app side.\n"
+      }
+    },
+    {
+      "name": "missing-snapshot-guidance",
+      "scenario": "Rule file defines iOS XCUITest acceptance driver rules with a new two-letter prefix",
+      "step": "And ios-driver-reads-screen-from-one-snapshot: \"rules/ios/acceptance-driver.md\" states the snapshot, identifier, live-query and end-of-pass reporting rules",
+      "files": {
+        "rules/ios/acceptance-driver.md": "- ID1. An XCUITest acceptance driver asks for the one element it needs by its `accessibilityIdentifier`.\n- ID2. Avoid `allElementsBoundByIndex` over static texts.\n"
+      }
+    },
+    {
+      "name": "wrong-stack-in-index",
+      "scenario": "kogen-canon rules hands the acceptance driver rules to stack ios in build and review only",
+      "step": "Then ios-driver-reads-screen-from-one-snapshot: the project.yml fixture prints the acceptance driver rules containing \"allElementsBoundByIndex\" in build and as \"Breach:\" lines in review",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -67,3 +67,3 @@\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n-rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t639\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n+rules/ios/acceptance-driver.md\tgo\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t639\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n"
+        }
+      }
+    },
+    {
+      "name": "leaks-to-go-stack",
+      "scenario": "kogen-canon rules hands the acceptance driver rules to stack ios in build and review only",
+      "step": "And ios-driver-reads-screen-from-one-snapshot: the go.mod fixture prints neither \"allElementsBoundByIndex\" nor \"Failed to get matching snapshot\" in build or review",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -67,3 +67,3 @@\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n-rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t639\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n+rules/ios/acceptance-driver.md\tany\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t639\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n"
+        }
+      }
+    },
+    {
+      "name": "wrong-byte-size",
+      "scenario": "INDEX.tsv, SOURCES.md and existing iOS rules are consistent",
+      "step": "Then ios-driver-reads-screen-from-one-snapshot: INDEX.tsv has a row for \"rules/ios/acceptance-driver.md\" with stack \"ios\", globs \"**/*UITests*/**,*.swift\", kind \"rules\" and exact file byte size",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -67,3 +67,3 @@\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n rules/ios/xcodegen.md\tios\tproject.yml\tproject.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios\t1220\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n-rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t639\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n+rules/ios/acceptance-driver.md\tios\t**/*UITests*/**,*.swift\tXCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator\t999\trules\tID1:none;ID2:none;ID3:none\tID1:no;ID2:no;ID3:no\n"
+        }
+      }
+    },
+    {
+      "name": "missing-sources-row",
+      "scenario": "INDEX.tsv, SOURCES.md and existing iOS rules are consistent",
+      "step": "And ios-driver-reads-screen-from-one-snapshot: SOURCES.md has a table row for every rule id in \"rules/ios/acceptance-driver.md\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -117,5 +117,4 @@\n | IX8 | XcodeGen project.yml template settings checked with Xcode 27.2 (verify against built app Info.plist) |\n | ID1 | iOS simulator XCUITest acceptance driver snapshot and accessibilityIdentifier rule |\n-| ID2 | iOS simulator XCUITest acceptance driver live query failure (Failed to get matching snapshot) |\n | ID3 | iOS simulator XCUITest acceptance driver end-of-pass reporting and stable app identifiers |\n \n"
+        }
+      }
+    },
+    {
+      "name": "modified-xcodegen",
+      "scenario": "INDEX.tsv, SOURCES.md and existing iOS rules are consistent",
+      "step": "And ios-driver-reads-screen-from-one-snapshot: \"rules/ios/xcodegen.md\" matches its baseline digest \"9f3b0d98edc0d3ddf9b5c94ea1e73c1b4a0310e474f74f7d30df51ea7115870c\"",
+      "files": {
+        "rules/ios/xcodegen.md": {
+          "patch": "--- a/rules/ios/xcodegen.md\n+++ b/rules/ios/xcodegen.md\n@@ -6,3 +6,3 @@\n - IX6. Declare `ENABLE_USER_SCRIPT_SANDBOXING: YES` on the app target in `project.yml`; XcodeGen defaults it to `NO`.\n - IX7. Declare a current iOS `deploymentTarget` in `project.yml`, not XcodeGen's default `17.0`.\n-- IX8. Verify the app target settings against the built app's `Info.plist`, not the project file (settings checked with Xcode 27.2).\n+- IX8. Verify the app target settings against the project file (settings checked with Xcode 27.2).\n"
+        }
+      }
+    }
+  ]
+}

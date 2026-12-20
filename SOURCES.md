@@ -115,6 +115,9 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | IX6 | XcodeGen project.yml template settings checked with Xcode 27.2 (ENABLE_USER_SCRIPT_SANDBOXING: YES) |
 | IX7 | XcodeGen project.yml template settings checked with Xcode 27.2 (current iOS deploymentTarget) |
 | IX8 | XcodeGen project.yml template settings checked with Xcode 27.2 (verify against built app Info.plist) |
+| ID1 | XCUITest acceptance driver reads screen from one snapshot (`snapshot()`) or by `accessibilityIdentifier` |
+| ID2 | XCUITest acceptance driver never walks a live element query (e.g. `allElementsBoundByIndex`) while elements can disappear (`Failed to get matching snapshot`) |
+| ID3 | XCUITest acceptance driver reports every value read in one pass at the end; app side gives each value a stable identifier |
 
 Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mix phx.new + elixirdrops. migration, liveview-handler: codegen. parallelize, split, groups, flaky, req-test: elixirdrops + codegen recipes (elixir-parallel-test-module-split, flaky-test-fix, req-test-stub-external-http) + skills optimize-ci. Go recipes: observed kogen-loop + general practice. add-vite-page: codegen static/developer.md.
 ExUnit measurement: Mix.Tasks.Test (https://mix.hexdocs.pm/Mix.Tasks.Test.html), ExUnit.Case (https://hexdocs.pm/ex_unit/ExUnit.Case.html), and the request's Mix 1.20.4 probe.

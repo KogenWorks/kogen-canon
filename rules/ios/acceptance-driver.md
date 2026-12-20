@@ -1,0 +1,3 @@
+- ID1. An XCUITest acceptance driver reads the screen from one snapshot (`snapshot()` on the app or on one element, then walk the copy), or asks for the one element it needs by its `accessibilityIdentifier`.
+- ID2. Never walk a live element query one element at a time, for example with `allElementsBoundByIndex` over all static texts, while something on screen can disappear (a notice, a spinner, a toast); recognise the failure text `Failed to get matching snapshot`.
+- ID3. Report every value read in one pass at the end so a late failure cannot leave the step without values; the app side gives each value that matters a stable identifier.
