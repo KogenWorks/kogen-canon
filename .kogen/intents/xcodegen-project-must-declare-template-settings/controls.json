@@ -1,0 +1,71 @@
+{
+  "correct": {
+    "files": {
+      "rules/ios/xcodegen.md": "- IX1. Declare `INFOPLIST_KEY_UILaunchScreen_Generation: YES` (or an empty `UILaunchScreen` in `info.properties`) on the app target in `project.yml` (checked with Xcode 27.2).\n- IX2. Declare `INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES`, `INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES` and the supported interface orientations on the app target in `project.yml`.\n- IX3. Declare `MARKETING_VERSION: 1.0` and `CURRENT_PROJECT_VERSION: 1` on the app target in `project.yml`; without them `Info.plist` has no `CFBundleShortVersionString`.\n- IX4. Include an `Assets.xcassets` catalog with `AccentColor` and `AppIcon` and declare `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor` on the app target in `project.yml`.\n- IX5. Declare `SWIFT_APPROACHABLE_CONCURRENCY: YES`, `SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor` and `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES` on the app target only in `project.yml`.\n- IX6. Declare `ENABLE_USER_SCRIPT_SANDBOXING: YES` on the app target in `project.yml`; XcodeGen defaults it to `NO`.\n- IX7. Set a current iOS `deploymentTarget` in `project.yml` rather than XcodeGen's default `17.0`.\n- IX8. Verify XcodeGen settings (checked with Xcode 27.2) against the built app's `Info.plist`, not the generated project file.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -65,3 +65,4 @@\n recipes/ecto/isolate-sandbox-owners.md\tecto\ttest/**,tests/**,features/**\tsandbox,ownershiperror,ecto,checkout,async tests,parallel,write race,async_stream,dropped from queue\t1356\trecipes\t-\t-\n recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t665\trecipes\t-\t-\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n+rules/ios/xcodegen.md\tios\tproject.yml,*.xcodeproj/**\tXcodeGen,project.yml,Info.plist,MARKETING_VERSION,CURRENT_PROJECT_VERSION,ENABLE_USER_SCRIPT_SANDBOXING,deploymentTarget,UILaunchScreen,SWIFT_DEFAULT_ACTOR_ISOLATION\t1292\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -107,4 +107,12 @@\n | WB7 | codegen static/developer.md (goal-driven verification) |\n | WB8 | codegen static/js.md |\n | WB9 | codegen static/js.md |\n+| IX1 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): UILaunchScreen generation |\n+| IX2 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): scene manifest, indirect input and orientations |\n+| IX3 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): MARKETING_VERSION and CURRENT_PROJECT_VERSION |\n+| IX4 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): Assets.xcassets AccentColor and AppIcon |\n+| IX5 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): Swift concurrency and MainActor isolation on app target |\n+| IX6 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): ENABLE_USER_SCRIPT_SANDBOXING |\n+| IX7 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): current iOS deploymentTarget |\n+| IX8 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): verify built app Info.plist |\n \n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "reuses existing GT two-letter rule prefix",
+      "scenario": "Rule file defines iOS XcodeGen template settings with a new two-letter prefix",
+      "step": "Then xcodegen-project-must-declare-template-settings: \"rules/ios/xcodegen.md\" exists with rule lines using a new two-letter id prefix",
+      "files": {
+        "rules/ios/xcodegen.md": "- GT1. Declare `INFOPLIST_KEY_UILaunchScreen_Generation: YES` (or an empty `UILaunchScreen` in `info.properties`) on the app target in `project.yml` (checked with Xcode 27.2).\n- GT2. Declare `INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES`, `INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES` and the supported interface orientations on the app target in `project.yml`.\n- GT3. Declare `MARKETING_VERSION: 1.0` and `CURRENT_PROJECT_VERSION: 1` on the app target in `project.yml`; without them `Info.plist` has no `CFBundleShortVersionString`.\n- GT4. Include an `Assets.xcassets` catalog with `AccentColor` and `AppIcon` and declare `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor` on the app target in `project.yml`.\n- GT5. Declare `SWIFT_APPROACHABLE_CONCURRENCY: YES`, `SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor` and `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES` on the app target only in `project.yml`.\n- GT6. Declare `ENABLE_USER_SCRIPT_SANDBOXING: YES` on the app target in `project.yml`; XcodeGen defaults it to `NO`.\n- GT7. Set a current iOS `deploymentTarget` in `project.yml` rather than XcodeGen's default `17.0`.\n- GT8. Verify XcodeGen settings (checked with Xcode 27.2) against the built app's `Info.plist`, not the generated project file.\n"
+      }
+    },
+    {
+      "name": "omits ENABLE_USER_SCRIPT_SANDBOXING rule",
+      "scenario": "Rule file defines iOS XcodeGen template settings with a new two-letter prefix",
+      "step": "And xcodegen-project-must-declare-template-settings: \"rules/ios/xcodegen.md\" declares all required XcodeGen app-target settings checked with Xcode 27.2",
+      "files": {
+        "rules/ios/xcodegen.md": "- IX1. Declare `INFOPLIST_KEY_UILaunchScreen_Generation: YES` (or an empty `UILaunchScreen` in `info.properties`) on the app target in `project.yml` (checked with Xcode 27.2).\n- IX2. Declare `INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES`, `INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES` and the supported interface orientations on the app target in `project.yml`.\n- IX3. Declare `MARKETING_VERSION: 1.0` and `CURRENT_PROJECT_VERSION: 1` on the app target in `project.yml`; without them `Info.plist` has no `CFBundleShortVersionString`.\n- IX4. Include an `Assets.xcassets` catalog with `AccentColor` and `AppIcon` and declare `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor` on the app target in `project.yml`.\n- IX5. Declare `SWIFT_APPROACHABLE_CONCURRENCY: YES`, `SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor` and `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES` on the app target only in `project.yml`.\n- IX7. Set a current iOS `deploymentTarget` in `project.yml` rather than XcodeGen's default `17.0`.\n- IX8. Verify XcodeGen settings (checked with Xcode 27.2) against the built app's `Info.plist`, not the generated project file.\n"
+      }
+    },
+    {
+      "name": "omits rules/ios/xcodegen.md row from INDEX.tsv",
+      "scenario": "kogen-canon rules hands the XcodeGen rules to stack ios in build and review only",
+      "step": "Then xcodegen-project-must-declare-template-settings: the project.yml fixture prints the XcodeGen rules containing \"MARKETING_VERSION\" in build and as \"Breach:\" lines in review",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -65,4 +65,3 @@\n recipes/ecto/isolate-sandbox-owners.md\tecto\ttest/**,tests/**,features/**\tsandbox,ownershiperror,ecto,checkout,async tests,parallel,write race,async_stream,dropped from queue\t1356\trecipes\t-\t-\n recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t665\trecipes\t-\t-\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n-rules/ios/xcodegen.md\tios\tproject.yml,*.xcodeproj/**\tXcodeGen,project.yml,Info.plist,MARKETING_VERSION,CURRENT_PROJECT_VERSION,ENABLE_USER_SCRIPT_SANDBOXING,deploymentTarget,UILaunchScreen,SWIFT_DEFAULT_ACTOR_ISOLATION\t1292\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n"
+        }
+      }
+    },
+    {
+      "name": "registers rules/ios/xcodegen.md under stack any so go.mod receives iOS rules",
+      "scenario": "kogen-canon rules hands the XcodeGen rules to stack ios in build and review only",
+      "step": "And xcodegen-project-must-declare-template-settings: the go.mod fixture prints neither \"MARKETING_VERSION\" nor \"ENABLE_USER_SCRIPT_SANDBOXING\" in build or review",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -65,4 +65,4 @@\n recipes/ecto/isolate-sandbox-owners.md\tecto\ttest/**,tests/**,features/**\tsandbox,ownershiperror,ecto,checkout,async tests,parallel,write race,async_stream,dropped from queue\t1356\trecipes\t-\t-\n recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t665\trecipes\t-\t-\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n-rules/ios/xcodegen.md\tios\tproject.yml,*.xcodeproj/**\tXcodeGen,project.yml,Info.plist,MARKETING_VERSION,CURRENT_PROJECT_VERSION,ENABLE_USER_SCRIPT_SANDBOXING,deploymentTarget,UILaunchScreen,SWIFT_DEFAULT_ACTOR_ISOLATION\t1292\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n+rules/ios/xcodegen.md\tany\tproject.yml,*.xcodeproj/**\tXcodeGen,project.yml,Info.plist,MARKETING_VERSION,CURRENT_PROJECT_VERSION,ENABLE_USER_SCRIPT_SANDBOXING,deploymentTarget,UILaunchScreen,SWIFT_DEFAULT_ACTOR_ISOLATION\t1292\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n"
+        }
+      }
+    },
+    {
+      "name": "records wrong byte count in INDEX.tsv",
+      "scenario": "INDEX.tsv, SOURCES.md and README.md register the iOS XcodeGen rules",
+      "step": "Then xcodegen-project-must-declare-template-settings: INDEX.tsv has a row for \"rules/ios/xcodegen.md\" with stack \"ios\", kind \"rules\" and exact file byte size",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -65,4 +65,4 @@\n recipes/ecto/isolate-sandbox-owners.md\tecto\ttest/**,tests/**,features/**\tsandbox,ownershiperror,ecto,checkout,async tests,parallel,write race,async_stream,dropped from queue\t1356\trecipes\t-\t-\n recipes/elixir/oban-on-sqlite.md\telixir\tlib/**,config/**,priv/repo/migrations/**\tOban,SQLite,ecto_sqlite3,database is locked\t665\trecipes\t-\t-\n recipes/ios/build-and-install-on-device-over-ssh.md\tios\tproject.yml,*.xcodeproj/**\tdevice,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone\t1015\trecipes\t-\t-\n-rules/ios/xcodegen.md\tios\tproject.yml,*.xcodeproj/**\tXcodeGen,project.yml,Info.plist,MARKETING_VERSION,CURRENT_PROJECT_VERSION,ENABLE_USER_SCRIPT_SANDBOXING,deploymentTarget,UILaunchScreen,SWIFT_DEFAULT_ACTOR_ISOLATION\t1292\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n+rules/ios/xcodegen.md\tios\tproject.yml,*.xcodeproj/**\tXcodeGen,project.yml,Info.plist,MARKETING_VERSION,CURRENT_PROJECT_VERSION,ENABLE_USER_SCRIPT_SANDBOXING,deploymentTarget,UILaunchScreen,SWIFT_DEFAULT_ACTOR_ISOLATION\t999\trules\tIX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none\tIX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no\n"
+        }
+      }
+    },
+    {
+      "name": "omits SOURCES.md rows for new rule ids",
+      "scenario": "INDEX.tsv, SOURCES.md and README.md register the iOS XcodeGen rules",
+      "step": "And xcodegen-project-must-declare-template-settings: SOURCES.md has a table row for every rule id in \"rules/ios/xcodegen.md\"",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -107,12 +107,4 @@\n | WB7 | codegen static/developer.md (goal-driven verification) |\n | WB8 | codegen static/js.md |\n | WB9 | codegen static/js.md |\n-| IX1 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): UILaunchScreen generation |\n-| IX2 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): scene manifest, indirect input and orientations |\n-| IX3 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): MARKETING_VERSION and CURRENT_PROJECT_VERSION |\n-| IX4 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): Assets.xcassets AccentColor and AppIcon |\n-| IX5 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): Swift concurrency and MainActor isolation on app target |\n-| IX6 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): ENABLE_USER_SCRIPT_SANDBOXING |\n-| IX7 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): current iOS deploymentTarget |\n-| IX8 | XcodeGen 2.49.1 / Xcode 27.2 template review (2026-12): verify built app Info.plist |\n \n"
+        }
+      }
+    }
+  ]
+}

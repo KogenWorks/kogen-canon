@@ -107,6 +107,14 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | WB7 | codegen static/developer.md (goal-driven verification) |
 | WB8 | codegen static/js.md |
 | WB9 | codegen static/js.md |
+| IX1 | XcodeGen project.yml template settings checked with Xcode 27.2 (UILaunchScreen generation) |
+| IX2 | XcodeGen project.yml template settings checked with Xcode 27.2 (scene manifest, indirect input events, orientations) |
+| IX3 | XcodeGen project.yml template settings checked with Xcode 27.2 (MARKETING_VERSION and CURRENT_PROJECT_VERSION) |
+| IX4 | XcodeGen project.yml template settings checked with Xcode 27.2 (Assets.xcassets AccentColor, AppIcon and global accent color) |
+| IX5 | XcodeGen project.yml template settings checked with Xcode 27.2 (app-target Swift approachable concurrency and MainActor isolation) |
+| IX6 | XcodeGen project.yml template settings checked with Xcode 27.2 (ENABLE_USER_SCRIPT_SANDBOXING: YES) |
+| IX7 | XcodeGen project.yml template settings checked with Xcode 27.2 (current iOS deploymentTarget) |
+| IX8 | XcodeGen project.yml template settings checked with Xcode 27.2 (verify against built app Info.plist) |
 
 Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mix phx.new + elixirdrops. migration, liveview-handler: codegen. parallelize, split, groups, flaky, req-test: elixirdrops + codegen recipes (elixir-parallel-test-module-split, flaky-test-fix, req-test-stub-external-http) + skills optimize-ci. Go recipes: observed kogen-loop + general practice. add-vite-page: codegen static/developer.md.
 ExUnit measurement: Mix.Tasks.Test (https://mix.hexdocs.pm/Mix.Tasks.Test.html), ExUnit.Case (https://hexdocs.pm/ex_unit/ExUnit.Case.html), and the request's Mix 1.20.4 probe.

@@ -65,3 +65,4 @@ recipes/postgresql/reuse-migrated-test-databases.md	postgresql	test/**,tests/**,
 recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox,ownershiperror,ecto,checkout,async tests,parallel,write race,async_stream,dropped from queue	1356	recipes	-	-
 recipes/elixir/oban-on-sqlite.md	elixir	lib/**,config/**,priv/repo/migrations/**	Oban,SQLite,ecto_sqlite3,database is locked	665	recipes	-	-
 recipes/ios/build-and-install-on-device-over-ssh.md	ios	project.yml,*.xcodeproj/**	device,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone	1015	recipes	-	-
+rules/ios/xcodegen.md	ios	project.yml	project.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios	1220	rules	IX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none	IX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no

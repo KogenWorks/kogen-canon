@@ -1,0 +1,8 @@
+- IX1. Declare `INFOPLIST_KEY_UILaunchScreen_Generation: YES` (or an empty `UILaunchScreen` in `info.properties`) on the app target in `project.yml`.
+- IX2. Declare `INFOPLIST_KEY_UIApplicationSceneManifest_Generation`, `INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents` and the interface orientations on the app target in `project.yml`.
+- IX3. Declare `MARKETING_VERSION: 1.0` and `CURRENT_PROJECT_VERSION: 1` on the app target in `project.yml`, else `Info.plist` has no `CFBundleShortVersionString`.
+- IX4. Include an `Assets.xcassets` with `AccentColor` and `AppIcon`, and declare `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME` on the app target in `project.yml`.
+- IX5. Declare `SWIFT_APPROACHABLE_CONCURRENCY: YES`, `SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor` and `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES` in `project.yml` on the app target only.
+- IX6. Declare `ENABLE_USER_SCRIPT_SANDBOXING: YES` on the app target in `project.yml`; XcodeGen defaults it to `NO`.
+- IX7. Declare a current iOS `deploymentTarget` in `project.yml`, not XcodeGen's default `17.0`.
+- IX8. Verify the app target settings against the built app's `Info.plist`, not the project file (settings checked with Xcode 27.2).
