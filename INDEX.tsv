@@ -53,7 +53,7 @@ checks/elixir.md#swallowed-errors	elixir	lib/**/*.ex	swallowed-errors,rescue	115
 checks/elixir.md#home-config-defaults	elixir	config/runtime.exs	home-config-defaults,get_env	101	check	-	-
 checks/elixir.md#handwritten-test-db	elixir	test/**/*_test.exs	handwritten-test-db,database,DataCase	186	check	-	-
 checks/any.md#duplicate-code-block	any	*.go,*.ex,*.exs	duplicate-code-block,reuse	106	check	-	-
-recipes/any/diagnose-slow-test-suite.md	any	test/**,tests/**,features/**	slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time	364	recipes	-	-
+recipes/any/diagnose-slow-test-suite.md	any	test/**,tests/**,features/**	slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count	710	recipes	-	-
 recipes/any/parallelize-independent-tests.md	any	test/**,tests/**,features/**	parallel,async tests,slow suite,slow tests,test performance	358	recipes	-	-
 recipes/any/share-expensive-test-preparation.md	any	test/**,tests/**,features/**	test setup,fixture,installed package,installed-package,smoke test,parallel,slow suite	306	recipes	-	-
 recipes/any/measure-test-suite-improvements.md	any	test/**,tests/**,features/**	slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,benchmark	365	recipes	-	-

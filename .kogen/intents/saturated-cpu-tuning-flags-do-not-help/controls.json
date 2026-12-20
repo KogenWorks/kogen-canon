@@ -1,0 +1,56 @@
+{
+  "correct": {
+    "files": {
+      "recipes/any/diagnose-slow-test-suite.md": "1. Time the full suite with normal concurrency. Record setup, process startup, test execution and teardown separately.\n2. Trace start and finish times. Find the longest chain of dependent work. Overlapping durations do not add up to wall time.\n3. If one scenario dominates, measure its repeated setup before adding workers. Follow measure-test-suite-improvements.\n4. If the machine shows no idle CPU during the run, do not tune concurrency limits, database durability flags, a RAM disk or scheduler flags; none of them moved the wall time by more than noise. Count the operating-system processes the run starts and the summed CPU seconds per test file, then move or share the heaviest files and cut processes.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -55,3 +55,3 @@\n checks/any.md#duplicate-code-block\tany\t*.go,*.ex,*.exs\tduplicate-code-block,reuse\t106\tcheck\t-\t-\n-recipes/any/diagnose-slow-test-suite.md\tany\ttest/**,tests/**,features/**\tslow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time\t364\trecipes\t-\t-\n+recipes/any/diagnose-slow-test-suite.md\tany\ttest/**,tests/**,features/**\tslow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count\t710\trecipes\t-\t-\n recipes/any/parallelize-independent-tests.md\tany\ttest/**,tests/**,features/**\tparallel,async tests,slow suite,slow tests,test performance\t358\trecipes\t-\t-\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "step 4 omits idle CPU",
+      "scenario": "kogen-canon rules delivers the updated slow-test diagnosis recipe for an idle CPU task",
+      "step": "Then saturated-cpu-tuning-flags-do-not-help: the task build run exits 0 and prints \"Recipe diagnose-slow-test-suite\" containing \"idle CPU\"",
+      "files": {
+        "recipes/any/diagnose-slow-test-suite.md": "1. Time the full suite with normal concurrency. Record setup, process startup, test execution and teardown separately.\n2. Trace start and finish times. Find the longest chain of dependent work. Overlapping durations do not add up to wall time.\n3. If one scenario dominates, measure its repeated setup before adding workers. Follow measure-test-suite-improvements.\n4. If the machine is CPU-bound during the run, do not tune concurrency limits, database durability flags, a RAM disk or scheduler flags. Count the operating-system processes and summed CPU seconds per test file instead.\n"
+      }
+    },
+    {
+      "name": "step 4 omits flag tuning and process counting guidance",
+      "scenario": "Step 4 of the slow-test diagnosis recipe warns against flag tuning on saturated CPU and keeps steps 1 to 3",
+      "step": "And saturated-cpu-tuning-flags-do-not-help: step 4 of \"recipes/any/diagnose-slow-test-suite.md\" says not to tune concurrency limits, durability flags, a RAM disk or scheduler flags when there is no idle CPU and to count processes and CPU seconds per test file instead",
+      "files": {
+        "recipes/any/diagnose-slow-test-suite.md": "1. Time the full suite with normal concurrency. Record setup, process startup, test execution and teardown separately.\n2. Trace start and finish times. Find the longest chain of dependent work. Overlapping durations do not add up to wall time.\n3. If one scenario dominates, measure its repeated setup before adding workers. Follow measure-test-suite-improvements.\n4. When there is no idle CPU, avoid a RAM disk and measure summed CPU seconds.\n"
+      }
+    },
+    {
+      "name": "alters step 3 of the slow-test diagnosis recipe",
+      "scenario": "Step 4 of the slow-test diagnosis recipe warns against flag tuning on saturated CPU and keeps steps 1 to 3",
+      "step": "And saturated-cpu-tuning-flags-do-not-help: \"recipes/any/diagnose-slow-test-suite.md\" keeps steps 1 to 3 word for word:",
+      "files": {
+        "recipes/any/diagnose-slow-test-suite.md": "1. Time the full suite with normal concurrency. Record setup, process startup, test execution and teardown separately.\n2. Trace start and finish times. Find the longest chain of dependent work. Overlapping durations do not add up to wall time.\n3. If one scenario dominates, measure its setup first.\n4. If the machine shows no idle CPU during the run, do not tune concurrency limits, database durability flags, a RAM disk or scheduler flags; none of them moved the wall time by more than noise. Count the operating-system processes the run starts and the summed CPU seconds per test file, then move or share the heaviest files and cut processes.\n"
+      }
+    },
+    {
+      "name": "omits idle CPU keyword from INDEX.tsv",
+      "scenario": "INDEX.tsv row of the slow-test diagnosis recipe lists new keywords and exact byte count",
+      "step": "Then saturated-cpu-tuning-flags-do-not-help: the INDEX.tsv row of \"recipes/any/diagnose-slow-test-suite.md\" has stack \"any\", globs \"test/**,tests/**,features/**\", kind \"recipes\", exact file byte count, and keywords containing \"slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -55,3 +55,3 @@\n checks/any.md#duplicate-code-block\tany\t*.go,*.ex,*.exs\tduplicate-code-block,reuse\t106\tcheck\t-\t-\n-recipes/any/diagnose-slow-test-suite.md\tany\ttest/**,tests/**,features/**\tslow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count\t710\trecipes\t-\t-\n+recipes/any/diagnose-slow-test-suite.md\tany\ttest/**,tests/**,features/**\tslow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,process count\t710\trecipes\t-\t-\n recipes/any/parallelize-independent-tests.md\tany\ttest/**,tests/**,features/**\tparallel,async tests,slow suite,slow tests,test performance\t358\trecipes\t-\t-\n"
+        }
+      }
+    },
+    {
+      "name": "leaves INDEX.tsv byte count stale",
+      "scenario": "INDEX.tsv row of the slow-test diagnosis recipe lists new keywords and exact byte count",
+      "step": "Then saturated-cpu-tuning-flags-do-not-help: the INDEX.tsv row of \"recipes/any/diagnose-slow-test-suite.md\" has stack \"any\", globs \"test/**,tests/**,features/**\", kind \"recipes\", exact file byte count, and keywords containing \"slow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -55,3 +55,3 @@\n checks/any.md#duplicate-code-block\tany\t*.go,*.ex,*.exs\tduplicate-code-block,reuse\t106\tcheck\t-\t-\n-recipes/any/diagnose-slow-test-suite.md\tany\ttest/**,tests/**,features/**\tslow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count\t710\trecipes\t-\t-\n+recipes/any/diagnose-slow-test-suite.md\tany\ttest/**,tests/**,features/**\tslow test,slow suite,test performance,test runtime,suite time,suite runtime,speed up,parallel,wall time,idle CPU,process count\t364\trecipes\t-\t-\n recipes/any/parallelize-independent-tests.md\tany\ttest/**,tests/**,features/**\tparallel,async tests,slow suite,slow tests,test performance\t358\trecipes\t-\t-\n"
+        }
+      }
+    }
+  ]
+}
