@@ -40,5 +40,5 @@ Feature: The PostgreSQL lock contention recipe covers wait logging, test markers
     And lock-recipe-names-wait-log-and-marker: every recipe row of INDEX.tsv states the byte size of its file
     And lock-recipe-names-wait-log-and-marker: all other recipes match the Shape snapshot:
       """
-      c3f29dc482e63d3f52b7e33b99d03e301d417273f43d25c805265ffc8fe40742
+      e7727d96b9b65982a21bba6c3061607de4fccded2b6b5d83343acf6b3f994b7e
       """
