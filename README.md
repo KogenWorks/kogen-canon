@@ -19,6 +19,7 @@ Run `kogen-canon rules <repo-dir> --phase <build|review|doctor> [--task <file>]`
 | Ecto | Mix dependency on ecto, ecto_sql or phoenix_ecto |
 | PostgreSQL | postgrex in Mix, pgx or lib/pq in Go, pg or postgres in npm |
 | Cucumber | Godog in Go, @cucumber/cucumber in npm or a reference to that package in scripts/cucumber-tools.sh or scripts/check-cucumber.js |
+| iOS | Regular `project.yml` with a line starting with `targets:`, or regular `project.pbxproj` |
 | Any | At least one detected route. No matches produce no output. |
 
 Build keeps all applicable rules and checks. With `--task`, it includes only recipes whose keywords occur in the request, ignoring case. Without a task, it includes all applicable recipes. Doctor retains the full list.
@@ -30,6 +31,6 @@ For a slow suite, start with [diagnosis](recipes/any/diagnose-slow-test-suite.md
 - [PostgreSQL waits](recipes/postgresql/diagnose-lock-contention.md), [deadlocks](recipes/postgresql/diagnose-deadlocks.md) and [database templates](recipes/postgresql/reuse-migrated-test-databases.md)
 - [Ecto owners](recipes/ecto/isolate-sandbox-owners.md), [Phoenix cases](recipes/phoenix/move-suite-to-sql-sandbox.md) and [ExUnit scheduling](recipes/elixir/parallelize-slow-exunit-suite.md)
 
-Build prints rules to follow and recipes as one line `Recipe <name>: <steps>`; review prints breaches to look for (`Breach: <id>. <wording>` from `rules/phases.tsv`, otherwise `Breach: <rule>`) and no recipes; doctor prints the build lines, then the review lines of the same entries. Entries whose trigger words appear in the task file come first (the trigger column of `rules/phases.tsv` for curated rules, the keywords of the file's `INDEX.tsv` row otherwise), then the curated rules, then the rest, each group ordered by stack (go, phoenix, elixir, static-site, ecto, postgresql, cucumber, any), rules before recipes and canon order. Every answer ends with one line `Check: <id> (<n> real problems)` per coded check of the detected stacks, most real problems first, as counted in `rules/checks.tsv`. The canon is embedded in the binary, so the command needs no particular working directory.
+Build prints rules to follow and recipes as one line `Recipe <name>: <steps>`; review prints breaches to look for (`Breach: <id>. <wording>` from `rules/phases.tsv`, otherwise `Breach: <rule>`) and no recipes; doctor prints the build lines, then the review lines of the same entries. Entries whose trigger words appear in the task file come first (the trigger column of `rules/phases.tsv` for curated rules, the keywords of the file's `INDEX.tsv` row otherwise), then the curated rules, then the rest, each group ordered by stack (go, phoenix, elixir, static-site, ecto, postgresql, cucumber, ios, any), rules before recipes and canon order. Every answer ends with one line `Check: <id> (<n> real problems)` per coded check of the detected stacks, most real problems first, as counted in `rules/checks.tsv`. The canon is embedded in the binary, so the command needs no particular working directory.
 
 Run `make check` before finishing a change.

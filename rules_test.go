@@ -275,3 +275,52 @@ func TestRulesSymlinkRepository(t *testing.T) {
 		}
 	}
 }
+
+func TestRulesIOSDetection(t *testing.T) {
+	const recipePrefix = "Recipe build-and-install-on-device-over-ssh:"
+	dir := t.TempDir()
+	sshTask := filepath.Join(dir, "ssh.txt")
+	if err := os.WriteFile(sshTask, []byte("Build and install the iOS app on a phone over SSH.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	unrelatedTask := filepath.Join(dir, "unrelated.txt")
+	if err := os.WriteFile(unrelatedTask, []byte("Adjust CSS padding on the landing page.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name      string
+		files     map[string]string
+		phase     string
+		task      string
+		wantRec   bool
+		wantEmpty bool
+	}{
+		{"project.yml with targets build", map[string]string{"project.yml": "name: Demo\ntargets:\n  Demo:\n    type: application\n"}, "build", sshTask, true, false},
+		{"project.yml with targets review", map[string]string{"project.yml": "name: Demo\ntargets:\n  Demo:\n    type: application\n"}, "review", sshTask, false, false},
+		{"project.yml with targets unrelated", map[string]string{"project.yml": "name: Demo\ntargets:\n  Demo:\n    type: application\n"}, "build", unrelatedTask, false, false},
+		{"project.pbxproj build", map[string]string{"Demo.xcodeproj/project.pbxproj": "// !$*UTF8*$!\n"}, "build", sshTask, true, false},
+		{"project.yml without targets", map[string]string{"project.yml": "name: Demo\noptions:\n  bundleIdPrefix: com.example\n"}, "build", sshTask, false, true},
+		{"go.mod only", map[string]string{"go.mod": "module example.com/demo\n"}, "build", sshTask, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := fixture(t, tc.files)
+			lines := rulesRun(t, root, "--phase", tc.phase, "--task", tc.task)
+			if tc.wantEmpty {
+				if len(lines) != 0 {
+					t.Fatalf("got %v, want empty output", lines)
+				}
+				return
+			}
+			gotRec := false
+			for _, line := range lines {
+				if strings.HasPrefix(line, recipePrefix) {
+					gotRec = true
+					break
+				}
+			}
+			if gotRec != tc.wantRec {
+				t.Fatalf("got recipe=%t, want %t; lines=%v", gotRec, tc.wantRec, lines)
+			}
+		})
+	}
+}

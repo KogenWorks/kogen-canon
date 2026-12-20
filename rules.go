@@ -21,7 +21,7 @@ var canon embed.FS
 const rulesUsage = "usage: kogen-canon rules <repo-dir> --phase <build|review|doctor> [--task <file>]"
 
 // stackOrder is the order in which stacks are ranked.
-var stackOrder = []string{"go", "phoenix", "elixir", "static-site", "ecto", "postgresql", "cucumber", "any"}
+var stackOrder = []string{"go", "phoenix", "elixir", "static-site", "ecto", "postgresql", "cucumber", "ios", "any"}
 
 func matchGlob(pattern, name string) bool {
 	if !strings.Contains(pattern, "/") {
@@ -238,6 +238,17 @@ func detectStacks(root string) map[string]bool {
 						stacks["phoenix"] = true
 					}
 				}
+			case "project.yml":
+				if data, err := os.ReadFile(path); err == nil {
+					for _, line := range strings.Split(string(data), "\n") {
+						if strings.HasPrefix(line, "targets:") {
+							stacks["ios"] = true
+							break
+						}
+					}
+				}
+			case "project.pbxproj":
+				stacks["ios"] = true
 			}
 			return nil
 		})

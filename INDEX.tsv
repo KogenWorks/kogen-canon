@@ -64,3 +64,4 @@ recipes/postgresql/diagnose-deadlocks.md	postgresql	test/**,tests/**,features/**
 recipes/postgresql/reuse-migrated-test-databases.md	postgresql	test/**,tests/**,features/**	database template,migrated database,database clone,database creation,per-test database,slow suite,slow tests	786	recipes	-	-
 recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox,ownershiperror,ecto,checkout,async tests,parallel,write race,async_stream,dropped from queue	1356	recipes	-	-
 recipes/elixir/oban-on-sqlite.md	elixir	lib/**,config/**,priv/repo/migrations/**	Oban,SQLite,ecto_sqlite3,database is locked	665	recipes	-	-
+recipes/ios/build-and-install-on-device-over-ssh.md	ios	project.yml,*.xcodeproj/**	device,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone	1015	recipes	-	-

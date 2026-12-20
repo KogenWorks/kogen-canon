@@ -73,7 +73,7 @@ Then(P + 'the rule and recipe documents excluding the PT3 line match the Shape s
   for (const base of ['recipes', 'rules']) {
     for (const file of fs.readdirSync(base, { recursive: true }).filter(name => name.endsWith('.md')).sort()) {
       const relative = base + '/' + file.split(path.sep).join('/');
-      if (relative === 'recipes/postgresql/diagnose-lock-contention.md' || relative === 'recipes/go/fix-slow-or-flaky-go-tests.md' || relative === 'recipes/ecto/isolate-sandbox-owners.md' || relative === 'recipes/elixir/test-run-leaves-nothing-behind.md' || relative === 'recipes/elixir/oban-on-sqlite.md' || relative === 'rules/go/tests.md' || relative === 'rules/any/tests.md' || relative === 'rules/elixir/exunit.md') continue;
+      if (relative === 'recipes/postgresql/diagnose-lock-contention.md' || relative === 'recipes/go/fix-slow-or-flaky-go-tests.md' || relative === 'recipes/ecto/isolate-sandbox-owners.md' || relative === 'recipes/elixir/test-run-leaves-nothing-behind.md' || relative === 'recipes/elixir/oban-on-sqlite.md' || relative === 'recipes/ios/build-and-install-on-device-over-ssh.md' || relative === 'rules/go/tests.md' || relative === 'rules/any/tests.md' || relative === 'rules/elixir/exunit.md') continue;
       const text = fs.readFileSync(relative, 'utf8');
       const kept = relative === suite ? text.replace(/^- PT3\. .*\n/gm, '') : text;
       hash.update(relative + '\0' + kept + '\0');
