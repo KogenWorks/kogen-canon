@@ -39,6 +39,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | EO4 | elixirdrops Task.async_stream |
 | EO5 | elixirdrops :via |
 | EO6 | elixirdrops socket out of tasks |
+| EO7 | otp-apps-used-by-code-go-in-extra-applications (OTP applications outside the default set such as `:inets` and `:ssl` go in `extra_applications` in `mix.exs`; `Application.ensure_all_started/1` does not replace the entry; failure text `module :http_util is not available`) |
 | EX2 | elixirdrops ExUnit groups; kogen_credo SharedResourceGroup |
 | EX3 | elixirdrops start_supervised! |
 | EX4 | elixirdrops on_exit self() |

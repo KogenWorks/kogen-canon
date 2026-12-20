@@ -8,7 +8,7 @@ rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case,sigil,h
 rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTime,params	367	rules	EI1:none;EI3:none;EI4:grep String.to_integer(params	EI1:yes;EI3:unknown;EI4:unknown
 rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	329	rules	EE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none	EE2:no;EE3:yes;EE4:no;EE5:no
 rules/elixir/config.md	elixir	config/**,lib/**	get_env,compile_env,runtime.exs	140	rules	EN3:none;EN4:none	EN3:unknown;EN4:unknown
-rules/elixir/otp.md	elixir	lib/**/*.ex	GenServer,Task,Supervisor,Registry,init	460	rules	EO1:none;EO2:none;EO3:none;EO4:none;EO5:none;EO6:none	EO1:unknown;EO2:yes;EO3:yes;EO4:yes;EO5:no;EO6:no
+rules/elixir/otp.md	elixir	lib/**/*.ex	GenServer,Task,Supervisor,Registry,init,inets,httpc,extra_applications	1014	rules	EO1:none;EO2:none;EO3:none;EO4:none;EO5:none;EO6:none;EO7:none	EO1:unknown;EO2:yes;EO3:yes;EO4:yes;EO5:no;EO6:no;EO7:no
 rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	1012	rules	EX1:exunit-serial-without-reason partial;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none	EX1:no;EX2:no;EX3:no;EX4:unknown
 rules/elixir/exunit-stubs.md	elixir	test/**,*_test.exs	capture_log,Req.Test,Mox,flaky,describe	432	rules	EY1:none;EY2:none;EY3:none;EY4:none;EY5:none	EY1:no;EY2:no;EY3:no;EY4:no;EY5:no
 rules/phoenix/sandbox.md	phoenix	test/**,config/test.exs,test/support/**	DataCase,ConnCase,sandbox,Repo,test database,clone	709	rules	PS1:ls+grep;PS2:grep;PS3:grep;PS4:none;PS5:grep	PS1:no;PS2:no;PS3:no;PS4:no;PS5:no

@@ -4,3 +4,4 @@
 - EO4. `Task.async_stream/3` is lazy; consume it (`Stream.run/1`).
 - EO5. Name dynamic processes with `{:via, Registry, ...}`, never atoms built from input.
 - EO6. Pass async tasks the values they need, not the socket, conn or whole struct.
+- EO7. When code uses a module of an OTP application outside the default set (`:inets`, `:ssl`, `:crypto`, `:public_key`, `:xmerl`, `:os_mon`, `:runtime_tools` and the like), add that application to `extra_applications` in `mix.exs` in the same change (`:inets` for `:httpc`, and `:ssl` as well for HTTPS); this is a project manifest change the code needs at run time, not a new dependency, starting it by hand with `Application.ensure_all_started/1` does not replace the entry, and the failure text to recognise is `module :http_util is not available`.
