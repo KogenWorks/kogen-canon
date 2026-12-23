@@ -1,4 +1,4 @@
-- PD2. `Repo.update_all` sets `updated_at` itself.
+- PD2. `Repo.update_all` does not set `updated_at`; when the table has that column, set it in the same update (`set: [updated_at: now]`).
 - PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.
 - PD4. `Ecto.Enum` for fixed-value fields.
 - PD5. Related writes run in one `Ecto.Multi` or `prepare_changes/2`.

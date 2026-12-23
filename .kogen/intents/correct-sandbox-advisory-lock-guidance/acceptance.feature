@@ -35,5 +35,5 @@ Feature: Correct Phoenix sandbox advisory-lock guidance
   Scenario: All unrelated rules and recipes are preserved
     Then correct-sandbox-advisory-lock-guidance: the rule and recipe documents excluding the PT3 line match the Shape snapshot:
       """
-      e9cc2cd6b3df0bbf3bce44430e33445a81b1e5b7f02c83739d9a3fd368975085
+      daad5ff9215f36c79e6b54a0bf304df9d2bbcd9f718b7645755434f79781be4b
       """

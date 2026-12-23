@@ -1,0 +1,87 @@
+{
+ "correct": {
+  "files": {
+   "rules/phoenix/ecto.md": {
+    "patch": "--- a/rules/phoenix/ecto.md\n+++ b/rules/phoenix/ecto.md\n@@ -1,2 +1,2 @@\n-- PD2. `Repo.update_all` sets `updated_at` itself.\n+- PD2. `Repo.update_all` does not set `updated_at`; when the table has that column, set it in the same update (`set: [updated_at: now]`).\n - PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.\n"
+   },
+   "INDEX.tsv": {
+    "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -15,3 +15,3 @@\n rules/phoenix/sandbox-setup.md\tphoenix\ttest/**,config/test.exs\tsandbox,start_owner,allow,partition,factory,doctest\t558\trules\tPU1:none;PU2:none;PU3:none;PU4:none;PU5:grep\tPU1:no;PU2:no;PU3:no;PU4:no;PU5:unknown\n-rules/phoenix/ecto.md\tphoenix\tlib/**,priv/repo/**\tEcto,Repo,preload,query,Multi,update_all\t635\trules\tPD2:none;PD3:none;PD4:none;PD5:none;PD6:none;PD8:none;PD9:none;PD10:none\tPD2:yes;PD3:yes;PD4:yes;PD5:unknown;PD6:unknown;PD8:unknown;PD9:unknown;PD10:unknown\n+rules/phoenix/ecto.md\tphoenix\tlib/**,priv/repo/**\tEcto,Repo,preload,query,Multi,update_all\t722\trules\tPD2:none;PD3:none;PD4:none;PD5:none;PD6:none;PD8:none;PD9:none;PD10:none\tPD2:yes;PD3:yes;PD4:yes;PD5:unknown;PD6:unknown;PD8:unknown;PD9:unknown;PD10:unknown\n rules/phoenix/migrations.md\tphoenix\tpriv/repo/migrations/**\tmigration,references,index,rename\t458\trules\tPM1:none;PM2:mix ecto.migrate/rollback loop;PM3:none;PM5:OptimumCredo ExplicitIndexName;PM7:none\tPM1:unknown;PM2:yes;PM3:yes;PM5:unknown;PM7:unknown\n"
+   },
+   "SOURCES.md": {
+    "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -62,3 +62,3 @@\n | PU5 | elixirdrops parallel partitions |\n-| PD2 | elixirdrops update_all |\n+| PD2 | Ecto 3.15.0 documentation of `Ecto.Repo.update_all` (https://hexdocs.pm/ecto/3.15.0/Ecto.Repo.html#c:update_all/3) |\n | PD3 | elixirdrops :utc_datetime |\n"
+   }
+  }
+ },
+ "wrong": [
+  {
+   "name": "PD2 still says the function sets the column",
+   "scenario": "The rules command prints the corrected PD2 in build and review",
+   "step": "Then canon-update-all-rule-states-the-truth: phase \"build\" prints one line starting with \"PD2.\" that says:",
+   "files": {
+    "rules/phoenix/ecto.md": {
+     "patch": "--- a/rules/phoenix/ecto.md\n+++ b/rules/phoenix/ecto.md\n@@ -1,2 +1,2 @@\n-- PD2. `Repo.update_all` does not set `updated_at`; when the table has that column, set it in the same update (`set: [updated_at: now]`).\n+- PD2. `Repo.update_all` already sets `updated_at`; when the table has that column, set it in the same update (`set: [updated_at: now]`).\n - PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.\n"
+    }
+   }
+  },
+  {
+   "name": "PD2 does not tell the caller to set the column",
+   "scenario": "The rules command prints the corrected PD2 in build and review",
+   "step": "Then canon-update-all-rule-states-the-truth: phase \"build\" prints one line starting with \"PD2.\" that says:",
+   "files": {
+    "rules/phoenix/ecto.md": {
+     "patch": "--- a/rules/phoenix/ecto.md\n+++ b/rules/phoenix/ecto.md\n@@ -1,2 +1,2 @@\n-- PD2. `Repo.update_all` does not set `updated_at`; when the table has that column, set it in the same update (`set: [updated_at: now]`).\n+- PD2. `Repo.update_all` does not set `updated_at`; it builds one UPDATE from the values it is given and does not run a changeset for it.\n - PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.\n"
+    }
+   }
+  },
+  {
+   "name": "The corrected rule loses its identifier",
+   "scenario": "The rules command prints the corrected PD2 in build and review",
+   "step": "Then canon-update-all-rule-states-the-truth: phase \"build\" prints one line starting with \"PD2.\" that says:",
+   "files": {
+    "rules/phoenix/ecto.md": {
+     "patch": "--- a/rules/phoenix/ecto.md\n+++ b/rules/phoenix/ecto.md\n@@ -1,2 +1,2 @@\n-- PD2. `Repo.update_all` does not set `updated_at`; when the table has that column, set it in the same update (`set: [updated_at: now]`).\n+- PD7. `Repo.update_all` does not set `updated_at`; when the table has that column, set it in the same update (`set: [updated_at: now]`).\n - PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.\n"
+    }
+   }
+  },
+  {
+   "name": "Review prints a curated breach with the reverse claim",
+   "scenario": "The rules command prints the corrected PD2 in build and review",
+   "step": "And canon-update-all-rule-states-the-truth: phase \"review\" prints one line starting with \"Breach: PD2.\" that says:",
+   "files": {
+    "rules/phases.tsv": {
+     "patch": "--- a/rules/phases.tsv\n+++ b/rules/phases.tsv\n@@ -10 +10,2 @@\n elixir\tEX4\ton_exit\ton_exit uses self() instead of capturing the test pid first.\n+phoenix\tPD2\tupdate_all\t`updated_at` set by hand in `Repo.update_all`.\n"
+    }
+   }
+  },
+  {
+   "name": "Another Ecto rule changes",
+   "scenario": "The rules command prints the corrected PD2 in build and review",
+   "step": "And canon-update-all-rule-states-the-truth: both phases still print these rules after it, word for word and in this order:",
+   "files": {
+    "rules/phoenix/ecto.md": {
+     "patch": "--- a/rules/phoenix/ecto.md\n+++ b/rules/phoenix/ecto.md\n@@ -2,3 +2,3 @@\n - PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.\n-- PD4. `Ecto.Enum` for fixed-value fields.\n+- PD4. `Ecto.Enum` for fixed-value inputs.\n - PD5. Related writes run in one `Ecto.Multi` or `prepare_changes/2`.\n"
+    }
+   }
+  },
+  {
+   "name": "SOURCES.md keeps the old origin",
+   "scenario": "The source and the index agree with the corrected rule",
+   "step": "Then canon-update-all-rule-states-the-truth: the SOURCES.md row of \"PD2\" contains \"Ecto.Repo.update_all\"",
+   "files": {
+    "SOURCES.md": {
+     "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -62,3 +62,3 @@\n | PU5 | elixirdrops parallel partitions |\n-| PD2 | Ecto 3.15.0 documentation of `Ecto.Repo.update_all` (https://hexdocs.pm/ecto/3.15.0/Ecto.Repo.html#c:update_all/3) |\n+| PD2 | elixirdrops update_all |\n | PD3 | elixirdrops :utc_datetime |\n"
+    }
+   }
+  },
+  {
+   "name": "INDEX.tsv keeps the old size",
+   "scenario": "The source and the index agree with the corrected rule",
+   "step": "And canon-update-all-rule-states-the-truth: the INDEX.tsv row of \"rules/phoenix/ecto.md\" records the size of the file in bytes",
+   "files": {
+    "INDEX.tsv": {
+     "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -15,3 +15,3 @@\n rules/phoenix/sandbox-setup.md\tphoenix\ttest/**,config/test.exs\tsandbox,start_owner,allow,partition,factory,doctest\t558\trules\tPU1:none;PU2:none;PU3:none;PU4:none;PU5:grep\tPU1:no;PU2:no;PU3:no;PU4:no;PU5:unknown\n-rules/phoenix/ecto.md\tphoenix\tlib/**,priv/repo/**\tEcto,Repo,preload,query,Multi,update_all\t722\trules\tPD2:none;PD3:none;PD4:none;PD5:none;PD6:none;PD8:none;PD9:none;PD10:none\tPD2:yes;PD3:yes;PD4:yes;PD5:unknown;PD6:unknown;PD8:unknown;PD9:unknown;PD10:unknown\n+rules/phoenix/ecto.md\tphoenix\tlib/**,priv/repo/**\tEcto,Repo,preload,query,Multi,update_all\t635\trules\tPD2:none;PD3:none;PD4:none;PD5:none;PD6:none;PD8:none;PD9:none;PD10:none\tPD2:yes;PD3:yes;PD4:yes;PD5:unknown;PD6:unknown;PD8:unknown;PD9:unknown;PD10:unknown\n rules/phoenix/migrations.md\tphoenix\tpriv/repo/migrations/**\tmigration,references,index,rename\t458\trules\tPM1:none;PM2:mix ecto.migrate/rollback loop;PM3:none;PM5:OptimumCredo ExplicitIndexName;PM7:none\tPM1:unknown;PM2:yes;PM3:yes;PM5:unknown;PM7:unknown\n"
+    }
+   }
+  }
+ ]
+}

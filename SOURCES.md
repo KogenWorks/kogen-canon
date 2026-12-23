@@ -60,7 +60,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | PU3 | owner chat 2026-12-09 (slow password hashing); phx.gen.auth default |
 | PU4 | elixirdrops doctests via DataCase |
 | PU5 | elixirdrops parallel partitions |
-| PD2 | elixirdrops update_all |
+| PD2 | Ecto 3.15.0 documentation of `Ecto.Repo.update_all`, https://hexdocs.pm/ecto/3.15.0/Ecto.Repo.html#c:update_all/3 |
 | PD3 | elixirdrops :utc_datetime |
 | PD4 | elixirdrops Ecto.Enum; cursor_rules |
 | PD5 | elixirdrops Multi/prepare_changes |
