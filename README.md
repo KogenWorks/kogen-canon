@@ -14,6 +14,8 @@ Print the complete rule files matching any file name with `kogen-canon rules <fi
 
 Run `kogen-canon rules <repo-dir> --phase <build|review|doctor> [--task <file>]`. Options may appear in any position.
 
+The command exits 2, with one line on standard error and nothing on standard output, for wrong usage or an unknown phase, and when the task file, the folder (also when it does not exist or is not a folder), a folder below it that the search does not skip, or an evidence file from the table below cannot be read.
+
 | Route | Evidence |
 |---|---|
 | Go, Elixir, Phoenix | `go.mod`, `mix.exs`, or `{:phoenix,` in Mix respectively |

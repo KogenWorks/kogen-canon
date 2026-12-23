@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -129,7 +130,10 @@ func TestRulesPhases(t *testing.T) {
 					t.Fatalf("got %v want curated and canon wordings", outputs)
 				}
 			}
-			stacks := detectStacks(root)
+			stacks, err := detectStacks(root)
+			if err != nil {
+				t.Fatal(err)
+			}
 			entries := canonEntries(stacks, "build")
 			for _, e := range entries {
 				if !strings.Contains("\n"+strings.Join(outputs["build"], "\n")+"\n", "\n"+e.build+"\n") {
@@ -322,5 +326,130 @@ func TestRulesIOSDetection(t *testing.T) {
 				t.Fatalf("got recipe=%t, want %t; lines=%v", gotRec, tc.wantRec, lines)
 			}
 		})
+	}
+}
+
+func rulesRefused(t *testing.T, root, named string, cause error) {
+	t.Helper()
+	for _, phase := range []string{"build", "review", "doctor"} {
+		var out, stderr bytes.Buffer
+		code := run([]string{"rules", root, "--phase", phase}, &out, &stderr)
+		want := named + ": " + cause.Error() + "\n"
+		if code != 2 || out.Len() != 0 || stderr.String() != want {
+			t.Fatalf("phase=%s got code=%d stdout=%q stderr=%q want code=2 stderr=%q", phase, code, out.String(), stderr.String(), want)
+		}
+	}
+}
+
+// lock removes all permissions from path, and skips the test when it can still be opened.
+func lock(t *testing.T, path string) {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(path, info.Mode()); err != nil {
+			t.Error(err)
+		}
+	})
+	if file, err := os.Open(path); err == nil {
+		file.Close()
+		t.Skip("this user can open files and folders without read permission")
+	}
+}
+
+func symlink(t *testing.T, target string) string {
+	t.Helper()
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	return link
+}
+
+func TestRulesRefusesMissingAndFile(t *testing.T) {
+	root := fixture(t, map[string]string{"mix.exs": ""})
+	for _, tc := range []struct {
+		name, path string
+		cause      error
+	}{
+		{"missing", filepath.Join(root, "missing", "x"), syscall.ENOENT},
+		{"missing before dot dot", root + "/missing/..", syscall.ENOENT},
+		{"empty path", "", syscall.ENOENT},
+		{"regular file", filepath.Join(root, "mix.exs"), syscall.ENOTDIR},
+		{"regular file with slash", filepath.Join(root, "mix.exs") + "/", syscall.ENOTDIR},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rulesRefused(t, tc.path, tc.path, tc.cause)
+		})
+	}
+}
+
+func TestRulesRefusesUnreadable(t *testing.T) {
+	for _, tc := range []struct{ name, file, locked string }{
+		{"given folder", "go.mod", "."},
+		{"go.mod", "cli/go.mod", "cli/go.mod"},
+		{"mix.exs", "mix.exs", "mix.exs"},
+		{"package.json", "package.json", "package.json"},
+		{"nested package.json", "web/package.json", "web/package.json"},
+		{"project.yml", "project.yml", "project.yml"},
+		{"project.pbxproj", "Demo.xcodeproj/project.pbxproj", "Demo.xcodeproj/project.pbxproj"},
+		{"cucumber-tools.sh", "scripts/cucumber-tools.sh", "scripts/cucumber-tools.sh"},
+		{"check-cucumber.js", "scripts/check-cucumber.js", "scripts/check-cucumber.js"},
+		{"subfolder", "lib/private/a.txt", "lib/private"},
+		{"skipped name without its marker", "deps/a.txt", "deps"},
+		{"given folder with a skipped name", "deps/a.txt", "."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := fixture(t, map[string]string{tc.file: ""})
+			if tc.name == "given folder with a skipped name" {
+				root = filepath.Join(root, "deps")
+			}
+			link := symlink(t, root)
+			lock(t, filepath.Join(root, tc.locked))
+			for _, given := range []string{root, link} {
+				rulesRefused(t, given, filepath.Join(given, tc.locked), syscall.EACCES)
+			}
+		})
+	}
+}
+
+func TestRulesRefusesUnreadableRootPackageLink(t *testing.T) {
+	for _, tc := range []struct{ name, target, locked string }{
+		{"file", "package.json", "package.json"},
+		{"file in a locked folder", "private/package.json", "private"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			outside := fixture(t, map[string]string{tc.target: "{}"})
+			root := t.TempDir()
+			manifest := filepath.Join(root, "package.json")
+			if err := os.Symlink(filepath.Join(outside, tc.target), manifest); err != nil {
+				t.Fatal(err)
+			}
+			if len(rulesRun(t, root, "--phase", "build")) == 0 {
+				t.Fatal("got empty answer want static site rules")
+			}
+			lock(t, filepath.Join(outside, tc.locked))
+			rulesRefused(t, root, manifest, syscall.EACCES)
+		})
+	}
+}
+
+func TestRulesIgnoresUnreadableSkippedFolders(t *testing.T) {
+	root := fixture(t, map[string]string{"mix.exs": "", "web/package.json": "{}"})
+	want := rulesRun(t, root, "--phase", "build")
+	for _, name := range []string{"_build", "deps", ".git", ".kogen/local", "web/node_modules"} {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(path, 0755); err != nil {
+			t.Fatal(err)
+		}
+		lock(t, path)
+	}
+	if got := rulesRun(t, root, "--phase", "build"); !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v want %v", got, want)
 	}
 }

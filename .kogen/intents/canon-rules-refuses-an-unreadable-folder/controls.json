@@ -1,0 +1,87 @@
+{
+ "correct": {
+  "files": {
+   "rules.go": {
+    "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -5,2 +5,3 @@ import (\n \t\"encoding/json\"\n+\t\"errors\"\n \t\"fmt\"\n@@ -120,3 +121,7 @@ func runRules(args []string, out, errOut io.Writer) int {\n \t}\n-\tstacks := detectStacks(root)\n+\tstacks, err := detectStacks(root)\n+\tif err != nil {\n+\t\tfmt.Fprintln(errOut, err)\n+\t\treturn 2\n+\t}\n \tentries := canonEntries(stacks, phase)\n@@ -193,3 +198,6 @@ type entry struct {\n // detectStacks returns the stacks of the repository at root; any joins when another stack is found.\n-func detectStacks(root string) map[string]bool {\n+func detectStacks(root string) (map[string]bool, error) {\n+\tif _, err := os.ReadDir(root); err != nil {\n+\t\treturn nil, err\n+\t}\n \tstacks := map[string]bool{}\n@@ -197,3 +205,3 @@ func detectStacks(root string) map[string]bool {\n \tif err == nil {\n-\t\t_ = filepath.WalkDir(walkRoot, func(path string, entry fs.DirEntry, err error) error {\n+\t\terr = filepath.WalkDir(walkRoot, func(path string, entry fs.DirEntry, err error) error {\n \t\t\tif err != nil {\n@@ -216,2 +224,7 @@ func detectStacks(root string) map[string]bool {\n \t\t\t}\n+\t\t\tif evidence(path) {\n+\t\t\t\tif _, err := os.ReadFile(path); err != nil {\n+\t\t\t\t\treturn err\n+\t\t\t\t}\n+\t\t\t}\n \t\t\tdetectTools(path, entry.Name(), stacks)\n@@ -255,4 +268,21 @@ func detectStacks(root string) map[string]bool {\n \t}\n-\tif _, err := os.Stat(filepath.Join(root, \"package.json\")); err == nil {\n+\tif err != nil {\n+\t\tvar pathErr *fs.PathError\n+\t\tif errors.As(err, &pathErr) {\n+\t\t\tif rel, relErr := filepath.Rel(walkRoot, pathErr.Path); relErr == nil {\n+\t\t\t\tpathErr.Path = filepath.Join(root, rel)\n+\t\t\t}\n+\t\t}\n+\t\treturn nil, err\n+\t}\n+\tmanifest := filepath.Join(root, \"package.json\")\n+\tinfo, err := os.Stat(manifest)\n+\tif err == nil {\n \t\tstacks[\"static-site\"] = true\n+\t\tif info.Mode().IsRegular() {\n+\t\t\t_, err = os.ReadFile(manifest)\n+\t\t}\n+\t}\n+\tif err != nil && !errors.Is(err, fs.ErrNotExist) {\n+\t\treturn nil, err\n \t}\n@@ -261,3 +291,14 @@ func detectStacks(root string) map[string]bool {\n \t}\n-\treturn stacks\n+\treturn stacks, nil\n+}\n+\n+// evidence reports whether the file at path decides which rules apply.\n+func evidence(path string) bool {\n+\tswitch filepath.Base(path) {\n+\tcase \"go.mod\", \"mix.exs\", \"package.json\", \"project.yml\", \"project.pbxproj\":\n+\t\treturn true\n+\tcase \"cucumber-tools.sh\", \"check-cucumber.js\":\n+\t\treturn filepath.Base(filepath.Dir(path)) == \"scripts\"\n+\t}\n+\treturn false\n }\n"
+   },
+   "rules_test.go": {
+    "patch": "--- a/rules_test.go\n+++ b/rules_test.go\n@@ -131,3 +131,6 @@ func TestRulesPhases(t *testing.T) {\n \t\t\t}\n-\t\t\tstacks := detectStacks(root)\n+\t\t\tstacks, err := detectStacks(root)\n+\t\t\tif err != nil {\n+\t\t\t\tt.Fatal(err)\n+\t\t\t}\n \t\t\tentries := canonEntries(stacks, \"build\")\n"
+   },
+   "README.md": {
+    "patch": "--- a/README.md\n+++ b/README.md\n@@ -16,2 +16,4 @@ Run `kogen-canon rules <repo-dir> --phase <build|review|doctor> [--task <file>]`\n \n+It exits 2, prints nothing on standard output and prints one line on standard error when the usage or phase is wrong, or when the task file, the folder, a folder below it that the search does not skip, or a file named as evidence below cannot be read. A path that does not exist or is not a folder counts as unreadable; the line names the path and the cause. A readable folder without evidence prints nothing and exits 0.\n+\n | Route | Evidence |\n"
+   }
+  }
+ },
+ "wrong": [
+  {
+   "name": "a missing folder is answered as an empty one",
+   "scenario": "A path that does not exist is refused in every phase",
+   "step": "Then canon-rules-refuses-an-unreadable-folder: it exits 2 with nothing on standard output and one line on standard error naming the given path and \"no such file or directory\"",
+   "files": {
+    "rules.go": {
+     "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -199,3 +199,5 @@ type entry struct {\n func detectStacks(root string) (map[string]bool, error) {\n-\tif _, err := os.ReadDir(root); err != nil {\n+\tif _, err := os.ReadDir(root); errors.Is(err, fs.ErrNotExist) {\n+\t\treturn map[string]bool{}, nil\n+\t} else if err != nil {\n \t\treturn nil, err\n"
+    }
+   }
+  },
+  {
+   "name": "a regular file is answered as an empty folder",
+   "scenario": "A path to a regular file is refused in every phase",
+   "step": "Then canon-rules-refuses-an-unreadable-folder: it exits 2 with nothing on standard output and one line on standard error naming the given path and \"not a directory\"",
+   "files": {
+    "rules.go": {
+     "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -199,2 +199,5 @@ type entry struct {\n func detectStacks(root string) (map[string]bool, error) {\n+\tif info, err := os.Stat(root); err == nil && !info.IsDir() {\n+\t\treturn map[string]bool{}, nil\n+\t}\n \tif _, err := os.ReadDir(root); err != nil {\n"
+    }
+   }
+  },
+  {
+   "name": "an unreadable mix.exs is dropped",
+   "scenario": "A mix.exs without read permission is refused",
+   "step": "Then canon-rules-refuses-an-unreadable-folder: it exits 2 with nothing on standard output and one line on standard error naming \"mix.exs\" below the given path and \"permission denied\"",
+   "files": {
+    "rules.go": {
+     "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -297,3 +297,3 @@ func evidence(path string) bool {\n \tswitch filepath.Base(path) {\n-\tcase \"go.mod\", \"mix.exs\", \"package.json\", \"project.yml\", \"project.pbxproj\":\n+\tcase \"go.mod\", \"package.json\", \"project.yml\", \"project.pbxproj\":\n \t\treturn true\n"
+    }
+   }
+  },
+  {
+   "name": "an unreadable subfolder is dropped",
+   "scenario": "A subfolder without read permission is refused",
+   "step": "Then canon-rules-refuses-an-unreadable-folder: it exits 2 with nothing on standard output and one line on standard error naming \"lib/private\" below the given path and \"permission denied\"",
+   "files": {
+    "rules.go": {
+     "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -207,3 +207,3 @@ func detectStacks(root string) (map[string]bool, error) {\n \t\t\tif err != nil {\n-\t\t\t\treturn err\n+\t\t\t\treturn nil\n \t\t\t}\n"
+    }
+   }
+  },
+  {
+   "name": "the message names the resolved folder",
+   "scenario": "The message names the path through the link that was given",
+   "step": "Then canon-rules-refuses-an-unreadable-folder: it exits 2 with nothing on standard output and one line on standard error naming \"mix.exs\" below the given path and \"permission denied\"",
+   "files": {
+    "rules.go": {
+     "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -272,3 +272,3 @@ func detectStacks(root string) (map[string]bool, error) {\n \t\t\tif rel, relErr := filepath.Rel(walkRoot, pathErr.Path); relErr == nil {\n-\t\t\t\tpathErr.Path = filepath.Join(root, rel)\n+\t\t\t\tpathErr.Path = filepath.Join(walkRoot, rel)\n \t\t\t}\n"
+    }
+   }
+  },
+  {
+   "name": "skipped folders must be readable",
+   "scenario": "Folders the search skips may be unreadable",
+   "step": "Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 21115 bytes on standard output with the SHA-256 \"5e2e2c6362caa262c5d96f3065e8c27333126fdcccd619fec4d2387a4bf9f575\"",
+   "files": {
+    "rules.go": {
+     "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -210,2 +210,5 @@ func detectStacks(root string) (map[string]bool, error) {\n \t\t\tif entry.IsDir() {\n+\t\t\t\tif _, err := os.ReadDir(path); err != nil {\n+\t\t\t\t\treturn err\n+\t\t\t\t}\n \t\t\t\tskip, err := skipScanDirectory(walkRoot, path, entry)\n"
+    }
+   }
+  },
+  {
+   "name": "a broken package.json is refused",
+   "scenario": "A package.json that is not valid JSON keeps its answer",
+   "step": "Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 6613 bytes on standard output with the SHA-256 \"f821674f8d0aed962e121fa5159e69eafee7ba9f0885ee91a91007d47f88c0ec\"",
+   "files": {
+    "rules.go": {
+     "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -282,3 +282,7 @@ func detectStacks(root string) (map[string]bool, error) {\n \t\tif info.Mode().IsRegular() {\n-\t\t\t_, err = os.ReadFile(manifest)\n+\t\t\tvar data []byte\n+\t\t\tdata, err = os.ReadFile(manifest)\n+\t\t\tif err == nil && !json.Valid(data) {\n+\t\t\t\terr = errors.New(manifest + \": invalid JSON\")\n+\t\t\t}\n \t\t}\n"
+    }
+   }
+  }
+ ]
+}

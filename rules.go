@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -13,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 )
 
 //go:embed rules recipes INDEX.tsv
@@ -118,7 +120,11 @@ func runRules(args []string, out, errOut io.Writer) int {
 		}
 		taskText = strings.ToLower(string(data))
 	}
-	stacks := detectStacks(root)
+	stacks, err := detectStacks(root)
+	if err != nil {
+		fmt.Fprintln(errOut, err)
+		return 2
+	}
 	entries := canonEntries(stacks, phase)
 	matches := func(e entry) bool {
 		for _, word := range e.triggers {
@@ -191,75 +197,122 @@ type entry struct {
 }
 
 // detectStacks returns the stacks of the repository at root; any joins when another stack is found.
-func detectStacks(root string) map[string]bool {
-	stacks := map[string]bool{}
+// It fails when the folder, or a file or folder below it that decides the stacks, cannot be read.
+func detectStacks(root string) (map[string]bool, error) {
+	// The trailing "/." makes a file, or a folder that cannot be entered, fail.
+	if _, err := os.Stat(root + "/."); err != nil {
+		return nil, unreadable(root, err)
+	}
+	// The walk may skip the given folder itself, so open it here.
+	dir, err := os.Open(root)
+	if err != nil {
+		return nil, unreadable(root, err)
+	}
+	dir.Close()
 	walkRoot, err := filepath.EvalSymlinks(filepath.Clean(root))
-	if err == nil {
-		_ = filepath.WalkDir(walkRoot, func(path string, entry fs.DirEntry, err error) error {
+	if err != nil {
+		return nil, unreadable(root, err)
+	}
+	stacks := map[string]bool{}
+	err = filepath.WalkDir(walkRoot, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			skip, err := skipScanDirectory(walkRoot, path, entry)
 			if err != nil {
 				return err
 			}
-			if entry.IsDir() {
-				skip, err := skipScanDirectory(walkRoot, path, entry)
-				if err != nil {
-					return err
-				}
-				if skip {
-					return filepath.SkipDir
-				}
+			if skip {
+				return filepath.SkipDir
 			}
-			if entry.Type()&fs.ModeSymlink != 0 {
-				return nil
-			}
-			if !entry.Type().IsRegular() {
-				return nil
-			}
-			detectTools(path, entry.Name(), stacks)
-			switch entry.Name() {
-			case "go.mod":
-				if _, err := os.Stat(path); err == nil {
-					stacks["go"] = true
-				}
-			case "mix.exs":
-				if mix, err := os.ReadFile(path); err == nil {
-					stacks["elixir"] = true
-					for _, line := range strings.Split(string(mix), "\n") {
-						code, _, _ := strings.Cut(line, "#")
-						for _, dep := range mixDep.FindAllStringSubmatch(code, -1) {
-							switch dep[1] {
-							case "ecto", "ecto_sql", "phoenix_ecto":
-								stacks["ecto"] = true
-							case "postgrex":
-								stacks["postgresql"] = true
-							}
-						}
-					}
-					if strings.Contains(string(mix), "{:phoenix,") {
-						stacks["phoenix"] = true
-					}
-				}
-			case "project.yml":
-				if data, err := os.ReadFile(path); err == nil {
-					for _, line := range strings.Split(string(data), "\n") {
-						if strings.HasPrefix(line, "targets:") {
-							stacks["ios"] = true
-							break
-						}
-					}
-				}
-			case "project.pbxproj":
-				stacks["ios"] = true
-			}
+		}
+		if !entry.Type().IsRegular() {
 			return nil
-		})
+		}
+		switch entry.Name() {
+		case "go.mod", "mix.exs", "package.json", "project.yml", "project.pbxproj":
+		case "cucumber-tools.sh", "check-cucumber.js":
+			if filepath.Base(filepath.Dir(path)) != "scripts" {
+				return nil
+			}
+		default:
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		detectTools(entry.Name(), data, stacks)
+		switch entry.Name() {
+		case "go.mod":
+			stacks["go"] = true
+		case "mix.exs":
+			stacks["elixir"] = true
+			for _, line := range strings.Split(string(data), "\n") {
+				code, _, _ := strings.Cut(line, "#")
+				for _, dep := range mixDep.FindAllStringSubmatch(code, -1) {
+					switch dep[1] {
+					case "ecto", "ecto_sql", "phoenix_ecto":
+						stacks["ecto"] = true
+					case "postgrex":
+						stacks["postgresql"] = true
+					}
+				}
+			}
+			if strings.Contains(string(data), "{:phoenix,") {
+				stacks["phoenix"] = true
+			}
+		case "project.yml":
+			for _, line := range strings.Split(string(data), "\n") {
+				if strings.HasPrefix(line, "targets:") {
+					stacks["ios"] = true
+					break
+				}
+			}
+		case "project.pbxproj":
+			stacks["ios"] = true
+		}
+		return nil
+	})
+	if err != nil {
+		name := root
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			if rel, relErr := filepath.Rel(walkRoot, pathErr.Path); relErr == nil && rel != "." {
+				name = filepath.Join(root, rel)
+			}
+		}
+		return nil, unreadable(name, err)
 	}
-	if _, err := os.Stat(filepath.Join(root, "package.json")); err == nil {
+	// A package.json at the root counts even as a symbolic link, which the walk ignores.
+	manifest := filepath.Join(root, "package.json")
+	info, err := os.Stat(manifest)
+	if err == nil && (info.Mode().IsRegular() || info.IsDir()) {
+		var file *os.File
+		if file, err = os.Open(manifest); err == nil {
+			file.Close()
+		}
+	}
+	switch {
+	case err == nil:
 		stacks["static-site"] = true
+	case !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) && !errors.Is(err, syscall.ELOOP):
+		return nil, unreadable(manifest, err)
 	}
 	if len(stacks) > 0 {
 		stacks["any"] = true
 	}
-	return stacks
+	return stacks, nil
+}
+
+// unreadable names what could not be read and the operating system's cause.
+func unreadable(name string, err error) error {
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		err = pathErr.Err
+	}
+	return fmt.Errorf("%s: %w", name, err)
 }
 
 // canonEntries lists the rules and recipes of the given stacks in INDEX.tsv order.
@@ -349,10 +402,9 @@ var mixDep = regexp.MustCompile(`\{\s*:(ecto|ecto_sql|phoenix_ecto|postgrex)\s*,
 var goDep = regexp.MustCompile(`(?m)^\s*(?:require\s+)?(github\.com/(?:jackc/pgx(?:/v[0-9]+)?|lib/pq|cucumber/godog))\s+v`)
 
 // Tool dependencies are independent of the application's language.
-func detectTools(path, name string, stacks map[string]bool) {
+func detectTools(name string, data []byte, stacks map[string]bool) {
 	switch name {
 	case "go.mod":
-		data, _ := os.ReadFile(path)
 		for _, dep := range goDep.FindAllSubmatch(data, -1) {
 			if string(dep[1]) == "github.com/cucumber/godog" {
 				stacks["cucumber"] = true
@@ -362,8 +414,7 @@ func detectTools(path, name string, stacks map[string]bool) {
 		}
 	case "package.json":
 		var pkg struct{ Dependencies, DevDependencies map[string]string }
-		data, err := os.ReadFile(path)
-		if err != nil || json.Unmarshal(data, &pkg) != nil {
+		if json.Unmarshal(data, &pkg) != nil {
 			return
 		}
 		for _, deps := range []map[string]string{pkg.Dependencies, pkg.DevDependencies} {
@@ -375,11 +426,8 @@ func detectTools(path, name string, stacks map[string]bool) {
 			}
 		}
 	case "cucumber-tools.sh", "check-cucumber.js":
-		if filepath.Base(filepath.Dir(path)) == "scripts" {
-			data, _ := os.ReadFile(path)
-			if strings.Contains(string(data), "@cucumber/cucumber") {
-				stacks["cucumber"] = true
-			}
+		if strings.Contains(string(data), "@cucumber/cucumber") {
+			stacks["cucumber"] = true
 		}
 	}
 }
