@@ -1,0 +1,54 @@
+{
+  "correct": {
+    "files": {
+      "rules/elixir/exunit.md": {"patch": "--- a/rules/elixir/exunit.md\n+++ b/rules/elixir/exunit.md\n@@ -6 +6,3 @@\n - EX6. A test run that starts its own PostgreSQL or other processes stops them and removes its folder on every exit, including SIGKILL; see recipe `test-run-leaves-nothing-behind`.\n+- EX7. A test of the product suite has the product as its subject. Test helpers, lint settings and build scripts get their own check, run when they change, not ExUnit tests in the product suite; a tool that is the product is tested as the product.\n+- EX8. A test runs in the test VM. Start another VM or a program only for what cannot be had there (a restart, a separate OS environment, independent writers, the packaged install, a program the product itself runs, node-wide state no argument can replace), once for the tests that can share it. The test body states the assertions: code that must run in the other VM returns what it saw, and the test checks it.\n"},
+      "INDEX.tsv": {"patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -11,3 +11,3 @@\n rules/elixir/otp.md\telixir\tlib/**/*.ex\tGenServer,Task,Supervisor,Registry,init,inets,httpc,extra_applications\t701\trules\tEO1:none;EO6:none;EO7:none\tEO1:unknown;EO6:no;EO7:no\n-rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t1012\trules\tEX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none\tEX1:no;EX2:no;EX3:no;EX4:unknown\n+rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t1673\trules\tEX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none\tEX1:no;EX2:no;EX3:no;EX4:unknown;EX7:unknown;EX8:unknown\n rules/elixir/exunit-stubs.md\telixir\ttest/**,*_test.exs\tcapture_log,Req.Test,Mox,flaky,describe\t432\trules\tEY1:none;EY2:none;EY3:none;EY4:none;EY5:none\tEY1:no;EY2:no;EY3:no;EY4:no;EY5:no\n"},
+      "SOURCES.md": {"patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -38,2 +38,4 @@\n | EX6 | test-run-leaves-nothing-behind (orphan PostgreSQL servers and leftover run folders after SIGKILL) |\n+| EX7 | test audit of 23 December 2026 |\n+| EX8 | test audit of 23 December 2026 |\n | EY1 | elixirdrops capture_log specific; codegen testing.md |\n"},
+      "rules_test.go": {"patch": "--- a/rules_test.go\n+++ b/rules_test.go\n@@ -193,3 +193,3 @@\n \t}\n-\twantIDs := []string{\"GC2\", \"GC6\", \"GC7\", \"EX4\", \"EX5\", \"EX6\", \"GT1\", \"GT3\", \"GT4\", \"ES1\", \"EX1\", \"EX2\", \"EX3\"}\n+\twantIDs := []string{\"GC2\", \"GC6\", \"GC7\", \"EX4\", \"EX5\", \"EX6\", \"EX7\", \"EX8\", \"GT1\", \"GT3\", \"GT4\", \"ES1\", \"EX1\", \"EX2\", \"EX3\"}\n \tfor _, phase := range []string{\"build\", \"review\"} {\n"}
+    }
+  },
+  "wrong": [
+    {
+      "name": "a curated row shortens the breach line of EX7",
+      "scenario": "An Elixir folder gets the two rules and a Go folder gets neither",
+      "step": "And canon-states-what-a-test-may-start: for the folder with \"mix.exs\" the phases review and doctor each print exactly one line equal to \"Breach: \" followed by each of these rules:",
+      "files": {"rules/phases.tsv": {"patch": "--- a/rules/phases.tsv\n+++ b/rules/phases.tsv\n@@ -10 +10,2 @@\n elixir\tEX4\ton_exit\ton_exit uses self() instead of capturing the test pid first.\n+elixir\tEX7\tproduct suite\ttest tooling tested in the product suite.\n"}}
+    },
+    {
+      "name": "EX8 loses the sharing of one VM",
+      "scenario": "The rule file keeps EX1 to EX6 and gains EX7 and EX8 after them",
+      "step": "Then canon-states-what-a-test-may-start: the file \"rules/elixir/exunit.md\" begins with these lines:",
+      "files": {"rules/elixir/exunit.md": {"patch": "--- a/rules/elixir/exunit.md\n+++ b/rules/elixir/exunit.md\n@@ -7,2 +7,2 @@\n - EX7. A test of the product suite has the product as its subject. Test helpers, lint settings and build scripts get their own check, run when they change, not ExUnit tests in the product suite; a tool that is the product is tested as the product.\n-- EX8. A test runs in the test VM. Start another VM or a program only for what cannot be had there (a restart, a separate OS environment, independent writers, the packaged install, a program the product itself runs, node-wide state no argument can replace), once for the tests that can share it. The test body states the assertions: code that must run in the other VM returns what it saw, and the test checks it.\n+- EX8. A test runs in the test VM. Start another VM or a program only for what cannot be had there (a restart, a separate OS environment, independent writers, the packaged install, a program the product itself runs, node-wide state no argument can replace). The test body states the assertions: code that must run in the other VM returns what it saw, and the test checks it.\n"}}
+    },
+    {
+      "name": "INDEX.tsv keeps the old size",
+      "scenario": "INDEX.tsv and SOURCES.md record the two rules",
+      "step": "Then canon-states-what-a-test-may-start: the INDEX.tsv row of \"rules/elixir/exunit.md\" states the size of the file",
+      "files": {"INDEX.tsv": {"patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -11,3 +11,3 @@\n rules/elixir/otp.md\telixir\tlib/**/*.ex\tGenServer,Task,Supervisor,Registry,init,inets,httpc,extra_applications\t701\trules\tEO1:none;EO6:none;EO7:none\tEO1:unknown;EO6:no;EO7:no\n-rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t1673\trules\tEX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none\tEX1:no;EX2:no;EX3:no;EX4:unknown;EX7:unknown;EX8:unknown\n+rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t1012\trules\tEX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none\tEX1:no;EX2:no;EX3:no;EX4:unknown;EX7:unknown;EX8:unknown\n rules/elixir/exunit-stubs.md\telixir\ttest/**,*_test.exs\tcapture_log,Req.Test,Mox,flaky,describe\t432\trules\tEY1:none;EY2:none;EY3:none;EY4:none;EY5:none\tEY1:no;EY2:no;EY3:no;EY4:no;EY5:no\n"}}
+    },
+    {
+      "name": "the model column says no instead of unknown",
+      "scenario": "INDEX.tsv and SOURCES.md record the two rules",
+      "step": "And canon-states-what-a-test-may-start: the INDEX.tsv row of \"rules/elixir/exunit.md\" has these check columns:",
+      "files": {"INDEX.tsv": {"patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -11,3 +11,3 @@\n rules/elixir/otp.md\telixir\tlib/**/*.ex\tGenServer,Task,Supervisor,Registry,init,inets,httpc,extra_applications\t701\trules\tEO1:none;EO6:none;EO7:none\tEO1:unknown;EO6:no;EO7:no\n-rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t1673\trules\tEX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none\tEX1:no;EX2:no;EX3:no;EX4:unknown;EX7:unknown;EX8:unknown\n+rules/elixir/exunit.md\telixir\ttest/**,*_test.exs\tasync,group,start_supervised,on_exit\t1673\trules\tEX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none\tEX1:no;EX2:no;EX3:no;EX4:unknown;EX7:no;EX8:no\n rules/elixir/exunit-stubs.md\telixir\ttest/**,*_test.exs\tcapture_log,Req.Test,Mox,flaky,describe\t432\trules\tEY1:none;EY2:none;EY3:none;EY4:none;EY5:none\tEY1:no;EY2:no;EY3:no;EY4:no;EY5:no\n"}}
+    },
+    {
+      "name": "SOURCES.md has no row for EX8",
+      "scenario": "INDEX.tsv and SOURCES.md record the two rules",
+      "step": "And canon-states-what-a-test-may-start: SOURCES.md has exactly one row for each of \"EX7\" and \"EX8\", with the source \"test audit of 23 December 2026\"",
+      "files": {"SOURCES.md": {"patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -39,3 +39,2 @@\n | EX7 | test audit of 23 December 2026 |\n-| EX8 | test audit of 23 December 2026 |\n | EY1 | elixirdrops capture_log specific; codegen testing.md |\n"}}
+    },
+    {
+      "name": "the Go rules get the two rules too",
+      "scenario": "An Elixir folder gets the two rules and a Go folder gets neither",
+      "step": "And canon-states-what-a-test-may-start: for the folder with \"go.mod\" no phase prints a line that starts with \"EX7.\" or \"EX8.\", with or without \"Breach: \" before it",
+      "files": {"rules/go/tests.md": {"patch": "--- a/rules/go/tests.md\n+++ b/rules/go/tests.md\n@@ -6 +6,3 @@\n - GT9. The Go test cache keys on environment variables a test reads, and `os.TempDir()` reads `TMPDIR`, so a per-run `TMPDIR` turns every `go test` run into a cache miss; export one fixed `TMPDIR` and one fixed `GOCACHE` for repeated runs and compare timings only under the same values.\n+- EX7. A test of the product suite has the product as its subject. Test helpers, lint settings and build scripts get their own check, run when they change, not ExUnit tests in the product suite; a tool that is the product is tested as the product.\n+- EX8. A test runs in the test VM. Start another VM or a program only for what cannot be had there (a restart, a separate OS environment, independent writers, the packaged install, a program the product itself runs, node-wide state no argument can replace), once for the tests that can share it. The test body states the assertions: code that must run in the other VM returns what it saw, and the test checks it.\n"}}
+    },
+    {
+      "name": "the task order test is not updated",
+      "scenario": "The repository's own checks pass",
+      "step": "Then canon-states-what-a-test-may-start: make check passes in the repository",
+      "files": {"rules_test.go": {"patch": "--- a/rules_test.go\n+++ b/rules_test.go\n@@ -193,3 +193,3 @@\n \t}\n-\twantIDs := []string{\"GC2\", \"GC6\", \"GC7\", \"EX4\", \"EX5\", \"EX6\", \"EX7\", \"EX8\", \"GT1\", \"GT3\", \"GT4\", \"ES1\", \"EX1\", \"EX2\", \"EX3\"}\n+\twantIDs := []string{\"GC2\", \"GC6\", \"GC7\", \"EX4\", \"EX5\", \"EX6\", \"GT1\", \"GT3\", \"GT4\", \"ES1\", \"EX1\", \"EX2\", \"EX3\"}\n \tfor _, phase := range []string{\"build\", \"review\"} {\n"}}
+    }
+  ]
+}

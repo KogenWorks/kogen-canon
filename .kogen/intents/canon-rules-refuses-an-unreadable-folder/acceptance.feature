@@ -85,7 +85,7 @@ Feature: Rules refuse a folder that cannot be read
     And canon-rules-refuses-an-unreadable-folder: ".kogen/local" in the folder has no read permission
     And canon-rules-refuses-an-unreadable-folder: "web/node_modules" in the folder has no read permission
     When canon-rules-refuses-an-unreadable-folder: I run rules with the folder for the phase "build"
-    Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 20369 bytes on standard output with the SHA-256 "a8f99b55d06500301901e85c75fa837a2e5db95197e3d6c38fec3d606bfe0f72"
+    Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 21026 bytes on standard output with the SHA-256 "29317fff16fed41d3d8491f3d3d78996a8bcf15d1c57a9c60ff582500eca2137"
 
   Scenario Outline: A readable folder keeps its answer in every phase
     Given canon-rules-refuses-an-unreadable-folder: a folder with the file "<file>" containing "<content>"
@@ -94,9 +94,9 @@ Feature: Rules refuse a folder that cannot be read
 
     Examples:
       | file | content | phase | bytes | sha |
-      | mix.exs | defmodule Demo.MixProject do end | build | 20369 | a8f99b55d06500301901e85c75fa837a2e5db95197e3d6c38fec3d606bfe0f72 |
-      | mix.exs | defmodule Demo.MixProject do end | review | 6031 | 0b5459da059bb1932853da5731a61da0ec60796c782bf11e0f34bdbafb04cc5e |
-      | mix.exs | defmodule Demo.MixProject do end | doctor | 26400 | 3345e128eb94c825f7d5962b7e59153bce781bcc889b458e01e98e6ffe2b889c |
+      | mix.exs | defmodule Demo.MixProject do end | build | 21026 | 29317fff16fed41d3d8491f3d3d78996a8bcf15d1c57a9c60ff582500eca2137 |
+      | mix.exs | defmodule Demo.MixProject do end | review | 6704 | 9c9eb373b1e8d10dc9197a88afd56c33228ae2d3d375a61bf3ddab17c71c24cb |
+      | mix.exs | defmodule Demo.MixProject do end | doctor | 27730 | 0a9fc28e8305f3049b1ef9b433547e57dfe552322bd272b271b63c3c54ce7224 |
       | go.mod | module example.com/demo | build | 8188 | 20e94dcb26e23cdb739446e0a8fe217e6e543dd7e6b2d5e2bb2d919a3b06acb1 |
       | go.mod | module example.com/demo | review | 3960 | 3b577d8af34e81259f966e94c32aff260fbc3d1c72dbe1e65def14f2e88e0006 |
       | go.mod | module example.com/demo | doctor | 11983 | 3676a61093704c8ef728368a9f75a13f12a0f5a88974dd51749cc640d2002ebc |
