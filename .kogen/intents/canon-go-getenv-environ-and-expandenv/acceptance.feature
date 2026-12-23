@@ -39,12 +39,10 @@ Feature: Report more environment reads in production Go
       go-getenv server/http.go:8 environment read in operation or test-only switch in production
       go-getenv service/environ/handler.go:3 environment read in operation or test-only switch in production
       go-getenv service/expand/handler.go:3 environment read in operation or test-only switch in production
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 6
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   Scenario: Flag only actual test-only references outside operations
@@ -69,12 +67,10 @@ Feature: Report more environment reads in production Go
       go-getenv library/file.go:5 environment read in operation or test-only switch in production
       go-getenv library/file.go:6 environment read in operation or test-only switch in production
       go-getenv library/file.go:7 environment read in operation or test-only switch in production
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 4
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   Scenario: Preserve configuration, release and harness exemptions
@@ -128,10 +124,8 @@ Feature: Report more environment reads in production Go
       """
       go-getenv cmd/release/main.go:5 environment read in operation or test-only switch in production
       go-getenv settings/config.go:4 environment read in operation or test-only switch in production
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 2
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """

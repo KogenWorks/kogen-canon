@@ -1,1 +1,1 @@
-- AR1. Duplicated code blocks inside a repository belong in a shared reusable module of that repository before extracting a library. Check: duplicate-code-block.
+- AR1. Duplicated code blocks inside a repository belong in a shared reusable module of that repository before extracting a library.

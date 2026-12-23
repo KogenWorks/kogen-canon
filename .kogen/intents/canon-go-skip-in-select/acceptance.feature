@@ -15,12 +15,10 @@ Feature: Recognize skips guarded by Go select branches
     When canon-go-skip-in-select: I run the check command
     Then canon-go-skip-in-select: the command exits 0 with this report:
       """
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   Scenario: Only select clause bodies guard their skips
@@ -53,10 +51,8 @@ Feature: Recognize skips guarded by Go select branches
       go-unconditional-skip demo_test.go:16 t.Skip outside an if statement
       go-unconditional-skip demo_test.go:17 t.Skipf outside an if statement
       go-unconditional-skip demo_test.go:18 t.SkipNow outside an if statement
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 4
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """

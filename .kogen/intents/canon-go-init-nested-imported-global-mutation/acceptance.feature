@@ -15,12 +15,10 @@ Feature: Report nested imported global assignments in init
     Then canon-go-init-nested-imported-global-mutation: the check exits 1 and prints:
       """
       go-init foo/client.go:1 init performs import side effects or installs global hooks
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 1
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   Scenario: Report a deeper assignment through an aliased import
@@ -39,12 +37,10 @@ Feature: Report nested imported global assignments in init
     Then canon-go-init-nested-imported-global-mutation: the check exits 1 and prints:
       """
       go-init foo/deep.go:3 init performs import side effects or installs global hooks
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 1
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   Scenario: Leave local and shadowed field assignments unreported
@@ -70,12 +66,10 @@ Feature: Report nested imported global assignments in init
     When canon-go-init-nested-imported-global-mutation: I run the check command
     Then canon-go-init-nested-imported-global-mutation: the check exits 0 and prints:
       """
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   Scenario: Leave main and harness init functions exempt
@@ -95,12 +89,10 @@ Feature: Report nested imported global assignments in init
     When canon-go-init-nested-imported-global-mutation: I run the check command
     Then canon-go-init-nested-imported-global-mutation: the check exits 0 and prints:
       """
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   @preserved
@@ -129,10 +121,8 @@ Feature: Report nested imported global assignments in init
       go-init foo/direct.go:3 init performs import side effects or installs global hooks
       go-init foo/hook.go:3 init performs import side effects or installs global hooks
       go-init foo/register.go:3 init performs import side effects or installs global hooks
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 3
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """

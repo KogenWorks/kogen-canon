@@ -31,12 +31,10 @@ Feature: Detect backend environment references in Go expansions
       go-getenv service.go:5 environment read in operation or test-only switch in production
       go-getenv service.go:6 environment read in operation or test-only switch in production
       go-getenv service2.go:4 environment read in operation or test-only switch in production
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 4
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   Scenario: Limit backend findings by package directory and receiver
@@ -96,10 +94,8 @@ Feature: Detect backend environment references in Go expansions
       """
       go-getenv cmd/release/main.go:3 environment read in operation or test-only switch in production
       go-getenv sample/real.go:3 environment read in operation or test-only switch in production
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 2
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """

@@ -25,21 +25,6 @@ func isKogenComponent(manifest string) bool {
 	return match != nil && isKogenName(importPathName(match[1]))
 }
 
-var rustName = regexp.MustCompile(`^name\s*=\s*"([^"]*)"`)
-
-func isRustKogenComponent(manifest string) bool {
-	inPackage := false
-	for _, line := range strings.Split(manifest, "\n") {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "[") {
-			inPackage = line == "[package]"
-		} else if match := rustName.FindStringSubmatch(line); inPackage && match != nil {
-			return isKogenName(match[1])
-		}
-	}
-	return false
-}
-
 func checkDirectProvider(filename, rel string) ([]finding, error) {
 	data, err := os.ReadFile(filename)
 	if err != nil {

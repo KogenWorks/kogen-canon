@@ -24,6 +24,7 @@ func fixture(t *testing.T, files map[string]string) string {
 	return root
 }
 func TestGoChecks(t *testing.T) {
+	repeated := "func Total(values []int) int {\n sum := 0\n for _, value := range values {\n  sum += value\n }\n return sum\n}\n"
 	root := fixture(t, map[string]string{"go.mod": "module sample\n", "nested/sample_test.go": `package sample; import "testing"
 func test(t *testing.T) {
  time.Sleep(1)
@@ -33,23 +34,18 @@ func test(t *testing.T) {
  t.SkipNow()
  if short { t.Skipf("conditional") }
  if short { t.SkipNow() }
- for i := 0; i < 3; i++ { time.Sleep(1) }
- for !ready { time.Sleep(1) }
- for { if ready { break }; time.Sleep(1) }
- for range items { if ready { break }; time.Sleep(1) }
- for range items { time.Sleep(1) }
 }
-`, ".git/ignored_test.go": "invalid Go", "ordinary.go": "invalid Go"})
+`, "orders.go": "package sample\n" + repeated, "invoices.go": "package sample\n" + repeated, ".git/ignored_test.go": "invalid Go", "ordinary.go": "invalid Go"})
 	got, checks, err := checkRepository(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []finding{{"go-test-fixed-sleep", "nested/sample_test.go", 3, "fixed sleep outside a condition-checking loop"}, {"go-unconditional-skip", "nested/sample_test.go", 4, "t.Skip outside an if statement"}, {"go-unconditional-skip", "nested/sample_test.go", 6, "t.Skipf outside an if statement"}, {"go-unconditional-skip", "nested/sample_test.go", 7, "t.SkipNow outside an if statement"}, {"go-test-fixed-sleep", "nested/sample_test.go", 10, "fixed sleep outside a condition-checking loop"}, {"go-test-fixed-sleep", "nested/sample_test.go", 14, "fixed sleep outside a condition-checking loop"}}
+	want := []finding{{"go-unconditional-skip", "nested/sample_test.go", 4, "t.Skip outside an if statement"}, {"go-unconditional-skip", "nested/sample_test.go", 6, "t.Skipf outside an if statement"}, {"go-unconditional-skip", "nested/sample_test.go", 7, "t.SkipNow outside an if statement"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}
-	if !reflect.DeepEqual(checks, []string{"go-test-fixed-sleep", "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api", "duplicate-code-block"}) {
-		t.Fatal(checks)
+	if want := []string{"go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api"}; !reflect.DeepEqual(checks, want) {
+		t.Fatalf("got %v, want %v", checks, want)
 	}
 }
 func TestGoSkipReceivers(t *testing.T) {
@@ -120,106 +116,8 @@ func f(t *testing.T) {
 	}
 }
 
-func TestGoSleepImports(t *testing.T) {
-	for _, tc := range []struct {
-		name, source string
-		lines        []int
-	}{
-		{"alias and loops", `package p
-import clock "time"
-func f() {
- clock.Sleep(1)
- for !ready() { clock.Sleep(1) }
- for { if ready() { break }; clock.Sleep(1) }
- for range items { if ready() { break }; clock.Sleep(1) }
- for range items { clock.Sleep(1) }
-}`, []int{4, 8}},
-		{"other imports", `package p
-import (time "example.com/fake"; "example.com/pause")
-func f() { time.Sleep(1); pause.Sleep(1) }`, nil},
-		{"local shadow", `package p
-import clock "time"
-func f() { clock := napper{}; clock.Sleep(1); time := napper{}; time.Sleep(1) }`, nil},
-		{"default import", "package p\nimport \"time\"\nfunc f() { time.Sleep(1) }", []int{3}},
-		{"no import", "package p\nfunc f() { time.Sleep(1) }", []int{2}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			root := fixture(t, map[string]string{"sample_test.go": tc.source})
-			got, err := checkGo(filepath.Join(root, "sample_test.go"), "sample_test.go")
-			if err != nil {
-				t.Fatal(err)
-			}
-			var lines []int
-			for _, f := range got {
-				if f.check == "go-test-fixed-sleep" {
-					lines = append(lines, f.line)
-				}
-			}
-			if !reflect.DeepEqual(lines, tc.lines) {
-				t.Fatalf("received %v, expected %v", lines, tc.lines)
-			}
-		})
-	}
-}
-
-func TestElixirChecks(t *testing.T) {
-	root := fixture(t, map[string]string{"mix.exs": "", "test/serial_reasons.txt": "# test/unlisted_test.exs\ntest/listed_test.exs needs global state\n", "test/listed_test.exs": "use ExUnit.Case, async: false\n", "test/unlisted_test.exs": "use ExUnit.Case\nuse App.DataCase, async: false\nuse ExUnit.Case,\n  async: true\nuse App.DataCase, async: true\nuse Other.Module\n", "lib/app.ex": `defmodule App.Config do
- def env do
-  System.get_env("CONFIG")
- end
- defmodule Worker do
-  def env, do: Mix.env()
- end
- System.get_env("CONFIG")
-end
-defmodule App.Release do
- Mix.env()
-end
-defmodule App.Worker do
- System.get_env("WORKER")
-end
-Mix.env()
-`, "legacy_test.go": "invalid Go"})
-	got, checks, err := checkRepository(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var locations []string
-	for _, f := range got {
-		locations = append(locations, f.check+" "+f.file)
-	}
-	if !reflect.DeepEqual(locations, []string{"elixir-env-in-lib lib/app.ex", "elixir-env-in-lib lib/app.ex", "elixir-env-in-lib lib/app.ex", "exunit-serial-without-reason test/unlisted_test.exs", "exunit-serial-without-reason test/unlisted_test.exs"}) {
-		t.Fatal(got)
-	}
-	var lines []int
-	for _, f := range got {
-		lines = append(lines, f.line)
-	}
-	if !reflect.DeepEqual(lines, []int{6, 14, 16, 1, 2}) {
-		t.Fatal(lines)
-	}
-	if !reflect.DeepEqual(checks, []string{"exunit-serial-without-reason", "elixir-env-in-lib", "per-test-db", "swallowed-errors", "home-config-defaults", "handwritten-test-db", "duplicate-code-block"}) {
-		t.Fatal(checks)
-	}
-	if len(checkExUnit("test/missing_test.exs", "use ExUnit.Case", false)) != 1 {
-		t.Fatal("missing reasons must list nothing")
-	}
-	source := `defmodule App.Worker do
- # System.get_env("EXAMPLE")
- @moduledoc "Mix.env() and #{Mix.env()}"
- @doc '''
- Mix.env()
- '''
- def a, do: System.get_env("A") # Mix.env()
- def b, do: Mix.env() # comment
-end
-`
-	want := []finding{{"elixir-env-in-lib", "lib/example.ex", 3, "environment access outside a Config or Release module"}, {"elixir-env-in-lib", "lib/example.ex", 7, "environment access outside a Config or Release module"}, {"elixir-env-in-lib", "lib/example.ex", 8, "environment access outside a Config or Release module"}}
-	if got := checkElixirEnv("lib/example.ex", source); !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %#v, want %#v", got, want)
-	}
-}
 func TestCommandOutput(t *testing.T) {
+	zero := "go-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\ngo-direct-provider-api: 0\n"
 	for _, tc := range []struct {
 		name  string
 		files map[string]string
@@ -227,8 +125,10 @@ func TestCommandOutput(t *testing.T) {
 		code  int
 	}{
 		{"no stacks", map[string]string{"sample_test.go": "invalid", "lib/app.ex": "Mix.env()"}, "", 0},
-		{"zero counts", map[string]string{"go.mod": "", "mix.exs": ""}, "go-test-fixed-sleep: 0\ngo-unconditional-skip: 0\ngo-getenv: 0\ngo-init: 0\ngo-direct-provider-api: 0\nexunit-serial-without-reason: 0\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\nhandwritten-test-db: 0\nduplicate-code-block: 0\n", 0},
-		{"finding", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n"}, "exunit-serial-without-reason test/a_test.exs:1 serial test module has no listed reason\nexunit-serial-without-reason: 1\nelixir-env-in-lib: 0\nper-test-db: 0\nswallowed-errors: 0\nhome-config-defaults: 0\nhandwritten-test-db: 0\nduplicate-code-block: 0\n", 1},
+		{"Elixir", map[string]string{"mix.exs": "", "test/a_test.exs": "use ExUnit.Case\n", "lib/app.ex": "Mix.env()\n"}, "", 0},
+		{"Rust", map[string]string{"Cargo.toml": "[package]\nname = \"kogen-sample\"\n", "src/main.rs": "const ENDPOINT: &str = \"https://api.openai.com/v1\";\n"}, "", 0},
+		{"zero counts", map[string]string{"go.mod": "", "mix.exs": "", "wait_test.go": "package p\nfunc f() { time.Sleep(1) }\n"}, zero, 0},
+		{"finding", map[string]string{"go.mod": "", "a_test.go": "package p\nimport \"testing\"\nfunc f(t *testing.T) { t.Skip() }\n"}, "go-unconditional-skip a_test.go:3 t.Skip outside an if statement\ngo-unconditional-skip: 1\ngo-getenv: 0\ngo-init: 0\ngo-direct-provider-api: 0\n", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := fixture(t, tc.files)
@@ -248,62 +148,9 @@ func TestUsage(t *testing.T) {
 		}
 	}
 }
-func TestExUnitAsyncMustBeTrue(t *testing.T) {
-	source := "use ExUnit.Case, async: false # async: true\nuse ExUnit.Case, async: true == false\nuse ExUnit.Case, async: true # accepted\n@moduledoc '''\nuse ExUnit.Case\n'''\nuse ExUnit.Case # serial\nuse ExUnit.Case,\n async: true\n"
-	got := checkExUnit("test/example_test.exs", source, false)
-	want := []finding{{"exunit-serial-without-reason", "test/example_test.exs", 1, "serial test module has no listed reason"}, {"exunit-serial-without-reason", "test/example_test.exs", 2, "serial test module has no listed reason"}, {"exunit-serial-without-reason", "test/example_test.exs", 7, "serial test module has no listed reason"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %#v, want %#v", got, want)
-	}
-	for _, tc := range []struct {
-		name, source   string
-		listed, serial bool
-	}{
-		{"bracketed", "use Studio.DataCase, [async: true]", false, false},
-		{"bracketed spaces", "use ExUnit.Case, [async:  true]", false, false},
-		{"bracketed tab", "use ExUnit.Case, [async:\ttrue]", false, false},
-		{"bracketed spaced false", "use ExUnit.Case, [async:  false]", false, true},
-		{"last", "use ExUnit.Case, [tag: :slow, async: true ]", false, false},
-		{"first", "use ExUnit.Case, [async: true, tag: :fast]", false, false},
-		{"false", "use ExUnit.Case, [async: false]", false, true},
-		{"absent", "use ExUnit.Case, [tag: :slow]", false, true},
-		{"empty", "use ExUnit.Case, []", false, true},
-		{"dynamic", "use ExUnit.Case, [tag: :slow, async: enabled]", false, true},
-		{"trueish", "use ExUnit.Case, [async: trueish]", false, true},
-		{"conjunction", "use Studio.DataCase, [async: true && enabled]", false, true},
-		{"nested", "use ExUnit.Case, [tag: [async: true]]", false, true},
-		{"nested comma", "use ExUnit.Case, [tag: [async: true, level: 1]]", false, true},
-		{"nested tuple", "use ExUnit.Case, [tag: {:slow, async: true, level: 1}]", false, true},
-		{"nested call", "use ExUnit.Case, [tag: settings(:slow, async: true, level: 1)]", false, true},
-		{"list expression", "use ExUnit.Case, [async: true] ++ options", false, true},
-		{"two lists expression", "use ExUnit.Case, [async: true] ++ [tag: :slow]", false, true},
-		{"unbracketed nested list", "use MyApp.DataCase, foo: [async: true, bar: 1]", false, true},
-		{"unbracketed nested map", "use MyApp.DataCase, foo: %{async: true, bar: 1}", false, true},
-		{"unbracketed top level", "use MyApp.DataCase, foo: [bar: 1], async: true", false, false},
-		{"bare", "use ExUnit.Case, async: true", false, false},
-		{"multiline", "use ExUnit.Case,\n async: true", false, false},
-		{"listed", "use ExUnit.Case, [async: false]", true, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			got := checkExUnit("test/example_test.exs", "\n"+tc.source, tc.listed)
-			var want []finding
-			if tc.serial {
-				want = []finding{{"exunit-serial-without-reason", "test/example_test.exs", 2, "serial test module has no listed reason"}}
-			}
-			if !reflect.DeepEqual(got, want) {
-				t.Fatalf("received %#v, expected %#v", got, want)
-			}
-		})
-	}
-}
 func TestNestedManifestOwnership(t *testing.T) {
-	root := fixture(t, map[string]string{
-		"go.mod": "", "nested/go.mod": "", "outer_test.go": "package p\nfunc f() { time.Sleep(1) }\n", "nested/inner_test.go": "package p\nfunc f() { time.Sleep(1) }\n",
-		"mix.exs": "", "test/nested/mix.exs": "", "test/serial_reasons.txt": "test/nested/test/a_test.exs parent reason\n",
-		"test/helper.ex":              "defmodule Helper do\n def create do\n  storage_up([])\n end\nend\n",
-		"test/outer_test.exs":         "use ExUnit.Case, async: true\ntest \"outer\" do\n Helper.create()\nend\n",
-		"test/nested/test/a_test.exs": "use ExUnit.Case\ntest \"inner\" do\n Helper.create()\nend\n",
-	})
+	skip := "package p\nimport \"testing\"\nfunc f(t *testing.T) { t.Skip() }\n"
+	root := fixture(t, map[string]string{"go.mod": "", "nested/go.mod": "", "outer_test.go": skip, "nested/inner_test.go": skip})
 	got, checks, err := checkRepository(root)
 	if err != nil {
 		t.Fatal(err)
@@ -312,12 +159,12 @@ func TestNestedManifestOwnership(t *testing.T) {
 	for _, f := range got {
 		counts[f.check+" "+f.file]++
 	}
-	want := map[string]int{"go-test-fixed-sleep outer_test.go": 1, "go-test-fixed-sleep nested/inner_test.go": 1, "exunit-serial-without-reason test/nested/test/a_test.exs": 1, "per-test-db test/outer_test.exs": 1}
+	want := map[string]int{"go-unconditional-skip outer_test.go": 1, "go-unconditional-skip nested/inner_test.go": 1}
 	if !reflect.DeepEqual(counts, want) {
 		t.Fatalf("got %#v, want %#v", counts, want)
 	}
-	if len(checks) != 12 {
-		t.Fatal(checks)
+	if len(checks) != 4 {
+		t.Fatalf("got %v, want the four Go checks", checks)
 	}
 }
 func TestDirectProvider(t *testing.T) {
@@ -377,99 +224,5 @@ func TestDirectProvider(t *testing.T) {
 				t.Errorf("%d findings; expected %d", count, want)
 			}
 		})
-	}
-}
-func TestRustDirectProvider(t *testing.T) {
-	provider := "https://api.openai.com/v1/responses\nOPENAI_API_KEY\n"
-	manifest := func(name string) string { return "[package]\nname = \"" + name + "\"\nversion = \"0.1.0\"\n" }
-	reason := "direct model provider API or key reference"
-	componentChecks := []string{"go-direct-provider-api"}
-	cases := []struct {
-		name   string
-		files  map[string]string
-		want   []finding
-		checks []string
-	}{
-		{"component", map[string]string{"Cargo.toml": manifest("kogen-context"), "src/main.rs": provider}, []finding{{"go-direct-provider-api", "src/main.rs", 1, reason}, {"go-direct-provider-api", "src/main.rs", 2, reason}}, componentChecks},
-		{"root name", map[string]string{"Cargo.toml": manifest("kogen"), "main.rs": provider}, []finding{{"go-direct-provider-api", "main.rs", 1, reason}, {"go-direct-provider-api", "main.rs", 2, reason}}, componentChecks},
-		{"executor", map[string]string{"Cargo.toml": manifest("kogen-executor"), "src/main.rs": provider}, nil, nil},
-		{"other", map[string]string{"Cargo.toml": manifest("my-app") + "[[bin]]\nname = \"kogen-tool\"\n", "src/main.rs": provider}, nil, nil},
-		{"non-package table", map[string]string{"Cargo.toml": "[[bin]]\nname = \"kogen-tool\"\n[package]\nname = \"my-app\"\n", "src/main.rs": provider}, nil, nil},
-		{"prefix boundary", map[string]string{"Cargo.toml": manifest("kogenic"), "src/main.rs": provider}, nil, nil},
-		{"integration tests", map[string]string{"Cargo.toml": manifest("kogen-context"), "tests/api.rs": provider, "src/tests/api.rs": provider}, []finding{{"go-direct-provider-api", "src/tests/api.rs", 1, reason}, {"go-direct-provider-api", "src/tests/api.rs", 2, reason}}, componentChecks},
-		{"nested", map[string]string{"Cargo.toml": manifest("kogen-context"), "sample/Cargo.toml": manifest("my-app"), "sample/main.rs": provider, "tool/Cargo.toml": manifest("kogen-tool"), "tool/main.rs": provider}, []finding{{"go-direct-provider-api", "tool/main.rs", 1, reason}, {"go-direct-provider-api", "tool/main.rs", 2, reason}}, componentChecks},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got, checks, err := checkRepository(fixture(t, tc.files))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("findings got %#v, want %#v", got, tc.want)
-			}
-			if !reflect.DeepEqual(checks, tc.checks) {
-				t.Errorf("checks got %v, want %v", checks, tc.checks)
-			}
-		})
-	}
-}
-func TestHandwrittenTestDB(t *testing.T) {
-	calls := []string{"Repo.start_link()", "App.Repo.checkout()", "Sandbox.checkout()", "Sandbox.checkin()", "Sandbox.mode()", "Sandbox.start_owner!()", "Sandbox.stop_owner()", "Postgrex.start_link()", "MyXQL.start_link()", "Exqlite.Sqlite3.open()", "start_supervised(App.Repo)", "start_supervised! App.Repo"}
-	for _, call := range calls {
-		t.Run(call, func(t *testing.T) {
-			root := fixture(t, map[string]string{"mix.exs": "", "test/support/case.ex": "defmodule App.DataCase do\nend\n", "test/a_test.exs": "# Repo.checkout()\n\"Postgrex.start_link()\"\n" + call + "\nRepo.checkout()\n"})
-			got, _, err := checkRepository(root)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var matches []finding
-			for _, f := range got {
-				if f.check == "handwritten-test-db" {
-					matches = append(matches, f)
-				}
-			}
-			if len(matches) != 1 || matches[0].line != 3 || matches[0].file != "test/a_test.exs" {
-				t.Fatalf("got %#v", matches)
-			}
-		})
-	}
-	root := fixture(t, map[string]string{
-		"mix.exs": "", "test/support/case.ex": "defmodule App.DataCase do\nend\n", "test/serial_reasons.txt": "# test/not_listed_test.exs\ntest/listed_test.exs reason\n",
-		"test/listed_test.exs": "Repo.checkout()", "test/not_listed_test.exs": "Repo.checkout()", "test/using_test.exs": "use App.DataCase\nRepo.checkout()", "test/text_test.exs": "# Repo.checkout()\n\"Sandbox.mode()\"", "test/support/ignored_test.exs": "Repo.checkout()",
-		"nested/mix.exs": "", "nested/test/a_test.exs": "Repo.checkout()",
-	})
-	got, _, err := checkRepository(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var matches []finding
-	for _, f := range got {
-		if f.check == "handwritten-test-db" {
-			matches = append(matches, f)
-		}
-	}
-	if len(matches) != 1 || matches[0].file != "test/not_listed_test.exs" {
-		t.Fatalf("got %#v", matches)
-	}
-}
-func TestHandwrittenDBLiteralAndModuleBoundaries(t *testing.T) {
-	root := fixture(t, map[string]string{
-		"mix.exs": "", "test/support/case.ex": "defmodule App.DataCase do\nend\n",
-		"test/literals_test.exs": "~s(Repo.checkout())\n~S[Sandbox.mode()]\n~c{Postgrex.start_link()}\n~s(# Repo.checkout())\n",
-		"test/other_test.exs":    "start_supervised(App.Repo.Worker)\nRepo.checkout_later()\nuse App.DataCase.Helper\nRepo.checkout()\n",
-	})
-	got, _, err := checkRepository(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var matches []finding
-	for _, f := range got {
-		if f.check == "handwritten-test-db" {
-			matches = append(matches, f)
-		}
-	}
-	if len(matches) != 1 || matches[0].file != "test/other_test.exs" || matches[0].line != 4 {
-		t.Fatalf("got %#v", matches)
 	}
 }

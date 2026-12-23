@@ -12,8 +12,8 @@ func TestNodeModulesRequiresRegularPackageFile(t *testing.T) {
 	root := fixture(t, map[string]string{
 		"go.mod":                             "module sample\n",
 		"app/package.json":                   "{}",
-		"app/node_modules/dep/dep_test.go":   "package dep\nfunc test() { time.Sleep(1) }\n",
-		"tools/node_modules/dep/dep_test.go": "package dep\nfunc test() { time.Sleep(1) }\n",
+		"app/node_modules/dep/dep_test.go":   "package dep\nimport \"testing\"\nfunc test(t *testing.T) { t.Skip() }\n",
+		"tools/node_modules/dep/dep_test.go": "package dep\nimport \"testing\"\nfunc test(t *testing.T) { t.Skip() }\n",
 	})
 	if err := os.Mkdir(filepath.Join(root, "tools", "package.json"), 0755); err != nil {
 		t.Fatal(err)
@@ -22,7 +22,7 @@ func TestNodeModulesRequiresRegularPackageFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []finding{{"go-test-fixed-sleep", "tools/node_modules/dep/dep_test.go", 2, "fixed sleep outside a condition-checking loop"}}
+	want := []finding{{"go-unconditional-skip", "tools/node_modules/dep/dep_test.go", 3, "t.Skip outside an if statement"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %#v, want %#v", got, want)
 	}

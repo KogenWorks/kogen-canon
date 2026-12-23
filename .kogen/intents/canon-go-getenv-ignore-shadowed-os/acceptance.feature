@@ -38,12 +38,10 @@ Feature: Ignore shadowed os receivers in production environment checks
       go-getenv service/env.go:18 environment read in operation or test-only switch in production
       go-getenv service/env.go:19 environment read in operation or test-only switch in production
       go-getenv service/env.go:20 environment read in operation or test-only switch in production
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 6
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
     Examples:

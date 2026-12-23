@@ -12,53 +12,22 @@ Feature: Canon check through a symbolic link to the repository
       module example.com/cli
       go 1.22
       """
-    And canon-check-through-repository-root-link: the repository file "cli/sleep_test.go" containing:
+    And canon-check-through-repository-root-link: the repository file "cli/skip_test.go" containing:
       """
       package cli
-      import ("testing"; "time")
-      func TestSleep(t *testing.T) {
-      	time.Sleep(10 * time.Millisecond)
-      }
-      """
-    And canon-check-through-repository-root-link: the repository file "cli/a.go" containing:
-      """
-      package cli
-      func A(values []int) int {
-      	sum := 0
-      	for _, v := range values {
-      		sum += v
-      	}
-      	return sum
-      }
-      """
-    And canon-check-through-repository-root-link: the repository file "cli/b.go" containing:
-      """
-      package cli
-      func B(values []int) int {
-      	sum := 0
-      	for _, v := range values {
-      		sum += v
-      	}
-      	return sum
+      import "testing"
+      func TestSkip(t *testing.T) {
+          t.Skip("later")
       }
       """
     When canon-check-through-repository-root-link: I run kogen-canon check on the repository directory and on a symbolic link to it
     Then canon-check-through-repository-root-link: the physical run exits 1 with standard output:
       """
-      go-test-fixed-sleep cli/sleep_test.go:4 fixed sleep outside a condition-checking loop
-      duplicate-code-block cli/a.go:3 same block as cli/b.go:3
-      go-test-fixed-sleep: 1
-      go-unconditional-skip: 0
+      go-unconditional-skip cli/skip_test.go:4 t.Skip outside an if statement
+      go-unconditional-skip: 1
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      exunit-serial-without-reason: 0
-      elixir-env-in-lib: 0
-      per-test-db: 0
-      swallowed-errors: 0
-      home-config-defaults: 0
-      handwritten-test-db: 0
-      duplicate-code-block: 1
       """
     And canon-check-through-repository-root-link: the symbolic link run has the same exit status, standard output and standard error as the physical run
 
@@ -97,18 +66,10 @@ Feature: Canon check through a symbolic link to the repository
     When canon-check-through-repository-root-link: I run kogen-canon check on the repository directory and on a symbolic link to it
     Then canon-check-through-repository-root-link: the physical run exits 0 with standard output:
       """
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      exunit-serial-without-reason: 0
-      elixir-env-in-lib: 0
-      per-test-db: 0
-      swallowed-errors: 0
-      home-config-defaults: 0
-      handwritten-test-db: 0
-      duplicate-code-block: 0
       """
     And canon-check-through-repository-root-link: the symbolic link run has the same exit status, standard output and standard error as the physical run
 
@@ -147,83 +108,56 @@ Feature: Canon check through a symbolic link to the repository
     And canon-check-through-repository-root-link: the file "sentinel_test.go" outside the repository containing:
       """
       package outside
-      import ("testing"; "time")
+      import "testing"
       func TestSentinel(t *testing.T) {
-      	time.Sleep(10 * time.Millisecond)
-      }
-      """
-    And canon-check-through-repository-root-link: the file "sentinel_dup.go" outside the repository containing:
-      """
-      package outside
-      func Copy(values []int) int {
-      	sum := 0
-      	for _, v := range values {
-      		sum += v
-      	}
-      	return sum
+      	t.Skip("later")
       }
       """
     And canon-check-through-repository-root-link: the file "pkg/pkg_test.go" outside the repository containing:
       """
       package pkg
-      import ("testing"; "time")
+      import "testing"
       func TestPkg(t *testing.T) {
-      	time.Sleep(10 * time.Millisecond)
+      	t.Skip("later")
       }
       """
     And canon-check-through-repository-root-link: the repository entry "cli/linked_test.go" is a symbolic link to "sentinel_test.go" outside the repository
-    And canon-check-through-repository-root-link: the repository entry "cli/linked_dup.go" is a symbolic link to "sentinel_dup.go" outside the repository
     And canon-check-through-repository-root-link: the repository entry "cli/linked" is a symbolic link to "pkg" outside the repository
-    And canon-check-through-repository-root-link: the repository file ".git/hooks/a.ex" containing:
+    And canon-check-through-repository-root-link: the repository file "go.mod" containing:
       """
-      one
-      two
-      three
-      four
-      five
-      six
+      module example.com/mixed
+      go 1.22
       """
-    And canon-check-through-repository-root-link: the repository file ".git/hooks/b.ex" containing:
+    And canon-check-through-repository-root-link: the repository file ".git/hooks/a_test.go" containing:
       """
-      one
-      two
-      three
-      four
-      five
-      six
+      package hooks
+      import "testing"
+      func TestLater(t *testing.T) {
+          t.Skip("later")
+      }
       """
-    And canon-check-through-repository-root-link: the repository file "deps/dep/a.ex" containing:
+    And canon-check-through-repository-root-link: the repository file "deps/dep/a_test.go" containing:
       """
-      one
-      two
-      three
-      four
-      five
-      six
+      package dep
+      import "testing"
+      func TestLater(t *testing.T) {
+          t.Skip("later")
+      }
       """
-    And canon-check-through-repository-root-link: the repository file "_build/dev/b.ex" containing:
+    And canon-check-through-repository-root-link: the repository file "_build/dev/b_test.go" containing:
       """
-      one
-      two
-      three
-      four
-      five
-      six
+      package dev
+      import "testing"
+      func TestLater(t *testing.T) {
+          t.Skip("later")
+      }
       """
     When canon-check-through-repository-root-link: I run kogen-canon check on the repository directory and on a symbolic link to it
     Then canon-check-through-repository-root-link: the physical run exits 0 with standard output:
       """
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      exunit-serial-without-reason: 0
-      elixir-env-in-lib: 0
-      per-test-db: 0
-      swallowed-errors: 0
-      home-config-defaults: 0
-      handwritten-test-db: 0
-      duplicate-code-block: 0
       """
     And canon-check-through-repository-root-link: the symbolic link run has the same exit status, standard output and standard error as the physical run

@@ -8,6 +8,8 @@ Rules, recipes and checks per stack. Each check finds a problem a repository's o
 - `INDEX.tsv`: every entry with its stack, phase and kind. Elixir rule-file byte counts are measured with `wc -c rules/elixir/style.md rules/elixir/exunit.md`.
 - `SOURCES.md`: where each entry came from.
 
+Elixir checks belong in Credo, which reads the syntax tree in each project's own checks. Canon keeps no reader for Elixir source.
+
 Print the complete rule files matching any file name with `kogen-canon rules <file>...`. Names are relative to the repository root and are not read. Rules are concatenated once each in `INDEX.tsv` order. Globs without a slash match the base name; globs with a slash match path segments, with `**` matching zero or more directories.
 
 Run `kogen-canon rules <repo-dir> --phase <build|review|doctor> [--task <file>]`. Options may appear in any position.

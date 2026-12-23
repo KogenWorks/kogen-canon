@@ -1,7 +1,7 @@
 Feature: Private Kogen runtime files are not part of the scanned repository
   This feature runs the actual kogen-canon check and kogen-canon rules commands on isolated fixture repositories and shows that the private .kogen/local directory under the repository root contributes neither findings nor stack detection, while ordinary and versioned source stays scanned.
 
-  Scenario: A private runtime copy of tracked source is not reported
+  Scenario: A skipped test in a private runtime copy is not reported
     Given skip-private-kogen-run-copies: the repository file "go.mod" containing:
       """
       module sample
@@ -10,45 +10,26 @@ Feature: Private Kogen runtime files are not part of the scanned repository
       """
       .kogen/local/
       """
-    And skip-private-kogen-run-copies: the repository file "invoice.go" containing:
+    And skip-private-kogen-run-copies: the repository file "invoice_test.go" containing:
       """
       package invoice
-
-      func Total(items []int) int {
-        sum := 0
-        for _, item := range items {
-          sum += item
-        }
-        return sum
-      }
+      import "testing"
+      func TestTotal(t *testing.T) { t.Log("total") }
       """
-    And skip-private-kogen-run-copies: the repository file ".kogen/local/runs/sample/copy.go" containing:
+    And skip-private-kogen-run-copies: the repository file ".kogen/local/runs/sample/invoice_test.go" containing:
       """
       package invoice
-
-      func Total(items []int) int {
-        sum := 0
-        for _, item := range items {
-          sum += item
-        }
-        return sum
-      }
-      """
-    And skip-private-kogen-run-copies: the repository file ".kogen/local/runs/sample/sample_test.go" containing:
-      """
-      package sample
-      func test() { time.Sleep(1) }
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     When skip-private-kogen-run-copies: I run kogen-canon check on the repository
     Then skip-private-kogen-run-copies: the check exits 0
     And skip-private-kogen-run-copies: the check standard output is exactly:
       """
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """
 
   Scenario: Private runtime manifests select no stack in check or rules
@@ -90,19 +71,10 @@ Feature: Private Kogen runtime files are not part of the scanned repository
     When skip-private-kogen-run-copies: I run kogen-canon check on the repository
     And skip-private-kogen-run-copies: I run kogen-canon rules for the build, review and doctor phases on the repository
     Then skip-private-kogen-run-copies: the check exits 0
-    And skip-private-kogen-run-copies: the check standard output is exactly:
-      """
-      exunit-serial-without-reason: 0
-      elixir-env-in-lib: 0
-      per-test-db: 0
-      swallowed-errors: 0
-      home-config-defaults: 0
-      handwritten-test-db: 0
-      duplicate-code-block: 0
-      """
+    And skip-private-kogen-run-copies: the check standard output is empty
     And skip-private-kogen-run-copies: the rules answer of every phase is not empty
 
-  Scenario: A real duplicate and similarly named directories stay reported beside the private directory
+  Scenario: Skipped tests in ordinary and similarly named directories stay reported beside the private directory
     Given skip-private-kogen-run-copies: the repository file "go.mod" containing:
       """
       module sample
@@ -111,38 +83,25 @@ Feature: Private Kogen runtime files are not part of the scanned repository
       """
       .kogen/local/
       """
-    And skip-private-kogen-run-copies: the repository files "invoice.go, internal/copy.go, .kogen/intents/sample/copy.go, .kogen/localized/copy.go, nested/.kogen/local/copy.go, .kogen/local/runs/sample/copy.go" containing:
+    And skip-private-kogen-run-copies: the repository files "invoice_test.go, internal/copy_test.go, .kogen/intents/sample/copy_test.go, .kogen/localized/copy_test.go, nested/.kogen/local/copy_test.go, .kogen/local/runs/sample/copy_test.go" containing:
       """
       package invoice
-
-      func Total(items []int) int {
-        sum := 0
-        for _, item := range items {
-          sum += item
-        }
-        return sum
-      }
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     When skip-private-kogen-run-copies: I run kogen-canon check on the repository
     Then skip-private-kogen-run-copies: the check exits 1
     And skip-private-kogen-run-copies: the check standard output is exactly:
       """
-      duplicate-code-block .kogen/intents/sample/copy.go:1 same block as .kogen/localized/copy.go:1
-      duplicate-code-block .kogen/intents/sample/copy.go:1 same block as internal/copy.go:1
-      duplicate-code-block .kogen/intents/sample/copy.go:1 same block as invoice.go:1
-      duplicate-code-block .kogen/intents/sample/copy.go:1 same block as nested/.kogen/local/copy.go:1
-      duplicate-code-block .kogen/localized/copy.go:1 same block as internal/copy.go:1
-      duplicate-code-block .kogen/localized/copy.go:1 same block as invoice.go:1
-      duplicate-code-block .kogen/localized/copy.go:1 same block as nested/.kogen/local/copy.go:1
-      duplicate-code-block internal/copy.go:1 same block as invoice.go:1
-      duplicate-code-block internal/copy.go:1 same block as nested/.kogen/local/copy.go:1
-      duplicate-code-block invoice.go:1 same block as nested/.kogen/local/copy.go:1
-      go-test-fixed-sleep: 0
-      go-unconditional-skip: 0
+      go-unconditional-skip .kogen/intents/sample/copy_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip .kogen/localized/copy_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip internal/copy_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip invoice_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip nested/.kogen/local/copy_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip: 5
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 10
       """
 
   Scenario: Git and Mix dependency and build copies stay excluded beside the private directory
@@ -157,26 +116,22 @@ Feature: Private Kogen runtime files are not part of the scanned repository
       """
       .kogen/local/
       """
-    And skip-private-kogen-run-copies: the repository files "deps/libfoo/lib/libfoo.ex, _build/dev/lib/libfoo/lib/libfoo.ex, .git/ignored/libfoo.ex, .kogen/local/runs/sample/libfoo.ex, .kogen/local/runs/sample/libfoo_again.ex" containing:
+    And skip-private-kogen-run-copies: the repository file "go.mod" containing:
       """
-      defmodule Libfoo.Client do
-        def endpoint do
-          System.get_env("LIBFOO_URL")
-        end
-        def timeout do
-          System.get_env("LIBFOO_TIMEOUT")
-        end
-      end
+      module sample
+      """
+    And skip-private-kogen-run-copies: the repository files "deps/libfoo/later_test.go, _build/dev/lib/libfoo/later_test.go, .git/ignored/later_test.go, .kogen/local/runs/sample/later_test.go" containing:
+      """
+      package libfoo
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     When skip-private-kogen-run-copies: I run kogen-canon check on the repository
     Then skip-private-kogen-run-copies: the check exits 0
     And skip-private-kogen-run-copies: the check standard output is exactly:
       """
-      exunit-serial-without-reason: 0
-      elixir-env-in-lib: 0
-      per-test-db: 0
-      swallowed-errors: 0
-      home-config-defaults: 0
-      handwritten-test-db: 0
-      duplicate-code-block: 0
+      go-unconditional-skip: 0
+      go-getenv: 0
+      go-init: 0
+      go-direct-provider-api: 0
       """

@@ -89,3 +89,10 @@ Then(P + 'the advertised checks of every phase equal the checks counted by kogen
     assert.deepStrictEqual([...listed].sort(), [...counted].sort(), `advertised checks of phase ${phase} differ from the checks counted by kogen-canon check\ncheck:\n${this.check.stdout}\nrules:\n${this.rules[phase].stdout}`);
   }
 });
+
+Then(P + 'no phase advertises a check and kogen-canon check prints nothing', function () {
+  assert.deepStrictEqual({ status: this.check.status, stdout: this.check.stdout }, { status: 0, stdout: '' }, `kogen-canon check exit ${this.check.status}\n${this.check.stdout}${this.check.stderr}`);
+  for (const phase of PHASES) {
+    assert.deepStrictEqual(advertised(this, phase), [], `Check lines of kogen-canon rules --phase ${phase}`);
+  }
+});

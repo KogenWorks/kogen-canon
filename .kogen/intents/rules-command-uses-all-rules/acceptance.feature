@@ -67,12 +67,11 @@ Feature: kogen-canon rules answers from the complete canon with ordered coded ch
     When rules-command-uses-all-rules: I run kogen-canon rules on the repository with phase "build"
     Then rules-command-uses-all-rules: the exit code is 0
     And rules-command-uses-all-rules: stdout is not empty and at most 1500 bytes
-    And rules-command-uses-all-rules: the check ids appear in stdout in the order "exunit-serial-without-reason, go-test-fixed-sleep, go-unconditional-skip, elixir-env-in-lib"
+    And rules-command-uses-all-rules: the check ids appear in stdout in the order "go-getenv, go-unconditional-skip, go-init, go-direct-provider-api"
 
-  Scenario: An Elixir repository lists its coded checks by real problems found
+  Scenario: An Elixir repository lists no coded check
     Given rules-command-uses-all-rules: a fixture repository with the empty file "mix.exs"
     When rules-command-uses-all-rules: I run kogen-canon rules on the repository with phase "review"
     Then rules-command-uses-all-rules: the exit code is 0
     And rules-command-uses-all-rules: stdout is not empty and at most 1500 bytes
-    And rules-command-uses-all-rules: the check ids appear in stdout in the order "exunit-serial-without-reason, elixir-env-in-lib"
-    And rules-command-uses-all-rules: stdout has no line containing "go-test-fixed-sleep"
+    And rules-command-uses-all-rules: stdout has no line containing "Check: "

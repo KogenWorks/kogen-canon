@@ -40,9 +40,8 @@ Feature: Report Go environment and init problems
     And canon-checks-go-getenv-go-init: a repository file "old_test.go" containing:
       """
       package sample
-      import ("testing"; "time")
+      import "testing"
       func TestOld(t *testing.T) {
-          time.Sleep(time.Second)
           t.Skip("later")
       }
       """
@@ -50,8 +49,7 @@ Feature: Report Go environment and init problems
     Then canon-checks-go-getenv-go-init: the findings are exactly:
       | go-getenv server/handler.go:4 |
       | go-init library/register.go:3 |
-      | go-test-fixed-sleep old_test.go:4 |
-      | go-unconditional-skip old_test.go:5 |
+      | go-unconditional-skip old_test.go:4 |
     And canon-checks-go-getenv-go-init: the exit code is 1
     And canon-checks-go-getenv-go-init: the output contains the line "go-getenv: 1"
     And canon-checks-go-getenv-go-init: the output contains the line "go-init: 1"

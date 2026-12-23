@@ -24,7 +24,8 @@ Feature: Installed Node dependencies are not part of the scanned repository
     And ignore-installed-node-dependencies: the repository file "node_modules/example/example_test.go" containing:
       """
       package example
-      func test() { time.Sleep(1) }
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     And ignore-installed-node-dependencies: I run kogen-canon check and rules for the build, review and doctor phases on the repository
     And ignore-installed-node-dependencies: I remove the repository directory "node_modules"
@@ -58,7 +59,8 @@ Feature: Installed Node dependencies are not part of the scanned repository
     And ignore-installed-node-dependencies: the repository file "packages/app/node_modules/example/example_test.go" containing:
       """
       package example
-      func test() { time.Sleep(1) }
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     And ignore-installed-node-dependencies: the repository file "node_modules/example/package.json" containing:
       """
@@ -71,7 +73,8 @@ Feature: Installed Node dependencies are not part of the scanned repository
     And ignore-installed-node-dependencies: the repository file "node_modules/example/node_modules/inner/inner_test.go" containing:
       """
       package inner
-      func test() { time.Sleep(1) }
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     And ignore-installed-node-dependencies: I run kogen-canon check and rules for the build, review and doctor phases on the repository
     Then ignore-installed-node-dependencies: the check of every run exits 0
@@ -102,7 +105,8 @@ Feature: Installed Node dependencies are not part of the scanned repository
     And ignore-installed-node-dependencies: the repository files "packages/example/example_test.go, tools/node_modules/example/example_test.go, vendor/example/example_test.go" containing:
       """
       package example
-      func test() { time.Sleep(1) }
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     And ignore-installed-node-dependencies: the repository files "tools/node_modules/example/go.mod, vendor/example/go.mod" containing:
       """
@@ -111,25 +115,17 @@ Feature: Installed Node dependencies are not part of the scanned repository
     And ignore-installed-node-dependencies: I run kogen-canon check and rules for the build, review and doctor phases on the repository
     Then ignore-installed-node-dependencies: the check of run 2 exits 1 with standard output exactly:
       """
-      go-test-fixed-sleep packages/example/example_test.go:2 fixed sleep outside a condition-checking loop
-      go-test-fixed-sleep tools/node_modules/example/example_test.go:2 fixed sleep outside a condition-checking loop
-      go-test-fixed-sleep vendor/example/example_test.go:2 fixed sleep outside a condition-checking loop
-      go-test-fixed-sleep: 3
-      go-unconditional-skip: 0
+      go-unconditional-skip packages/example/example_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip tools/node_modules/example/example_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip vendor/example/example_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip: 3
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      exunit-serial-without-reason: 0
-      elixir-env-in-lib: 0
-      per-test-db: 0
-      swallowed-errors: 0
-      home-config-defaults: 0
-      handwritten-test-db: 0
-      duplicate-code-block: 0
       """
     And ignore-installed-node-dependencies: the rules answer of run 2 differs from that of run 1 in every phase
 
-  Scenario: A duplicate inside installed dependencies is not reported while an owned duplicate is
+  Scenario: A skipped test inside installed dependencies is not reported while an owned one is
     Given ignore-installed-node-dependencies: the repository file "go.mod" containing:
       """
       module sample
@@ -138,28 +134,20 @@ Feature: Installed Node dependencies are not part of the scanned repository
       """
       {"name": "sample"}
       """
-    And ignore-installed-node-dependencies: the repository files "invoice.go, copy.go, node_modules/dep/third.go" containing:
+    And ignore-installed-node-dependencies: the repository files "invoice_test.go, node_modules/dep/third_test.go" containing:
       """
       package invoice
-
-      func Total(items []int) int {
-        sum := 0
-        for _, item := range items {
-          sum += item
-        }
-        return sum
-      }
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     When ignore-installed-node-dependencies: I run kogen-canon check and rules for the build, review and doctor phases on the repository
     Then ignore-installed-node-dependencies: the check of run 1 exits 1 with standard output exactly:
       """
-      duplicate-code-block copy.go:1 same block as invoice.go:1
-      go-test-fixed-sleep: 0
-      go-unconditional-skip: 0
+      go-unconditional-skip invoice_test.go:3 t.Skip outside an if statement
+      go-unconditional-skip: 1
       go-getenv: 0
       go-init: 0
       go-direct-provider-api: 0
-      duplicate-code-block: 1
       """
 
   Scenario: Mix dependency and build directories stay excluded
@@ -176,16 +164,9 @@ Feature: Installed Node dependencies are not part of the scanned repository
     And ignore-installed-node-dependencies: the repository files "deps/dep/dep_test.go, _build/dev/dev_test.go" containing:
       """
       package dep
-      func test() { time.Sleep(1) }
+      import "testing"
+      func TestLater(t *testing.T) { t.Skip("later") }
       """
     When ignore-installed-node-dependencies: I run kogen-canon check and rules for the build, review and doctor phases on the repository
-    Then ignore-installed-node-dependencies: the check of run 1 exits 0 with standard output exactly:
-      """
-      exunit-serial-without-reason: 0
-      elixir-env-in-lib: 0
-      per-test-db: 0
-      swallowed-errors: 0
-      home-config-defaults: 0
-      handwritten-test-db: 0
-      duplicate-code-block: 0
-      """
+    Then ignore-installed-node-dependencies: the check of every run exits 0
+    And ignore-installed-node-dependencies: the check standard output of every run is empty

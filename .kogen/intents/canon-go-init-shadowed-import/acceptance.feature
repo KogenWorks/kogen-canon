@@ -45,10 +45,8 @@ Feature: Ignore shadowed imports in go-init
       """
       go-init d.go:3 init performs import side effects or installs global hooks
       go-init e.go:3 init performs import side effects or installs global hooks
-      go-test-fixed-sleep: 0
       go-unconditional-skip: 0
       go-getenv: 0
       go-init: 2
       go-direct-provider-api: 0
-      duplicate-code-block: 0
       """

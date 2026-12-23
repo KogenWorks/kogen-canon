@@ -7,12 +7,12 @@ Feature: Canon rules find Go modules below the repository root
       module example.com/cli
       go 1.22
       """
-    And canon-rules-find-nested-go-modules: the repository file "cli/sleep_test.go" containing:
+    And canon-rules-find-nested-go-modules: the repository file "cli/skip_test.go" containing:
       """
       package cli
-      import ("testing"; "time")
-      func TestSleep(t *testing.T) {
-      	time.Sleep(10 * time.Millisecond)
+      import "testing"
+      func TestSkip(t *testing.T) {
+      	t.Skip("later")
       }
       """
     And canon-rules-find-nested-go-modules: the control file "go.mod" containing:
@@ -20,16 +20,16 @@ Feature: Canon rules find Go modules below the repository root
       module example.com/cli
       go 1.22
       """
-    And canon-rules-find-nested-go-modules: the control file "sleep_test.go" containing:
+    And canon-rules-find-nested-go-modules: the control file "skip_test.go" containing:
       """
       package cli
-      import ("testing"; "time")
-      func TestSleep(t *testing.T) {
-      	time.Sleep(10 * time.Millisecond)
+      import "testing"
+      func TestSkip(t *testing.T) {
+      	t.Skip("later")
       }
       """
     When canon-rules-find-nested-go-modules: I run kogen-canon check on the repository and kogen-canon rules for build, review and doctor on the repository and on the control repository
-    Then canon-rules-find-nested-go-modules: kogen-canon check reports "go-test-fixed-sleep" at "cli/sleep_test.go:4"
+    Then canon-rules-find-nested-go-modules: kogen-canon check reports "go-unconditional-skip" at "cli/skip_test.go:4"
     And canon-rules-find-nested-go-modules: the rules answer of every phase for the repository equals the control answer and is not empty
     And canon-rules-find-nested-go-modules: the advertised checks of every phase are the checks counted by kogen-canon check
 
@@ -131,7 +131,7 @@ Feature: Canon rules find Go modules below the repository root
       """
     When canon-rules-find-nested-go-modules: I run kogen-canon check on the repository and kogen-canon rules for build, review and doctor on the repository and on the control repository
     Then canon-rules-find-nested-go-modules: the rules answer of every phase for the repository equals the control answer and is not empty
-    And canon-rules-find-nested-go-modules: the advertised checks of every phase are the checks counted by kogen-canon check
+    And canon-rules-find-nested-go-modules: no phase advertises a check and kogen-canon check prints nothing
 
   Scenario: A Go manifest only in the Git directory leaves the repository without a stack
     Given canon-rules-find-nested-go-modules: the repository file ".git/hooks/go.mod" containing:

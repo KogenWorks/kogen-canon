@@ -7,25 +7,31 @@ Feature: Canon rules find Mix and Phoenix apps below the repository root
       defmodule Demo.MixProject do
       end
       """
-    And canon-rules-find-nested-mix-apps: the repository file "apps/demo/lib/demo.ex" containing:
-      """
-      defmodule Demo do
-        def url, do: System.get_env("URL")
-      end
-      """
     And canon-rules-find-nested-mix-apps: the control file "mix.exs" containing:
       """
       defmodule Demo.MixProject do
       end
       """
-    And canon-rules-find-nested-mix-apps: the control file "lib/demo.ex" containing:
+    And canon-rules-find-nested-mix-apps: the repository file "apps/demo/go.mod" containing:
       """
-      defmodule Demo do
-        def url, do: System.get_env("URL")
-      end
+      module example.com/demo
+      go 1.22
+      """
+    And canon-rules-find-nested-mix-apps: the repository file "apps/demo/skip_test.go" containing:
+      """
+      package demo
+      import "testing"
+      func TestSkip(t *testing.T) {
+          t.Skip("later")
+      }
+      """
+    And canon-rules-find-nested-mix-apps: the control file "go.mod" containing:
+      """
+      module example.com/demo
+      go 1.22
       """
     When canon-rules-find-nested-mix-apps: I run kogen-canon check on the repository and kogen-canon rules for build, review and doctor on the repository and on the control repository
-    Then canon-rules-find-nested-mix-apps: kogen-canon check reports "elixir-env-in-lib" at "apps/demo/lib/demo.ex:2"
+    Then canon-rules-find-nested-mix-apps: kogen-canon check reports "go-unconditional-skip" at "apps/demo/skip_test.go:4"
     And canon-rules-find-nested-mix-apps: the rules answer of every phase for the repository equals the control answer and is not empty
     And canon-rules-find-nested-mix-apps: no line of any rules answer for the repository appears twice
     And canon-rules-find-nested-mix-apps: the advertised checks of every phase are the checks counted by kogen-canon check
@@ -39,26 +45,32 @@ Feature: Canon rules find Mix and Phoenix apps below the repository root
         defp deps, do: [{:phoenix, "~> 1.7"}]
       end
       """
-    And canon-rules-find-nested-mix-apps: the repository file "apps/demo/lib/demo.ex" containing:
-      """
-      defmodule Demo do
-        def url, do: System.get_env("URL")
-      end
-      """
     And canon-rules-find-nested-mix-apps: the control file "mix.exs" containing:
       """
       defmodule Demo.MixProject do
         defp deps, do: [{:phoenix, "~> 1.7"}]
       end
       """
-    And canon-rules-find-nested-mix-apps: the control file "lib/demo.ex" containing:
+    And canon-rules-find-nested-mix-apps: the repository file "apps/demo/go.mod" containing:
       """
-      defmodule Demo do
-        def url, do: System.get_env("URL")
-      end
+      module example.com/demo
+      go 1.22
+      """
+    And canon-rules-find-nested-mix-apps: the repository file "apps/demo/skip_test.go" containing:
+      """
+      package demo
+      import "testing"
+      func TestSkip(t *testing.T) {
+          t.Skip("later")
+      }
+      """
+    And canon-rules-find-nested-mix-apps: the control file "go.mod" containing:
+      """
+      module example.com/demo
+      go 1.22
       """
     When canon-rules-find-nested-mix-apps: I run kogen-canon check on the repository and kogen-canon rules for build, review and doctor on the repository and on the control repository
-    Then canon-rules-find-nested-mix-apps: kogen-canon check reports "elixir-env-in-lib" at "apps/demo/lib/demo.ex:2"
+    Then canon-rules-find-nested-mix-apps: kogen-canon check reports "go-unconditional-skip" at "apps/demo/skip_test.go:4"
     And canon-rules-find-nested-mix-apps: the rules answer of every phase for the repository equals the control answer and is not empty
     And canon-rules-find-nested-mix-apps: no line of any rules answer for the repository appears twice
     And canon-rules-find-nested-mix-apps: the advertised checks of every phase are the checks counted by kogen-canon check
@@ -189,7 +201,7 @@ Feature: Canon rules find Mix and Phoenix apps below the repository root
     When canon-rules-find-nested-mix-apps: I run kogen-canon check on the repository and kogen-canon rules for build, review and doctor on the repository and on the control repository
     Then canon-rules-find-nested-mix-apps: the rules answer of every phase for the repository equals the control answer and is not empty
     And canon-rules-find-nested-mix-apps: no line of any rules answer for the repository appears twice
-    And canon-rules-find-nested-mix-apps: the advertised checks of every phase are the checks counted by kogen-canon check
+    And canon-rules-find-nested-mix-apps: no phase advertises a check and kogen-canon check prints nothing
     And canon-rules-find-nested-mix-apps: the doctor answer has a line starting with "PS1."
 
   Scenario: Mix manifests in dependency and build copies and in the Git directory select nothing more
@@ -224,7 +236,7 @@ Feature: Canon rules find Mix and Phoenix apps below the repository root
     When canon-rules-find-nested-mix-apps: I run kogen-canon check on the repository and kogen-canon rules for build, review and doctor on the repository and on the control repository
     Then canon-rules-find-nested-mix-apps: the rules answer of every phase for the repository equals the control answer and is not empty
     And canon-rules-find-nested-mix-apps: no line of any rules answer for the repository appears twice
-    And canon-rules-find-nested-mix-apps: the advertised checks of every phase are the checks counted by kogen-canon check
+    And canon-rules-find-nested-mix-apps: no phase advertises a check and kogen-canon check prints nothing
     And canon-rules-find-nested-mix-apps: the doctor answer has a line starting with "ES1."
     And canon-rules-find-nested-mix-apps: the doctor answer has no line starting with "PS1."
 
@@ -275,7 +287,7 @@ Feature: Canon rules find Mix and Phoenix apps below the repository root
     When canon-rules-find-nested-mix-apps: I run kogen-canon check on the repository and kogen-canon rules for build, review and doctor on the repository and on the control repository
     Then canon-rules-find-nested-mix-apps: the rules answer of every phase for the repository equals the control answer and is not empty
     And canon-rules-find-nested-mix-apps: no line of any rules answer for the repository appears twice
-    And canon-rules-find-nested-mix-apps: the advertised checks of every phase are the checks counted by kogen-canon check
+    And canon-rules-find-nested-mix-apps: no phase advertises a check and kogen-canon check prints nothing
     And canon-rules-find-nested-mix-apps: the doctor answer has a line starting with "PS1."
 
   Scenario: A link to the repository root finds nested Mix and Go manifests
@@ -333,6 +345,6 @@ Feature: Canon rules find Mix and Phoenix apps below the repository root
     When canon-rules-find-nested-mix-apps: I run kogen-canon check on the repository and kogen-canon rules for build, review and doctor on the repository and on the control repository
     Then canon-rules-find-nested-mix-apps: the rules answer of every phase for the repository equals the control answer and is not empty
     And canon-rules-find-nested-mix-apps: no line of any rules answer for the repository appears twice
-    And canon-rules-find-nested-mix-apps: the advertised checks of every phase are the checks counted by kogen-canon check
+    And canon-rules-find-nested-mix-apps: no phase advertises a check and kogen-canon check prints nothing
     And canon-rules-find-nested-mix-apps: the doctor answer has no line starting with "PS1."
     And canon-rules-find-nested-mix-apps: the doctor answer has no line starting with "GT1."
