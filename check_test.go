@@ -225,4 +225,56 @@ func TestDirectProvider(t *testing.T) {
 			}
 		})
 	}
+	for _, tc := range []struct {
+		name, manifest string
+		want           bool
+	}{
+		{"quoted kogen module", "module \"github.com/KogenWorks/kogen-doctor\"\n", true},
+		{"attached comment kogen module", "module github.com/KogenWorks/kogen-doctor//note\n", true},
+		{"trailing comment kogen module", "module github.com/KogenWorks/kogen-doctor // note\n", true},
+		{"module-less go.mod", "require github.com/lib/pq v1.10.9\n", false},
+		{"empty go.mod", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := fixture(t, map[string]string{"go.mod": tc.manifest, "a.go": "package a\nvar key = \"OPENAI_API_KEY\"\n"})
+			got, _, err := checkRepository(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			count := 0
+			for _, f := range got {
+				if f.check == "go-direct-provider-api" {
+					count++
+				}
+			}
+			want := 0
+			if tc.want {
+				want = 1
+			}
+			if count != want {
+				t.Errorf("got %d findings, want %d", count, want)
+			}
+		})
+	}
+}
+
+func TestCheckInvalidGoMod(t *testing.T) {
+	for _, tc := range []struct {
+		name, content string
+	}{
+		{"syntax error", "module example.com/app\nrequire (\n\tgithub.com/lib/pq\n"},
+		{"parenthesized module", "module ( github.com/KogenWorks/kogen-doctor )\n"},
+		{"tight parenthesized module", "module(github.com/KogenWorks/kogen-doctor)\n"},
+		{"backtick module", "module `github.com/KogenWorks/kogen-doctor`\n"},
+		{"utf8 bom", "\xef\xbb\xbfmodule github.com/KogenWorks/kogen-doctor\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := fixture(t, map[string]string{"go.mod": tc.content, "client.go": "package client\nconst endpoint = \"https://api.openai.com/v1\"\n"})
+			var out, stderr bytes.Buffer
+			code := run([]string{"check", root}, &out, &stderr)
+			if code != 2 || out.Len() != 0 || !strings.Contains(stderr.String(), "go.mod") {
+				t.Fatalf("got code=%d stdout=%q stderr=%q want code=2 empty stdout stderr naming go.mod", code, out.String(), stderr.String())
+			}
+		})
+	}
 }

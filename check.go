@@ -54,11 +54,16 @@ func checkRepository(root string) ([]finding, []string, error) {
 	}
 	components := map[string]bool{}
 	for dir := range goModules {
-		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		modPath := filepath.Join(dir, "go.mod")
+		data, err := os.ReadFile(modPath)
 		if err != nil {
 			return nil, nil, err
 		}
-		components[dir] = isKogenComponent(string(data))
+		kogen, err := isKogenComponent(modPath, data)
+		if err != nil {
+			return nil, nil, err
+		}
+		components[dir] = kogen
 	}
 	if len(goModules) > 0 {
 		checks = append(checks, "go-unconditional-skip", "go-getenv", "go-init", "go-direct-provider-api")

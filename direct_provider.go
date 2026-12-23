@@ -5,6 +5,8 @@ import (
 	"path"
 	"regexp"
 	"strings"
+
+	"golang.org/x/mod/modfile"
 )
 
 func importPathName(name string) string {
@@ -18,11 +20,15 @@ func isKogenName(name string) bool {
 	return name != "kogen-executor" && (name == "kogen" || strings.HasPrefix(name, "kogen-"))
 }
 
-var goModule = regexp.MustCompile(`(?m)^module[ \t]+([^\s"` + "`" + `(]\S*)`)
-
-func isKogenComponent(manifest string) bool {
-	match := goModule.FindStringSubmatch(manifest)
-	return match != nil && isKogenName(importPathName(match[1]))
+func isKogenComponent(filename string, data []byte) (bool, error) {
+	file, err := modfile.Parse(filename, data, nil)
+	if err != nil {
+		return false, err
+	}
+	if file.Module == nil {
+		return false, nil
+	}
+	return isKogenName(importPathName(file.Module.Mod.Path)), nil
 }
 
 func checkDirectProvider(filename, rel string) ([]finding, error) {

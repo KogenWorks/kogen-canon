@@ -1,0 +1,81 @@
+{
+  "correct": {
+    "files": {
+      "go.mod": "module github.com/KogenWorks/kogen-canon\n\ngo 1.27.2\n\nrequire golang.org/x/mod v0.44.0\n",
+      "go.sum": "golang.org/x/mod v0.44.0 h1:hg0fDBZ88WVX4qybWUskhnZCKlW/QT+FsC6RL0a8DhQ=\ngolang.org/x/mod v0.44.0/go.mod h1:xvLutBHi5/CniiRvjdOQFmiqkA+6W75eqB/YrRpUnVo=\n",
+      "direct_provider.go": "package main\n\nimport (\n\t\"os\"\n\t\"path\"\n\t\"regexp\"\n\t\"strings\"\n\n\t\"golang.org/x/mod/modfile\"\n)\n\nfunc importPathName(name string) string {\n\tif matched, _ := regexp.MatchString(`^v([2-9]|[1-9][0-9]+)$`, path.Base(name)); matched {\n\t\tname = path.Dir(name)\n\t}\n\treturn path.Base(name)\n}\n\nfunc isKogenName(name string) bool {\n\treturn name != \"kogen-executor\" && (name == \"kogen\" || strings.HasPrefix(name, \"kogen-\"))\n}\n\nfunc isKogenComponent(filename string, data []byte) (bool, error) {\n\tfile, err := modfile.Parse(filename, data, nil)\n\tif err != nil {\n\t\treturn false, err\n\t}\n\tif file.Module == nil {\n\t\treturn false, nil\n\t}\n\treturn isKogenName(importPathName(file.Module.Mod.Path)), nil\n}\n\nfunc checkDirectProvider(filename, rel string) ([]finding, error) {\n\tdata, err := os.ReadFile(filename)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tneedles := []string{\n\t\t\"api.\" + \"openai.com\", \"api.\" + \"anthropic.com\", \"generativelanguage.\" + \"googleapis.com\", \"api.\" + \"x.ai\", \"dashscope.\" + \"aliyuncs.com\",\n\t\t\"OPENAI_\" + \"API_KEY\", \"ANTHROPIC_\" + \"API_KEY\", \"GEMINI_\" + \"API_KEY\", \"GOOGLE_\" + \"API_KEY\", \"XAI_\" + \"API_KEY\", \"DASHSCOPE_\" + \"API_KEY\",\n\t}\n\tvar findings []finding\n\tfor i, line := range strings.Split(string(data), \"\\n\") {\n\t\tfor _, needle := range needles {\n\t\t\tif strings.Contains(line, needle) {\n\t\t\t\tfindings = append(findings, finding{\"go-direct-provider-api\", rel, i + 1, \"direct model provider API or key reference\"})\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t}\n\treturn findings, nil\n}\n",
+      "check.go": {
+        "patch": "--- a/check.go\n+++ b/check.go\n@@ -54,11 +54,16 @@ func checkRepository(root string) ([]finding, []string, error) {\n \t}\n \tcomponents := map[string]bool{}\n \tfor dir := range goModules {\n-\t\tdata, err := os.ReadFile(filepath.Join(dir, \"go.mod\"))\n+\t\tmanifest := filepath.Join(dir, \"go.mod\")\n+\t\tdata, err := os.ReadFile(manifest)\n \t\tif err != nil {\n \t\t\treturn nil, nil, err\n \t\t}\n-\t\tcomponents[dir] = isKogenComponent(string(data))\n+\t\tcomponent, err := isKogenComponent(manifest, data)\n+\t\tif err != nil {\n+\t\t\treturn nil, nil, err\n+\t\t}\n+\t\tcomponents[dir] = component\n \t}\n \tif len(goModules) > 0 {\n \t\tchecks = append(checks, \"go-unconditional-skip\", \"go-getenv\", \"go-init\", \"go-direct-provider-api\")\n"
+      },
+      "rules.go": {
+        "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -15,6 +15,8 @@ import (\n \t\"strconv\"\n \t\"strings\"\n \t\"syscall\"\n+\n+\t\"golang.org/x/mod/modfile\"\n )\n \n //go:embed rules recipes INDEX.tsv\n@@ -243,7 +245,13 @@ func detectStacks(root string) (map[string]bool, error) {\n \t\tif err != nil {\n \t\t\treturn err\n \t\t}\n-\t\tdetectTools(entry.Name(), data, stacks)\n+\t\tdisplay := path\n+\t\tif rel, relErr := filepath.Rel(walkRoot, path); relErr == nil && rel != \".\" {\n+\t\t\tdisplay = filepath.Join(root, rel)\n+\t\t}\n+\t\tif err := detectTools(entry.Name(), display, data, stacks); err != nil {\n+\t\t\treturn err\n+\t\t}\n \t\tswitch entry.Name() {\n \t\tcase \"go.mod\":\n \t\t\tstacks[\"go\"] = true\n@@ -276,14 +284,15 @@ func detectStacks(root string) (map[string]bool, error) {\n \t\treturn nil\n \t})\n \tif err != nil {\n-\t\tname := root\n \t\tvar pathErr *fs.PathError\n \t\tif errors.As(err, &pathErr) {\n+\t\t\tname := root\n \t\t\tif rel, relErr := filepath.Rel(walkRoot, pathErr.Path); relErr == nil && rel != \".\" {\n \t\t\t\tname = filepath.Join(root, rel)\n \t\t\t}\n+\t\t\treturn nil, unreadable(name, err)\n \t\t}\n-\t\treturn nil, unreadable(name, err)\n+\t\treturn nil, err\n \t}\n \t// A package.json at the root counts even as a symbolic link, which the walk ignores.\n \tmanifest := filepath.Join(root, \"package.json\")\n@@ -399,23 +408,43 @@ func checkLines(stacks map[string]bool) []string {\n }\n \n var mixDep = regexp.MustCompile(`\\{\\s*:(ecto|ecto_sql|phoenix_ecto|postgrex)\\s*,`)\n-var goDep = regexp.MustCompile(`(?m)^\\s*(?:require\\s+)?(github\\.com/(?:jackc/pgx(?:/v[0-9]+)?|lib/pq|cucumber/godog))\\s+v`)\n+\n+func isGoPGX(modPath string) bool {\n+\tif modPath == \"github.com/jackc/pgx\" {\n+\t\treturn true\n+\t}\n+\tsuffix, ok := strings.CutPrefix(modPath, \"github.com/jackc/pgx/v\")\n+\tif !ok || suffix == \"\" {\n+\t\treturn false\n+\t}\n+\tfor i := 0; i < len(suffix); i++ {\n+\t\tif suffix[i] < '0' || suffix[i] > '9' {\n+\t\t\treturn false\n+\t\t}\n+\t}\n+\treturn true\n+}\n \n // Tool dependencies are independent of the application's language.\n-func detectTools(name string, data []byte, stacks map[string]bool) {\n+func detectTools(name, path string, data []byte, stacks map[string]bool) error {\n \tswitch name {\n \tcase \"go.mod\":\n-\t\tfor _, dep := range goDep.FindAllSubmatch(data, -1) {\n-\t\t\tif string(dep[1]) == \"github.com/cucumber/godog\" {\n+\t\tfile, err := modfile.Parse(path, data, nil)\n+\t\tif err != nil {\n+\t\t\treturn err\n+\t\t}\n+\t\tfor _, req := range file.Require {\n+\t\t\tswitch {\n+\t\t\tcase req.Mod.Path == \"github.com/cucumber/godog\":\n \t\t\t\tstacks[\"cucumber\"] = true\n-\t\t\t} else {\n+\t\t\tcase req.Mod.Path == \"github.com/lib/pq\" || isGoPGX(req.Mod.Path):\n \t\t\t\tstacks[\"postgresql\"] = true\n \t\t\t}\n \t\t}\n \tcase \"package.json\":\n \t\tvar pkg struct{ Dependencies, DevDependencies map[string]string }\n \t\tif json.Unmarshal(data, &pkg) != nil {\n-\t\t\treturn\n+\t\t\treturn nil\n \t\t}\n \t\tfor _, deps := range []map[string]string{pkg.Dependencies, pkg.DevDependencies} {\n \t\t\tif deps[\"@cucumber/cucumber\"] != \"\" {\n@@ -430,4 +459,5 @@ func detectTools(name string, data []byte, stacks map[string]bool) {\n \t\t\tstacks[\"cucumber\"] = true\n \t\t}\n \t}\n+\treturn nil\n }\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "exclude block enables PostgreSQL rules",
+      "scenario": "Excluded PostgreSQL dependency does not enable PostgreSQL rules",
+      "step": "Then canon-reads-go-modules-with-gos-own-parser: it exits 0 with no stdout line starting with \"PR1.\"",
+      "files": {
+        "rules.go": {
+          "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -440,6 +440,11 @@ func detectTools(name, path string, data []byte, stacks map[string]bool) error {\n \t\t\tcase req.Mod.Path == \"github.com/lib/pq\" || isGoPGX(req.Mod.Path):\n \t\t\t\tstacks[\"postgresql\"] = true\n \t\t\t}\n \t\t}\n+\t\tfor _, exc := range file.Exclude {\n+\t\t\tif exc.Mod.Path == \"github.com/lib/pq\" || isGoPGX(exc.Mod.Path) {\n+\t\t\t\tstacks[\"postgresql\"] = true\n+\t\t\t}\n+\t\t}\n \tcase \"package.json\":\n"
+        }
+      }
+    },
+    {
+      "name": "quoted require path is ignored",
+      "scenario": "Quoted PostgreSQL require enables PostgreSQL rules",
+      "step": "Then canon-reads-go-modules-with-gos-own-parser: it exits 0 with a stdout line starting with \"PR1.\"",
+      "files": {
+        "rules.go": {
+          "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -435,6 +435,9 @@ func detectTools(name, path string, data []byte, stacks map[string]bool) error {\n \t\t\treturn err\n \t\t}\n \t\tfor _, req := range file.Require {\n+\t\t\tif strings.Contains(string(data), `\"`+req.Mod.Path+`\"`) {\n+\t\t\t\tcontinue\n+\t\t\t}\n \t\t\tswitch {\n \t\t\tcase req.Mod.Path == \"github.com/cucumber/godog\":\n"
+        }
+      }
+    },
+    {
+      "name": "quoted module path is ignored by direct provider check",
+      "scenario": "Quoted module name is treated like an unquoted module name by check",
+      "step": "Then canon-reads-go-modules-with-gos-own-parser: check exits 1 and reports provider finding \"client.go:2\"",
+      "files": {
+        "direct_provider.go": "package main\n\nimport (\n\t\"os\"\n\t\"path\"\n\t\"regexp\"\n\t\"strings\"\n\n\t\"golang.org/x/mod/modfile\"\n)\n\nfunc importPathName(name string) string {\n\tif matched, _ := regexp.MatchString(`^v([2-9]|[1-9][0-9]+)$`, path.Base(name)); matched {\n\t\tname = path.Dir(name)\n\t}\n\treturn path.Base(name)\n}\n\nfunc isKogenName(name string) bool {\n\treturn name != \"kogen-executor\" && (name == \"kogen\" || strings.HasPrefix(name, \"kogen-\"))\n}\n\nfunc isKogenComponent(filename string, data []byte) (bool, error) {\n\tfile, err := modfile.Parse(filename, data, nil)\n\tif err != nil {\n\t\treturn false, err\n\t}\n\tif file.Module == nil || strings.Contains(string(data), `\"`) {\n\t\treturn false, nil\n\t}\n\treturn isKogenName(importPathName(file.Module.Mod.Path)), nil\n}\n\nfunc checkDirectProvider(filename, rel string) ([]finding, error) {\n\tdata, err := os.ReadFile(filename)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tneedles := []string{\n\t\t\"api.\" + \"openai.com\", \"api.\" + \"anthropic.com\", \"generativelanguage.\" + \"googleapis.com\", \"api.\" + \"x.ai\", \"dashscope.\" + \"aliyuncs.com\",\n\t\t\"OPENAI_\" + \"API_KEY\", \"ANTHROPIC_\" + \"API_KEY\", \"GEMINI_\" + \"API_KEY\", \"GOOGLE_\" + \"API_KEY\", \"XAI_\" + \"API_KEY\", \"DASHSCOPE_\" + \"API_KEY\",\n\t}\n\tvar findings []finding\n\tfor i, line := range strings.Split(string(data), \"\\n\") {\n\t\tfor _, needle := range needles {\n\t\t\tif strings.Contains(line, needle) {\n\t\t\t\tfindings = append(findings, finding{\"go-direct-provider-api\", rel, i + 1, \"direct model provider API or key reference\"})\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t}\n\treturn findings, nil\n}\n"
+      }
+    },
+    {
+      "name": "rules ignores go.mod syntax error",
+      "scenario": "Syntax error in go.mod fails both rules and check with exit 2",
+      "step": "Then canon-reads-go-modules-with-gos-own-parser: rules exits 2 with empty stdout and stderr naming \"go.mod\"",
+      "files": {
+        "rules.go": {
+          "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -432,7 +432,7 @@ func detectTools(name, path string, data []byte, stacks map[string]bool) error {\n \tcase \"go.mod\":\n \t\tfile, err := modfile.Parse(path, data, nil)\n \t\tif err != nil {\n-\t\t\treturn err\n+\t\t\treturn nil\n \t\t}\n \t\tfor _, req := range file.Require {\n"
+        }
+      }
+    },
+    {
+      "name": "check ignores go.mod syntax error",
+      "scenario": "Syntax error in go.mod fails both rules and check with exit 2",
+      "step": "And canon-reads-go-modules-with-gos-own-parser: check exits 2 with empty stdout and stderr naming \"go.mod\"",
+      "files": {
+        "direct_provider.go": "package main\n\nimport (\n\t\"os\"\n\t\"path\"\n\t\"regexp\"\n\t\"strings\"\n\n\t\"golang.org/x/mod/modfile\"\n)\n\nfunc importPathName(name string) string {\n\tif matched, _ := regexp.MatchString(`^v([2-9]|[1-9][0-9]+)$`, path.Base(name)); matched {\n\t\tname = path.Dir(name)\n\t}\n\treturn path.Base(name)\n}\n\nfunc isKogenName(name string) bool {\n\treturn name != \"kogen-executor\" && (name == \"kogen\" || strings.HasPrefix(name, \"kogen-\"))\n}\n\nfunc isKogenComponent(filename string, data []byte) (bool, error) {\n\tfile, err := modfile.Parse(filename, data, nil)\n\tif err != nil {\n\t\treturn false, nil\n\t}\n\tif file.Module == nil {\n\t\treturn false, nil\n\t}\n\treturn isKogenName(importPathName(file.Module.Mod.Path)), nil\n}\n\nfunc checkDirectProvider(filename, rel string) ([]finding, error) {\n\tdata, err := os.ReadFile(filename)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tneedles := []string{\n\t\t\"api.\" + \"openai.com\", \"api.\" + \"anthropic.com\", \"generativelanguage.\" + \"googleapis.com\", \"api.\" + \"x.ai\", \"dashscope.\" + \"aliyuncs.com\",\n\t\t\"OPENAI_\" + \"API_KEY\", \"ANTHROPIC_\" + \"API_KEY\", \"GEMINI_\" + \"API_KEY\", \"GOOGLE_\" + \"API_KEY\", \"XAI_\" + \"API_KEY\", \"DASHSCOPE_\" + \"API_KEY\",\n\t}\n\tvar findings []finding\n\tfor i, line := range strings.Split(string(data), \"\\n\") {\n\t\tfor _, needle := range needles {\n\t\t\tif strings.Contains(line, needle) {\n\t\t\t\tfindings = append(findings, finding{\"go-direct-provider-api\", rel, i + 1, \"direct model provider API or key reference\"})\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t}\n\treturn findings, nil\n}\n"
+      }
+    },
+    {
+      "name": "empty go.mod fails rules",
+      "scenario": "Empty go.mod and go.mod without a module line still succeed",
+      "step": "Then canon-reads-go-modules-with-gos-own-parser: it exits 0 with a stdout line starting with \"GT1.\"",
+      "files": {
+        "rules.go": {
+          "patch": "--- a/rules.go\n+++ b/rules.go\n@@ -434,6 +434,9 @@ func detectTools(name, path string, data []byte, stacks map[string]bool) error {\n \t\tif err != nil {\n \t\t\treturn err\n \t\t}\n+\t\tif file.Module == nil {\n+\t\t\treturn fmt.Errorf(\"%s: missing module directive\", path)\n+\t\t}\n \t\tfor _, req := range file.Require {\n"
+        }
+      }
+    },
+    {
+      "name": "goModule symbol kept in Go source",
+      "scenario": "Legacy go.mod regexes are removed and golang.org/x/mod/modfile is recorded",
+      "step": "Then canon-reads-go-modules-with-gos-own-parser: goDep and goModule are absent and no non-test Go file applies a regexp to go.mod content",
+      "files": {
+        "direct_provider.go": "package main\n\nimport (\n\t\"os\"\n\t\"path\"\n\t\"regexp\"\n\t\"strings\"\n\n\t\"golang.org/x/mod/modfile\"\n)\n\nvar goModule = regexp.MustCompile(`(?m)^module[ \\t]+(\\S+)`)\n\nfunc importPathName(name string) string {\n\tif matched, _ := regexp.MatchString(`^v([2-9]|[1-9][0-9]+)$`, path.Base(name)); matched {\n\t\tname = path.Dir(name)\n\t}\n\treturn path.Base(name)\n}\n\nfunc isKogenName(name string) bool {\n\treturn name != \"kogen-executor\" && (name == \"kogen\" || strings.HasPrefix(name, \"kogen-\"))\n}\n\nfunc isKogenComponent(filename string, data []byte) (bool, error) {\n\t_ = goModule\n\tfile, err := modfile.Parse(filename, data, nil)\n\tif err != nil {\n\t\treturn false, err\n\t}\n\tif file.Module == nil {\n\t\treturn false, nil\n\t}\n\treturn isKogenName(importPathName(file.Module.Mod.Path)), nil\n}\n\nfunc checkDirectProvider(filename, rel string) ([]finding, error) {\n\tdata, err := os.ReadFile(filename)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tneedles := []string{\n\t\t\"api.\" + \"openai.com\", \"api.\" + \"anthropic.com\", \"generativelanguage.\" + \"googleapis.com\", \"api.\" + \"x.ai\", \"dashscope.\" + \"aliyuncs.com\",\n\t\t\"OPENAI_\" + \"API_KEY\", \"ANTHROPIC_\" + \"API_KEY\", \"GEMINI_\" + \"API_KEY\", \"GOOGLE_\" + \"API_KEY\", \"XAI_\" + \"API_KEY\", \"DASHSCOPE_\" + \"API_KEY\",\n\t}\n\tvar findings []finding\n\tfor i, line := range strings.Split(string(data), \"\\n\") {\n\t\tfor _, needle := range needles {\n\t\t\tif strings.Contains(line, needle) {\n\t\t\t\tfindings = append(findings, finding{\"go-direct-provider-api\", rel, i + 1, \"direct model provider API or key reference\"})\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t}\n\treturn findings, nil\n}\n"
+      }
+    }
+  ]
+}

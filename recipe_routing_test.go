@@ -15,6 +15,11 @@ func TestIndependentRecipeRouting(t *testing.T) {
 	}{
 		{"studio", map[string]string{"mix.exs": "[{:phoenix, x}, {:ecto_sql, x}, {:postgrex, x}]", "scripts/cucumber-tools.sh": "@cucumber/cucumber/bin/cucumber.js"}, true, true, true},
 		{"go", map[string]string{"cli/go.mod": "module app\nrequire (\n github.com/jackc/pgx/v5 v5.2.0\n github.com/cucumber/godog v0.14.0\n)\n"}, false, true, true},
+		{"go single-line and indirect", map[string]string{"go.mod": "module app\nrequire github.com/lib/pq v1.10.9\nrequire github.com/cucumber/godog v0.14.0 // indirect\n"}, false, true, true},
+		{"go quoted require", map[string]string{"go.mod": "module app\nrequire \"github.com/lib/pq\" v1.10.9\n"}, false, true, false},
+		{"go pgx unversioned", map[string]string{"go.mod": "module app\nrequire github.com/jackc/pgx v3.6.2+incompatible // indirect\n"}, false, true, false},
+		{"go exclude replace comment", map[string]string{"go.mod": "module app\n// require github.com/lib/pq v1.10.9\nexclude (\n\tgithub.com/lib/pq v1.10.9\n)\nreplace github.com/jackc/pgx/v5 v5.2.0 => example.com/other v1.0.0\n"}, false, false, false},
+		{"go module-less require", map[string]string{"go.mod": "require github.com/lib/pq v1.10.9\n"}, false, true, false},
 		{"ecto only", map[string]string{"mix.exs": "{:ecto, x} # {:postgrex, x}"}, true, false, false},
 		{"node", map[string]string{"package.json": `{"dependencies":{"pg":"8"},"devDependencies":{"@cucumber/cucumber":"11"}}`}, false, true, true},
 		{"unrelated", map[string]string{"go.mod": "module app\n// github.com/lib/pq v1.0.0", "package.json": "{}", "node_modules/a/package.json": `{"dependencies":{"pg":"8"}}`, ".kogen/local/package.json": `{"dependencies":{"@cucumber/cucumber":"11"}}`}, false, false, false},

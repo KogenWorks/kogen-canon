@@ -15,6 +15,9 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 )
 
 //go:embed rules recipes INDEX.tsv
@@ -243,10 +246,15 @@ func detectStacks(root string) (map[string]bool, error) {
 		if err != nil {
 			return err
 		}
+		if entry.Name() == "go.mod" {
+			displayPath := path
+			if rel, relErr := filepath.Rel(walkRoot, path); relErr == nil && rel != "." {
+				displayPath = filepath.Join(root, rel)
+			}
+			return detectGoMod(displayPath, data, stacks)
+		}
 		detectTools(entry.Name(), data, stacks)
 		switch entry.Name() {
-		case "go.mod":
-			stacks["go"] = true
 		case "mix.exs":
 			stacks["elixir"] = true
 			for _, line := range strings.Split(string(data), "\n") {
@@ -276,14 +284,15 @@ func detectStacks(root string) (map[string]bool, error) {
 		return nil
 	})
 	if err != nil {
-		name := root
 		var pathErr *fs.PathError
 		if errors.As(err, &pathErr) {
+			name := root
 			if rel, relErr := filepath.Rel(walkRoot, pathErr.Path); relErr == nil && rel != "." {
 				name = filepath.Join(root, rel)
 			}
+			return nil, unreadable(name, err)
 		}
-		return nil, unreadable(name, err)
+		return nil, err
 	}
 	// A package.json at the root counts even as a symbolic link, which the walk ignores.
 	manifest := filepath.Join(root, "package.json")
@@ -399,19 +408,34 @@ func checkLines(stacks map[string]bool) []string {
 }
 
 var mixDep = regexp.MustCompile(`\{\s*:(ecto|ecto_sql|phoenix_ecto|postgrex)\s*,`)
-var goDep = regexp.MustCompile(`(?m)^\s*(?:require\s+)?(github\.com/(?:jackc/pgx(?:/v[0-9]+)?|lib/pq|cucumber/godog))\s+v`)
+
+func detectGoMod(filename string, data []byte, stacks map[string]bool) error {
+	file, err := modfile.Parse(filename, data, nil)
+	if err != nil {
+		return err
+	}
+	stacks["go"] = true
+	for _, req := range file.Require {
+		if req.Mod.Path == "github.com/cucumber/godog" {
+			stacks["cucumber"] = true
+		} else if isGoPostgresDep(req.Mod.Path) {
+			stacks["postgresql"] = true
+		}
+	}
+	return nil
+}
+
+func isGoPostgresDep(modPath string) bool {
+	if modPath == "github.com/lib/pq" {
+		return true
+	}
+	prefix, _, ok := module.SplitPathVersion(modPath)
+	return ok && prefix == "github.com/jackc/pgx"
+}
 
 // Tool dependencies are independent of the application's language.
 func detectTools(name string, data []byte, stacks map[string]bool) {
 	switch name {
-	case "go.mod":
-		for _, dep := range goDep.FindAllSubmatch(data, -1) {
-			if string(dep[1]) == "github.com/cucumber/godog" {
-				stacks["cucumber"] = true
-			} else {
-				stacks["postgresql"] = true
-			}
-		}
 	case "package.json":
 		var pkg struct{ Dependencies, DevDependencies map[string]string }
 		if json.Unmarshal(data, &pkg) != nil {

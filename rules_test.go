@@ -453,3 +453,25 @@ func TestRulesIgnoresUnreadableSkippedFolders(t *testing.T) {
 		t.Fatalf("got %v want %v", got, want)
 	}
 }
+
+func TestRulesInvalidGoMod(t *testing.T) {
+	for _, tc := range []struct {
+		name, content string
+	}{
+		{"syntax error", "module example.com/app\nrequire (\n\tgithub.com/lib/pq\n"},
+		{"parenthesized module", "module ( github.com/KogenWorks/kogen-doctor )\n"},
+		{"backtick module", "module `github.com/KogenWorks/kogen-doctor`\n"},
+		{"utf8 bom", "\xef\xbb\xbfmodule example.com/app\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := fixture(t, map[string]string{"go.mod": tc.content})
+			for _, phase := range []string{"build", "review", "doctor"} {
+				var out, stderr bytes.Buffer
+				code := run([]string{"rules", root, "--phase", phase}, &out, &stderr)
+				if code != 2 || out.Len() != 0 || !strings.Contains(stderr.String(), "go.mod") {
+					t.Fatalf("phase=%s got code=%d stdout=%q stderr=%q want code=2 empty stdout stderr naming go.mod", phase, code, out.String(), stderr.String())
+				}
+			}
+		})
+	}
+}
