@@ -1,4 +1,4 @@
-Source tags: codegen = KogenAI/codegen shared/rules and shared/recipes (archived, history 2025-06..2026-08; testing.md first added 2026-05-26); elixirdrops = elixirdrops.net index read 2026-12-09; cursor_rules = optimumBA/cursor_rules (archived); kogen_credo/optimum_credo = checks in those repos (KogenCredo last commit 2026-10-28); owner chat = ~/.claude conversation of 2026-12-09; observed = counted in KogenAI/kogen-loop on 2026-12-09.
+Source tags: codegen = KogenWorks/codegen shared/rules and shared/recipes (archived, history 2025-06..2026-08; testing.md first added 2026-05-26); elixirdrops = elixirdrops.net index read 2026-12-09; cursor_rules = optimumBA/cursor_rules (archived); kogen_credo/optimum_credo = checks in those repos (KogenCredo last commit 2026-10-28); owner chat = ~/.claude conversation of 2026-12-09; observed = counted in KogenWorks/kogen-loop on 2026-12-09.
 
 Weak: tagged "general practice" (no owner source). Owner chat history gave only five coding corrections, all from 2026-11 to 2026-12; nothing older matched.
 
