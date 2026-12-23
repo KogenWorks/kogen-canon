@@ -42,7 +42,7 @@ Feature: kogen-canon rules answers from the complete canon with ordered coded ch
     When rules-command-uses-all-rules: I run kogen-canon rules on the repository with phase "build" and the task file
     Then rules-command-uses-all-rules: the exit code is 0
     And rules-command-uses-all-rules: stdout is not empty and at most 1500 bytes
-    And rules-command-uses-all-rules: stdout has a line containing "`init/1` returns fast"
+    And rules-command-uses-all-rules: stdout has a line containing "must flush in `terminate/2` traps exits"
 
   Scenario: The answer for a stack, phase and task stays short
     Given rules-command-uses-all-rules: a fixture repository with the file "mix.exs" containing:

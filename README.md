@@ -1,6 +1,6 @@
 # kogen-canon
 
-Rules, recipes and checks per stack. Each check finds a problem a repository's own checks miss; rules are prose only where no check can catch the problem. Kogen hands each phase only the entries its routing names, and Verify and kogen-doctor run the checks.
+Rules, recipes and checks per stack. Each check finds a problem a repository's own checks miss; rules are prose only where no check can catch the problem. A rule is removed in the same change that adds a check deciding it, or when reading shows that breaking it causes no fault. Kogen hands each phase only the entries its routing names, and Verify and kogen-doctor run the checks.
 
 - `rules/`, `recipes/`, `checks/`: the canon by language, framework, tool or database.
 - `rules/phases.tsv`: curated Go and Elixir rule ids, task triggers and breach wordings for `kogen-canon rules`.

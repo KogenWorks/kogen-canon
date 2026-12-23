@@ -97,7 +97,7 @@ Then(P + '{string} defines rule {string} after {string} requiring heredocs or no
   assert.match(line, /long\s+fixed\s+text/i, `${id} in ${file} must state that long fixed texts go in a heredoc: ${line}`);
 });
 
-Then(P + '{string} keeps its three existing lines word for word:', T, function (file, expectedText) {
+Then(P + '{string} keeps its two existing lines word for word:', T, function (file, expectedText) {
   const actual = readLines(file);
   const expected = expectedText.split('\n');
   for (const line of expected) {

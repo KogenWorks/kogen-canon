@@ -22,22 +22,13 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AI3 | skills optimize-ci |
 | AI4 | skills optimize-ci |
 | ES3 | codegen developer.md; cursor_rules elixir_code_generation |
-| ES6 | codegen developer.md; cursor_rules elixir_error_handling |
 | ES7 | sigil-text-must-not-hold-its-own-closer (uppercase sigil delimiter collisions cause `MismatchedDelimiterError`; use heredocs `"""`/`~S"""` or a non-occurring delimiter) |
-| EI1 | codegen developer.md; elixirdrops "contexts return tuples" |
-| EI3 | elixirdrops "Module Behind the Curtain"; codegen developer.md |
 | EI4 | elixirdrops Integer.parse/Decimal/DateTime drops |
-| EE2 | codegen no-defensive-code |
-| EE3 | codegen no-defensive-code |
 | EE4 | elixirdrops System.cmd exit status |
 | EE5 | elixirdrops + codegen developer.md (GenServer.call exit shape) |
 | EN3 | elixirdrops compile_env vs runtime.exs |
 | EN4 | codegen _core.md fail-fast config |
 | EO1 | elixirdrops terminate/2 |
-| EO2 | elixirdrops init/1 |
-| EO3 | elixirdrops Task.Supervisor |
-| EO4 | elixirdrops Task.async_stream |
-| EO5 | elixirdrops :via |
 | EO6 | elixirdrops socket out of tasks |
 | EO7 | otp-apps-used-by-code-go-in-extra-applications (OTP applications outside the default set such as `:inets` and `:ssl` go in `extra_applications` in `mix.exs`; `Application.ensure_all_started/1` does not replace the entry; failure text `module :http_util is not available`) |
 | EX2 | elixirdrops ExUnit groups; kogen_credo SharedResourceGroup |
@@ -53,7 +44,6 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | PS1 | owner chat 2026-12-09 (DataCase/ConnCase sandbox); mix phx.new generated cases |
 | PS2 | owner chat 2026-12-09 |
 | PS3 | owner chat 2026-12-09 (studio clones a database per test) |
-| PS4 | owner chat 2026-12-09; codegen testing.md (async default); kogen_credo SerialReason |
 | PS5 | mix phx.new test_helper and config/test.exs; owner chat 2026-12-09 |
 | PU1 | mix phx.new DataCase; elixirdrops sandbox modes |
 | PU2 | codegen recipe task-supervisor-sandbox-allowance |
@@ -61,34 +51,23 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | PU4 | elixirdrops doctests via DataCase |
 | PU5 | elixirdrops parallel partitions |
 | PD2 | Ecto 3.15.0 documentation of `Ecto.Repo.update_all`, https://hexdocs.pm/ecto/3.15.0/Ecto.Repo.html#c:update_all/3 |
-| PD3 | elixirdrops :utc_datetime |
-| PD4 | elixirdrops Ecto.Enum; cursor_rules |
 | PD5 | elixirdrops Multi/prepare_changes |
 | PD6 | elixirdrops lock/optimistic |
 | PD8 | elixirdrops Repo.stream |
 | PD9 | elixirdrops constraint suffix, schemaless changesets |
 | PD10 | elixirdrops exclude/select_merge |
 | PM1 | codegen generators.md |
-| PM2 | codegen developer.md |
-| PM3 | codegen _core.md migrations |
-| PM5 | codegen _core.md |
 | PM7 | codegen _core.md |
-| PL1 | codegen _core.md; elixirdrops phx-change |
 | PL2 | elixirdrops connected? |
 | PL3 | elixirdrops assign_async vs start_async |
-| PL4 | elixirdrops attr; cursor_rules @impl |
 | PL5 | elixirdrops temporary_assigns |
 | PL6 | elixirdrops on_mount |
 | PL7 | elixirdrops LiveView.JS |
 | PL8 | codegen developer.md (handlers must wire the action) |
-| PL9 | elixirdrops ~p |
-| PL10 | codegen _core.md |
 | PV1 | codegen testing-liveview.md |
 | PV2 | codegen testing-liveview.md (render-proof) |
 | PV3 | cursor_rules phoenix.mdc; codegen |
 | PV4 | codegen testing-liveview.md |
-| PV5 | codegen testing-liveview.md selector discipline |
-| PV6 | codegen testing-liveview.md |
 | PV7 | codegen testing-liveview.md (Wallaby) |
 | PC2 | codegen _core.md scope auth; elixirdrops |
 | PC3 | elixirdrops Phoenix.Token, Replicate signatures |

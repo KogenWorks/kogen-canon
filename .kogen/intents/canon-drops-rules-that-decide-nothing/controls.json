@@ -1,0 +1,23 @@
+{
+  "deferred": "The correct implementation changes twelve files: nine rule files, INDEX.tsv, SOURCES.md and README.md. An implementation in controls.json holds at most eight files, and the Phoenix scenario and the INDEX.tsv scenario each need all nine rule files, so no complete implementation can be written here. The reference below holds README.md and SOURCES.md and proves the other four scenarios. The needs field accepts only a large file or a protected change, so it names the earlier acceptance file whose recorded text changes with the same rule files.",
+  "correct": {
+    "files": {
+      "README.md": {
+        "patch": "--- a/README.md\n+++ b/README.md\n@@ -2,3 +2,3 @@\n \n-Rules, recipes and checks per stack. Each check finds a problem a repository's own checks miss; rules are prose only where no check can catch the problem. Kogen hands each phase only the entries its routing names, and Verify and kogen-doctor run the checks.\n+Rules, recipes and checks per stack. Each check finds a problem a repository's own checks miss; rules are prose only where no check can catch the problem. A rule is removed in the same change that adds a check deciding it, or when reading shows that breaking it causes no fault. Kogen hands each phase only the entries its routing names, and Verify and kogen-doctor run the checks.\n \n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -24,9 +24,4 @@\n | ES3 | codegen developer.md; cursor_rules elixir_code_generation |\n-| ES6 | codegen developer.md; cursor_rules elixir_error_handling |\n | ES7 | sigil-text-must-not-hold-its-own-closer (uppercase sigil delimiter collisions cause `MismatchedDelimiterError`; use heredocs `\"\"\"`/`~S\"\"\"` or a non-occurring delimiter) |\n-| EI1 | codegen developer.md; elixirdrops \"contexts return tuples\" |\n-| EI3 | elixirdrops \"Module Behind the Curtain\"; codegen developer.md |\n | EI4 | elixirdrops Integer.parse/Decimal/DateTime drops |\n-| EE2 | codegen no-defensive-code |\n-| EE3 | codegen no-defensive-code |\n | EE4 | elixirdrops System.cmd exit status |\n@@ -36,6 +31,2 @@\n | EO1 | elixirdrops terminate/2 |\n-| EO2 | elixirdrops init/1 |\n-| EO3 | elixirdrops Task.Supervisor |\n-| EO4 | elixirdrops Task.async_stream |\n-| EO5 | elixirdrops :via |\n | EO6 | elixirdrops socket out of tasks |\n@@ -55,3 +46,2 @@\n | PS3 | owner chat 2026-12-09 (studio clones a database per test) |\n-| PS4 | owner chat 2026-12-09; codegen testing.md (async default); kogen_credo SerialReason |\n | PS5 | mix phx.new test_helper and config/test.exs; owner chat 2026-12-09 |\n@@ -63,4 +53,2 @@\n | PD2 | Ecto 3.15.0 documentation of `Ecto.Repo.update_all`, https://hexdocs.pm/ecto/3.15.0/Ecto.Repo.html#c:update_all/3 |\n-| PD3 | elixirdrops :utc_datetime |\n-| PD4 | elixirdrops Ecto.Enum; cursor_rules |\n | PD5 | elixirdrops Multi/prepare_changes |\n@@ -71,10 +59,5 @@\n | PM1 | codegen generators.md |\n-| PM2 | codegen developer.md |\n-| PM3 | codegen _core.md migrations |\n-| PM5 | codegen _core.md |\n | PM7 | codegen _core.md |\n-| PL1 | codegen _core.md; elixirdrops phx-change |\n | PL2 | elixirdrops connected? |\n | PL3 | elixirdrops assign_async vs start_async |\n-| PL4 | elixirdrops attr; cursor_rules @impl |\n | PL5 | elixirdrops temporary_assigns |\n@@ -83,4 +66,2 @@\n | PL8 | codegen developer.md (handlers must wire the action) |\n-| PL9 | elixirdrops ~p |\n-| PL10 | codegen _core.md |\n | PV1 | codegen testing-liveview.md |\n@@ -89,4 +70,2 @@\n | PV4 | codegen testing-liveview.md |\n-| PV5 | codegen testing-liveview.md selector discipline |\n-| PV6 | codegen testing-liveview.md |\n | PV7 | codegen testing-liveview.md (Wallaby) |\n"
+      }
+    }
+  },
+  "unproven": [
+    {
+      "scenario": "A Phoenix folder no longer gets the removed rules",
+      "needs": ".kogen/intents/canon-rules-refuses-an-unreadable-folder/acceptance.feature"
+    },
+    {
+      "scenario": "INDEX.tsv agrees with the rule files",
+      "needs": ".kogen/intents/correct-sandbox-advisory-lock-guidance/acceptance.feature"
+    }
+  ]
+}

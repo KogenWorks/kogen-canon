@@ -1,7 +1,7 @@
 Feature: Rules refuse a folder that cannot be read
   This feature runs the built kogen-canon binary on fixture folders. The
-  recorded sizes and SHA-256 values are the answers of the command before the
-  change.
+  recorded sizes and SHA-256 values are the answers of the command for folders
+  that can be read.
 
   Scenario Outline: A path that does not exist is refused in every phase
     Given canon-rules-refuses-an-unreadable-folder: an empty folder
@@ -85,7 +85,7 @@ Feature: Rules refuse a folder that cannot be read
     And canon-rules-refuses-an-unreadable-folder: ".kogen/local" in the folder has no read permission
     And canon-rules-refuses-an-unreadable-folder: "web/node_modules" in the folder has no read permission
     When canon-rules-refuses-an-unreadable-folder: I run rules with the folder for the phase "build"
-    Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 21115 bytes on standard output with the SHA-256 "5e2e2c6362caa262c5d96f3065e8c27333126fdcccd619fec4d2387a4bf9f575"
+    Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 20369 bytes on standard output with the SHA-256 "a8f99b55d06500301901e85c75fa837a2e5db95197e3d6c38fec3d606bfe0f72"
 
   Scenario Outline: A readable folder keeps its answer in every phase
     Given canon-rules-refuses-an-unreadable-folder: a folder with the file "<file>" containing "<content>"
@@ -94,9 +94,9 @@ Feature: Rules refuse a folder that cannot be read
 
     Examples:
       | file | content | phase | bytes | sha |
-      | mix.exs | defmodule Demo.MixProject do end | build | 21115 | 5e2e2c6362caa262c5d96f3065e8c27333126fdcccd619fec4d2387a4bf9f575 |
-      | mix.exs | defmodule Demo.MixProject do end | review | 6849 | d2791b2a96661356ed15bd728db27a2d89216d03363f7e98a59148026ef313ed |
-      | mix.exs | defmodule Demo.MixProject do end | doctor | 27964 | c00f965d378d36aa1e40ec14bc60142a7eb007ab4dfbcbaaceba6dabb8f9930d |
+      | mix.exs | defmodule Demo.MixProject do end | build | 20369 | a8f99b55d06500301901e85c75fa837a2e5db95197e3d6c38fec3d606bfe0f72 |
+      | mix.exs | defmodule Demo.MixProject do end | review | 6031 | 0b5459da059bb1932853da5731a61da0ec60796c782bf11e0f34bdbafb04cc5e |
+      | mix.exs | defmodule Demo.MixProject do end | doctor | 26400 | 3345e128eb94c825f7d5962b7e59153bce781bcc889b458e01e98e6ffe2b889c |
       | go.mod | module example.com/demo | build | 8188 | 20e94dcb26e23cdb739446e0a8fe217e6e543dd7e6b2d5e2bb2d919a3b06acb1 |
       | go.mod | module example.com/demo | review | 3960 | 3b577d8af34e81259f966e94c32aff260fbc3d1c72dbe1e65def14f2e88e0006 |
       | go.mod | module example.com/demo | doctor | 11983 | 3676a61093704c8ef728368a9f75a13f12a0f5a88974dd51749cc640d2002ebc |

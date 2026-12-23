@@ -23,8 +23,6 @@ Feature: PD2 states what Repo.update_all does with updated_at
       """
     And canon-update-all-rule-states-the-truth: both phases still print these rules after it, word for word and in this order:
       """
-      PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.
-      PD4. `Ecto.Enum` for fixed-value fields.
       PD5. Related writes run in one `Ecto.Multi` or `prepare_changes/2`.
       PD6. Read-then-write races use `lock: "FOR UPDATE"` or `optimistic_lock/2`.
       PD8. Process large result sets with `Repo.stream/2` inside a transaction.

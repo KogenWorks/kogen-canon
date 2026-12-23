@@ -4,19 +4,19 @@ rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	165
 rules/any/config.md	any	config/**,*.env*	config,env,seed	70	rules	AG2:none	AG2:unknown
 rules/any/ci.md	any	.github/**,Makefile	ci,slow,pipeline,runner	270	rules	AI2:none;AI3:none;AI4:none	AI2:unknown;AI3:unknown;AI4:unknown
 rules/any/reuse.md	any	*.go,*.ex,*.exs	duplicate,reuse,module	133	rules	AR1:none	AR1:unknown
-rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case,sigil,heredoc,MismatchedDelimiterError	645	rules	ES1:none;ES3:none;ES6:none;ES7:none	ES1:unknown;ES3:unknown;ES6:yes;ES7:no
-rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTime,params	367	rules	EI1:none;EI3:none;EI4:grep String.to_integer(params	EI1:yes;EI3:unknown;EI4:unknown
-rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	329	rules	EE2:none;EE3:none;EE4:grep System.cmd without match;EE5:none	EE2:no;EE3:yes;EE4:no;EE5:no
+rules/elixir/style.md	elixir	**/*.ex,**/*.exs	spec,impl,struct,with,case,sigil,heredoc,MismatchedDelimiterError	530	rules	ES1:none;ES3:none;ES7:none	ES1:unknown;ES3:unknown;ES7:no
+rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTime,params	188	rules	EI4:grep String.to_integer(params	EI4:unknown
+rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	172	rules	EE4:grep System.cmd without match;EE5:none	EE4:no;EE5:no
 rules/elixir/config.md	elixir	config/**,lib/**	get_env,compile_env,runtime.exs	140	rules	EN3:none;EN4:none	EN3:unknown;EN4:unknown
-rules/elixir/otp.md	elixir	lib/**/*.ex	GenServer,Task,Supervisor,Registry,init,inets,httpc,extra_applications	1014	rules	EO1:none;EO2:none;EO3:none;EO4:none;EO5:none;EO6:none;EO7:none	EO1:unknown;EO2:yes;EO3:yes;EO4:yes;EO5:no;EO6:no;EO7:no
+rules/elixir/otp.md	elixir	lib/**/*.ex	GenServer,Task,Supervisor,Registry,init,inets,httpc,extra_applications	701	rules	EO1:none;EO6:none;EO7:none	EO1:unknown;EO6:no;EO7:no
 rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	1012	rules	EX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none	EX1:no;EX2:no;EX3:no;EX4:unknown
 rules/elixir/exunit-stubs.md	elixir	test/**,*_test.exs	capture_log,Req.Test,Mox,flaky,describe	432	rules	EY1:none;EY2:none;EY3:none;EY4:none;EY5:none	EY1:no;EY2:no;EY3:no;EY4:no;EY5:no
-rules/phoenix/sandbox.md	phoenix	test/**,config/test.exs,test/support/**	DataCase,ConnCase,sandbox,Repo,test database,clone	709	rules	PS1:ls+grep;PS2:grep;PS3:grep;PS4:none;PS5:grep	PS1:no;PS2:no;PS3:no;PS4:no;PS5:no
+rules/phoenix/sandbox.md	phoenix	test/**,config/test.exs,test/support/**	DataCase,ConnCase,sandbox,Repo,test database,clone	628	rules	PS1:ls+grep;PS2:grep;PS3:grep;PS5:grep	PS1:no;PS2:no;PS3:no;PS5:no
 rules/phoenix/sandbox-setup.md	phoenix	test/**,config/test.exs	sandbox,start_owner,allow,partition,factory,doctest	558	rules	PU1:none;PU2:none;PU3:none;PU4:none;PU5:grep	PU1:no;PU2:no;PU3:no;PU4:no;PU5:unknown
-rules/phoenix/ecto.md	phoenix	lib/**,priv/repo/**	Ecto,Repo,preload,query,Multi,update_all	722	rules	PD2:none;PD3:none;PD4:none;PD5:none;PD6:none;PD8:none;PD9:none;PD10:none	PD2:yes;PD3:yes;PD4:yes;PD5:unknown;PD6:unknown;PD8:unknown;PD9:unknown;PD10:unknown
-rules/phoenix/migrations.md	phoenix	priv/repo/migrations/**	migration,references,index,rename	458	rules	PM1:none;PM2:mix ecto.migrate/rollback loop;PM3:none;PM5:OptimumCredo ExplicitIndexName;PM7:none	PM1:unknown;PM2:yes;PM3:yes;PM5:unknown;PM7:unknown
-rules/phoenix/liveview.md	phoenix	lib/**/*_live*.ex,lib/**/*.heex,lib/**/*_web/**	LiveView,mount,assign,stream,phx-	858	rules	PL1:none;PL2:none;PL3:none;PL4:compiler (attr);PL5:none;PL6:none;PL7:none;PL8:OptimumCredo ToggleOnlyHandleEvent partial;PL9:compiler (~p);PL10:none	PL1:yes;PL2:no;PL3:no;PL4:yes;PL5:no;PL6:no;PL7:unknown;PL8:no;PL9:yes;PL10:yes
-rules/phoenix/liveview-tests.md	phoenix	test/**/*_live_test.exs,test/**/live/**	LiveView,render_click,element,live(	543	rules	PV1:none;PV2:none;PV3:none;PV4:none;PV5:none;PV6:none;PV7:none	PV1:no;PV2:no;PV3:no;PV4:unknown;PV5:no;PV6:unknown;PV7:unknown
+rules/phoenix/ecto.md	phoenix	lib/**,priv/repo/**	Ecto,Repo,preload,query,Multi,update_all	593	rules	PD2:none;PD5:none;PD6:none;PD8:none;PD9:none;PD10:none	PD2:yes;PD5:unknown;PD6:unknown;PD8:unknown;PD9:unknown;PD10:unknown
+rules/phoenix/migrations.md	phoenix	priv/repo/migrations/**	migration,references,index,rename	166	rules	PM1:none;PM7:none	PM1:unknown;PM7:unknown
+rules/phoenix/liveview.md	phoenix	lib/**/*_live*.ex,lib/**/*.heex,lib/**/*_web/**	LiveView,mount,assign,stream,phx-	560	rules	PL2:none;PL3:none;PL5:none;PL6:none;PL7:none;PL8:OptimumCredo ToggleOnlyHandleEvent partial	PL2:no;PL3:no;PL5:no;PL6:no;PL7:unknown;PL8:no
+rules/phoenix/liveview-tests.md	phoenix	test/**/*_live_test.exs,test/**/live/**	LiveView,render_click,element,live(	417	rules	PV1:none;PV2:none;PV3:none;PV4:none;PV7:none	PV1:no;PV2:no;PV3:no;PV4:unknown;PV7:unknown
 rules/phoenix/contexts.md	phoenix	lib/**,config/**	context,scope,Oban,worker,Phoenix.Token	478	rules	PC2:none;PC3:none;PC4:none;PC5:none;PC6:none	PC2:unknown;PC3:no;PC4:unknown;PC5:unknown;PC6:unknown
 rules/go/tests.md	go	*_test.go	go test,t.Run,table,t.Parallel,TempDir	690	rules	GT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none	GT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown
 rules/go/code.md	go	*.go	error,context,panic,interface,init	231	rules	GC2:revive context-as-argument;GC6:none;GC7:gochecknoinits,gochecknoglobals	GC2:yes;GC6:yes;GC7:yes

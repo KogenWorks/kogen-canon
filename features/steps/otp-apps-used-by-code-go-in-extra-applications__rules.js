@@ -98,7 +98,7 @@ Then(P + '{string} defines rule {string} after {string} requiring used OTP apps 
   assert.ok(line.includes('Application.ensure_all_started'), `${id} in ${file} must state that Application.ensure_all_started does not replace the entry: ${line}`);
 });
 
-Then(P + '{string} keeps its six existing lines word for word:', T, function (file, expectedText) {
+Then(P + '{string} keeps its two existing lines word for word:', T, function (file, expectedText) {
   const actual = readLines(file);
   const expected = expectedText.split('\n');
   for (const line of expected) {

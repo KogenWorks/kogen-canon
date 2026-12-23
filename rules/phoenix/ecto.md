@@ -1,6 +1,4 @@
 - PD2. `Repo.update_all` does not set `updated_at`; when the table has that column, set it in the same update (`set: [updated_at: now]`).
-- PD3. `:utc_datetime` drops microseconds; use `:utc_datetime_usec` when they matter.
-- PD4. `Ecto.Enum` for fixed-value fields.
 - PD5. Related writes run in one `Ecto.Multi` or `prepare_changes/2`.
 - PD6. Read-then-write races use `lock: "FOR UPDATE"` or `optimistic_lock/2`.
 - PD8. Process large result sets with `Repo.stream/2` inside a transaction.

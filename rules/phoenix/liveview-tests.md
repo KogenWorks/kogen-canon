@@ -2,6 +2,4 @@
 - PV2. Each routed LiveView has a test mounting with data and asserting the main region shows it.
 - PV3. Test components through their LiveView, not alone.
 - PV4. Assert rendered text, `assert_redirect` or `assert_patch`, not assigns.
-- PV5. Select by `#id` or `data-test`, never Tailwind classes or `nth-child`.
-- PV6. Wait with `render_async/1`; never sleep.
 - PV7. Browser tests are tagged and excluded from the default run.
