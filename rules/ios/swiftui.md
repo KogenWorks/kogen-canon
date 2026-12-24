@@ -3,3 +3,4 @@
 - IS3. Scope pending-write refresh guards to the item or day being updated, and prefer freshly fetched server records over cached store copies when no local write is pending.
 - IS4. Pass bounded finite container width in custom `Layout` proposals, measure wrapped text by longest line rather than total line count, and make capped dynamic text containers scroll to the newest content instead of clipping.
 - IS5. Layer confirmation modals and sheets above transient notice banners in `ZStack`.
+- IS6. SwiftUI `Text` avoids leaving one word alone on the last line; when a picture wraps greedily and the built text does not, this is the cause.

@@ -1,2 +1,5 @@
 - IP1. Match the approved picture's visible surface details—corner radii, borders, shadows, padding, line spacing, font weights and drawn icons—and remove inherited shadows, borders, pills or controls the picture does not show.
 - IP2. Keep screen preview fixtures aligned with the picture's states and labels so captures compare directly, and report missing graphic assets instead of inventing placeholder icons or logos.
+- IP3. Give every screen that has an approved picture a launch id that shows it through the real view with the picture's sample data, a fixed clock and no network.
+- IP4. When the project has an executable `scripts/screen`, look at a screen with it; do not run UI tests or acceptance scenarios to look.
+- IP5. Compare the capture with the picture from top to bottom: text, colour, size, weight, position and the presence of every control.

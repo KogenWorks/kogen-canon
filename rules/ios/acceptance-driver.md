@@ -4,3 +4,7 @@
 - ID4. An acceptance driver finds every control it taps, types into or reads by its `accessibilityIdentifier`, never by its label or visible text (such as `app.buttons["Retry"]`), compares a label only as a value after finding the element by identifier, and the app side gives every control a driver uses a stable identifier that does not contain the visible text so a label can change without replacing the driver files of earlier Intents.
 - ID5. Never run `capture-screen.sh` or another subprocess synchronously (`spawnSync`, `execFileSync`) while a UI driver HTTP server is open in the same Node process; run it asynchronously (`spawn`, `execFile`, or an async helper) so the event loop keeps answering driver polls.
 - ID6. Build the app and XCUITest driver lazily inside a scenario's own step instead of in a `BeforeAll` hook, and launch Debug builds pre-connected via launch settings instead of driving the Connect screen or triggering the simulator's password sheet in unrelated scenarios.
+- ID7. Keep stand-in server, launch and element helpers in one shared place; a change adds scenarios, not a driver of its own.
+- ID8. Take the simulator identifier from the environment; never pick a device by name or by booted state.
+- ID9. Never judge a unit test by reading its source; the test run judges it.
+- ID10. When a driver cannot find the identifier of a container's only child, set the identifier on that child's accessibility element; never add an invisible filler element.

@@ -125,12 +125,20 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | IS3 | halcyon-ios, 20 Dec 2026: global `pendingTaskWrites.isEmpty` blocked other days (`TodayStore.swift:445`); 22 Dec: cache hid fresh server fields (`FindView.swift:183`) |
 | IS4 | halcyon-ios, 23 Dec 2026: `FlowLayout` proposed `.unspecified` (`Components.swift:644`); 24 Dec: newline filled a 275 pt bubble (`Components.swift:1377`) and an 8-line strip clipped the newest words (`Components.swift:1313`) |
 | IS5 | halcyon-ios, 20 Dec 2026: `NoticeBanner` overlapped `removeChoice` (`TaskDetailView.swift:100`) |
-| IT1 | halcyon-ios, 20–24 Dec 2026: `README.md` omits `-only-testing:` |
+| IS6 | halcyon-screen-in-10-min-20261224: a picture wrapping a message greedily differed from the built screen because `Text` moved a single last word to the next line |
+| IT1 | halcyon-ios, 20–24 Dec 2026: `README.md` omits `-only-testing:`; halcyon-screen-in-10-min-20261224: builders told to look at the screen only through one build-and-screenshot command finished their edits on three real phone screens in 90 to 170 seconds |
 | IT2 | halcyon-ios, 20 Dec 2026: `TodayTaskStore()` read the simulator `areas.json` and broke `check test` (`HalcyonTests.swift:985`) |
 | ID5 | halcyon-ios, 23 Dec 2026: `spawnSync` timed out driver polls after 10 s (`connect-screen`, `cd235e3`) |
 | ID6 | halcyon-ios, 23 Dec 2026: `BeforeAll` burned 43 of 120 s (`c829406`); 23–24 Dec: Connect UI took 40–57% (`halcyon-speed`); 23 Dec: `Save Password?` broke drivers (`missed-repeat-question`) |
+| ID7 | halcyon-screen-in-10-min-20261224: builders wrote their own driver instead of keeping stand-in server, launch and element helpers in one shared place |
+| ID8 | halcyon-screen-in-10-min-20261224: builders picked a simulator by name instead of taking the simulator identifier from the environment |
+| ID9 | halcyon-screen-in-10-min-20261224: iOS screen-change practice rule; the test run judges a unit test rather than reading its source |
+| ID10 | halcyon-screen-in-10-min-20261224: in two runs a builder added an invisible filler element so a test could find the only entry of a list |
 | IP1 | halcyon-ios, 23 Dec 2026: `.shadow` halos, 6–18 pt drift and wrong radii (`InboxView.swift:935,954,1166`) |
 | IP2 | halcyon-ios, 22 Dec 2026: mismatched preview (`ScreenPreview.swift:343`); `sourceGlyph` and invented logos |
+| IP3 | halcyon-screen-in-10-min-20261224: builders told to look at the screen only through one build-and-screenshot command finished their edits on three real phone screens in 90 to 170 seconds |
+| IP4 | halcyon-screen-in-10-min-20261224: builders ran acceptance scenarios to look at a screen; builders told to look only through one build-and-screenshot command finished their edits on three real phone screens in 90 to 170 seconds |
+| IP5 | halcyon-screen-in-10-min-20261224: iOS screen-change practice rule for comparing a capture with the picture from top to bottom |
 | CS1 | Cucumber step files share one World and untagged hooks (including `After`) run after every scenario of every feature |
 | CS2 | Cucumber step-file cross-step state belongs under a slug-scoped World key or module variables, never generic keys (`repos`, `state`, `fixtures`) |
 | CS3 | Cucumber `After` hooks clean up only what their own file created and tolerate other shapes under the World instead of throwing `object is not iterable` |
