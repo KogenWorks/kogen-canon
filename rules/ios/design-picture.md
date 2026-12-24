@@ -1,0 +1,2 @@
+- IP1. Match the approved picture's visible surface details—corner radii, borders, shadows, padding, line spacing, font weights and drawn icons—and remove inherited shadows, borders, pills or controls the picture does not show.
+- IP2. Keep screen preview fixtures aligned with the picture's states and labels so captures compare directly, and report missing graphic assets instead of inventing placeholder icons or logos.

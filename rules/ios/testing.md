@@ -1,0 +1,2 @@
+- IT1. Run a single focused Swift unit test during edits with `xcodebuild test ... -only-testing:<TestTarget>/<Suite>/<test>`.
+- IT2. Inject temporary directories, ephemeral caches and `URLProtocol` stubs in unit tests, and remove temporary files on teardown; never let a unit test read or write persisted files in the hosted simulator app container.

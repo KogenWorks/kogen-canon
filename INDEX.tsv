@@ -58,7 +58,10 @@ recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox
 recipes/elixir/oban-on-sqlite.md	elixir	lib/**,config/**,priv/repo/migrations/**	Oban,SQLite,ecto_sqlite3,database is locked	665	recipes	-	-
 recipes/ios/build-and-install-on-device-over-ssh.md	ios	project.yml,*.xcodeproj/**	device,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone	1015	recipes	-	-
 rules/ios/xcodegen.md	ios	project.yml	project.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios	1547	rules	IX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none;IX9:none	IX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no;IX9:no
-rules/ios/acceptance-driver.md	ios	**/*UITests*/**,*.swift	XCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator,button,label,tap	1085	rules	ID1:none;ID2:none;ID3:none	ID1:no;ID2:no;ID3:no
+rules/ios/acceptance-driver.md	ios	**/*UITests*/**,*.swift	XCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator,button,label,tap,BeforeAll,spawnSync,capture-screen	1640	rules	ID1:none;ID2:none;ID3:none;ID4:none;ID5:none;ID6:none	ID1:no;ID2:no;ID3:no;ID4:no;ID5:no;ID6:no
+rules/ios/swiftui.md	ios	**/*.swift	SwiftUI,task,Layout,ZStack,scroll,cache	787	rules	IS1:none;IS2:none;IS3:none;IS4:none;IS5:none	IS1:no;IS2:no;IS3:no;IS4:no;IS5:no
+rules/ios/testing.md	ios	Tests/**/*.swift,project.yml	xcodebuild,only-testing,simulator,URLProtocol,cache	351	rules	IT1:none;IT2:none	IT1:no;IT2:no
+rules/ios/design-picture.md	ios	Sources/**/*.swift,features/steps/**	picture,design,capture,ScreenPreview,shadow,padding	426	rules	IP1:none;IP2:none	IP1:no;IP2:no
 rules/cucumber/step-files.md	cucumber	features/**,test/**,tests/**	Cucumber,World,hook,After,step files	694	rules	CS1:none;CS2:none;CS3:none;CS4:none	CS1:no;CS2:no;CS3:no;CS4:no
 recipes/any/parse-dates-with-small-local-model.md	any	**/*	date parsing,natural language date,small model,local model,calendar,weekday,temperature	600	recipes	-	-
 rules/postgresql/roles.md	postgresql	config/**,test/**,*.env*	PostgreSQL,role,PGUSER,createuser,macOS	569	rules	PR1:none;PR2:none;PR3:none;PR4:none	PR1:no;PR2:no;PR3:no;PR4:no

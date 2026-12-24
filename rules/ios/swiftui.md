@@ -1,0 +1,5 @@
+- IS1. Key `.task(id:)` on every identifier whose change must reload data, never only a parent identifier shared by sibling items.
+- IS2. Cancel in-flight tasks, voice sessions and timers on focus change, dismissal and navigation, and guard action controls against overlapping async mutations.
+- IS3. Scope pending-write refresh guards to the item or day being updated, and prefer freshly fetched server records over cached store copies when no local write is pending.
+- IS4. Pass bounded finite container width in custom `Layout` proposals, measure wrapped text by longest line rather than total line count, and make capped dynamic text containers scroll to the newest content instead of clipping.
+- IS5. Layer confirmation modals and sheets above transient notice banners in `ZStack`.
