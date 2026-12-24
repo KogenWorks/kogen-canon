@@ -2,3 +2,6 @@
 - CS2. State kept across steps lives under a World key that carries the feature's own slug, or in variables of the step file's own module, never under a generic key such as `repos`, `state` or `fixtures`.
 - CS3. An `After` hook cleans up only what its own file created, and tolerates other shapes under the World (a missing key, an object, a list) instead of assuming one (which throws `object is not iterable`).
 - CS4. Before adding a World key, search the other step files for the same name.
+- CS5. Never call blocking subprocess APIs (`spawnSync`, `execFileSync`, `execSync`) while an HTTP server or driver listener in the same Node process must answer requests from that child; use `spawn` or `execFile` and await exit.
+- CS6. Never build applications, install dependencies or start heavy services in a `BeforeAll` hook; build lazily inside the scenario's own step.
+- CS7. Locate external tools such as Chrome via `PATH` or an environment variable, never a single hardcoded `/usr/bin/...` path.

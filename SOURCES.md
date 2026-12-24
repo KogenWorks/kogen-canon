@@ -9,6 +9,8 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AC5 | cursor_rules elixir_error_handling; elixir_ci |
 | AC7 | codegen developer.md ("grep fn usage before removing") |
 | AC8 | api-meaning-change-updates-old-scenarios (when a change gives a header, field or status code a new meaning, grep and update broken acceptance scenarios and tests in the same change) |
+| AC9 | `audit-20261223/checks-from-builds/report.md`, 13–15 Dec 2026: 82 repair commits fixed hand-written Elixir, Cargo and `go.mod` regex or tokenizer readers; `elixir-menu` Review, 23 Dec: a flat regex failed to skip `<pre>` and `<code>` when rewriting HTML (`scripts/tag_outbound_links.py:42`) |
+| AC10 | `checks-from-builds/report.md`, 18–23 Dec 2026: Review caught 23 undelivered requirements (20 Dec `halcyon-ios` `Sources/TodayView.swift:79`; 22 Dec `halcyon-ios` `Sources/InboxView.swift:1318`) and 8 out-of-scope edits or loosened test assertions (21 Dec `studio` `features/steps/s-changes.js:84`) |
 | AT1 | codegen testing.md (regression test) |
 | AT2 | codegen testing.md (behavior not loading); LiveView tests |
 | AT3 | codegen testing.md (tautological count) |
@@ -17,6 +19,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AT10 | zero-tests-run-is-not-a-pass (zero executed tests with exit code 0 is not a pass) |
 | AT11 | unix-socket-path-limit-short-tmpdir (Unix domain socket path limit is 104 bytes on macOS and 108 on Linux; deep TMPDIR causes `{:error, :einval}`) |
 | AT12 | absence-assert-avoids-generated-text (a test proving unwanted text is absent must not search text containing a generated value with a case-insensitive or loose pattern; assert on the non-generated part or exact expected values) |
+| AT13 | `audit-20261223/tests-audit/report.md`, 23 Dec 2026: port-0 bind-close-reuse races in `studio` (`endpoint_config_test.exs:20`, `oauth_fixture.ex:97`, `fixture_readiness_test.exs:172`); `kogen-verification` Review, 24 Dec 2026: a 1.5 s test deadline failed under load because setup consumed it (`verify/scenario_time_test.go:244`) |
 | AG2 | codegen _core.md (seeds) |
 | AI2 | skills optimize-ci |
 | AI3 | skills optimize-ci |
@@ -120,6 +123,9 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | CS2 | Cucumber step-file cross-step state belongs under a slug-scoped World key or module variables, never generic keys (`repos`, `state`, `fixtures`) |
 | CS3 | Cucumber `After` hooks clean up only what their own file created and tolerate other shapes under the World instead of throwing `object is not iterable` |
 | CS4 | Search other Cucumber step files for the same name before adding a World key |
+| CS5 | `studio-release-record-v2`, Build `67f64e25`, 19 Dec 2026: a step opening an HTTP server and calling `spawnSync` deadlocked (23 min `build_blocked`); `connect-screen/report.md`, 23 Dec 2026: cross-step `spawnSync` killed an open iOS driver (`cd235e3`) |
+| CS6 | `connect-screen/report.md`, 23 Dec 2026: `BeforeAll` build hooks burned 43 of 120 s on unrelated Intents (`c829406`) |
+| CS7 | `elixir-menu` Review, 23 Dec 2026: hardcoded `/usr/bin/google-chrome` failed `CANNOT START` on a host with `/usr/local/bin/google-chrome` (`features/steps/elixir-menu-sponsors-page-20261121__site.js:1`) |
 | PR1 | Local PostgreSQL cluster on macOS initialized by `initdb` has a superuser named after the OS user and may have no `postgres` role |
 | PR2 | Test and dev PostgreSQL config reads the role from `PGUSER` instead of hardcoding `postgres` |
 | PR3 | Setup either sets `PGUSER` to an existing role or runs `createuser -s postgres`; a missing role stops with its own error without fallback |

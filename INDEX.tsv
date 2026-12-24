@@ -1,6 +1,6 @@
 path	stack	globs	keywords	bytes	kind	check_could_replace	model_follows_unprompted
-rules/any/code.md	any	**/*	change,comment,fallback,remove,scope	686	rules	AC2:none;AC4:none;AC5:none;AC7:none;AC8:none	AC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown
-rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	1657	rules	AT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none	AT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no
+rules/any/code.md	any	**/*	change,comment,fallback,remove,scope	1006	rules	AC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none	AC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no
+rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	1878	rules	AT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none;AT13:none	AT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no;AT13:no
 rules/any/config.md	any	config/**,*.env*	config,env,seed	70	rules	AG2:none	AG2:unknown
 rules/any/ci.md	any	.github/**,Makefile	ci,slow,pipeline,runner	270	rules	AI2:none;AI3:none;AI4:none	AI2:unknown;AI3:unknown;AI4:unknown
 rules/any/reuse.md	any	*.go,*.ex,*.exs	duplicate,reuse,module	133	rules	AR1:none	AR1:unknown
@@ -62,6 +62,6 @@ rules/ios/acceptance-driver.md	ios	**/*UITests*/**,*.swift	XCUITest,snapshot,all
 rules/ios/swiftui.md	ios	**/*.swift	SwiftUI,task,Layout,ZStack,scroll,cache	787	rules	IS1:none;IS2:none;IS3:none;IS4:none;IS5:none	IS1:no;IS2:no;IS3:no;IS4:no;IS5:no
 rules/ios/testing.md	ios	Tests/**/*.swift,project.yml	xcodebuild,only-testing,simulator,URLProtocol,cache	351	rules	IT1:none;IT2:none	IT1:no;IT2:no
 rules/ios/design-picture.md	ios	Sources/**/*.swift,features/steps/**	picture,design,capture,ScreenPreview,shadow,padding	426	rules	IP1:none;IP2:none	IP1:no;IP2:no
-rules/cucumber/step-files.md	cucumber	features/**,test/**,tests/**	Cucumber,World,hook,After,step files	694	rules	CS1:none;CS2:none;CS3:none;CS4:none	CS1:no;CS2:no;CS3:no;CS4:no
+rules/cucumber/step-files.md	cucumber	features/**,test/**,tests/**	Cucumber,World,hook,After,step files,spawnSync,BeforeAll,PATH,Chrome	1199	rules	CS1:none;CS2:none;CS3:none;CS4:none;CS5:none;CS6:none;CS7:none	CS1:no;CS2:no;CS3:no;CS4:no;CS5:no;CS6:no;CS7:no
 recipes/any/parse-dates-with-small-local-model.md	any	**/*	date parsing,natural language date,small model,local model,calendar,weekday,temperature	600	recipes	-	-
 rules/postgresql/roles.md	postgresql	config/**,test/**,*.env*	PostgreSQL,role,PGUSER,createuser,macOS	569	rules	PR1:none;PR2:none;PR3:none;PR4:none	PR1:no;PR2:no;PR3:no;PR4:no

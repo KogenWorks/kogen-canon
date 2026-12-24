@@ -3,3 +3,5 @@
 - AC5. Never hardcode a value so a test passes.
 - AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.
 - AC8. When a change gives a header, field or status code a new meaning, search existing acceptance scenarios and tests for uses the new meaning breaks and change them in the same change (for example, a change id reused by two requests); grep the header, field name or status in scenarios, tests, examples and docs.
+- AC9. Parse source code, manifests and HTML with the language's own parser or AST library, never with hand-written regexes or tokenizers.
+- AC10. Before finishing, check every requirement of the Intent line by line against the final diff, and restore untouched tests and existing behavior without loosening assertions.
