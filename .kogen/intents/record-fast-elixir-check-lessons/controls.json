@@ -1,0 +1,51 @@
+{
+ "correct": {
+  "files": {
+   "recipes/elixir/fast-elixir-check.md": "1. Run the independent steps of the check side by side and report every step. Give packaging or a release build a step of its own beside the tests.\n2. Give the check its own Mix `build_path`, so a plain `mix test` does not force a recompile (19 s saved).\n3. Compile the test files with the application and run them from the compiled modules in one VM (68.7 to 49.3 s). Such a runner can also run the tests of an asynchronous module concurrently and start the tests that only wait first (test step 18.4 to 13.9 s). It relies on ExUnit internals: check after every Elixir upgrade that it runs the same number of tests as `mix test`.\n4. If async tests wait on each other in one shared database and distinct keys (recipe diagnose-lock-contention) do not remove the wait, give each pool connection its own copy of the migrated database, made once per run (125 of 173 s of statement time was waiting). On a suite limited by CPU this alone changed nothing.\n5. Start a migration test from a database migrated once to the version before the one under test, not from empty.\n6. A lint run can skip unchanged clean files for checks that read only that file. A check that compares files, reads the disk, compiled modules, the environment or the date still sees every file (lint step 17.4 to about 3 s).\n7. On macOS, hard-link an installed executable that already ran instead of copying it for each case; a new copy is scanned again (package cases 8.5 to 2.5 s).\n8. Set `ELIXIR_ERL_OPTIONS=\"+sbwt none +sbwtdcpu none +sbwtdio none\"` for the check (CPU time 79 to 52 core-seconds, wall time unchanged). Choose scheduler limits and `max_cases` by measuring on the machine that runs the check; do not copy them from another project.\n9. Keep only cuts that show in repeated runs (recipe measure-test-suite-improvements), and write down what each gives up.\n",
+   "INDEX.tsv": {
+    "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -35,2 +35,3 @@\n recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t946\trecipes\t-\t-\n+recipes/elixir/fast-elixir-check.md\telixir\tMakefile,mix.exs,test/**\tslow check,make check,check time\t1838\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n"
+   },
+   "SOURCES.md": {
+    "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -187 +187,3 @@\n test-created trigger locks from concurrent writers; three seeded suites passed.\n+\n+fast-elixir-check: two measured speed-up steps of 24 December 2026.\n"
+   }
+  }
+ },
+ "wrong": [
+  {
+   "name": "recipe drops its last step",
+   "scenario": "The recipe file holds exactly the requested text",
+   "step": "Then record-fast-elixir-check-lessons: the file \"recipes/elixir/fast-elixir-check.md\" holds exactly these lines:",
+   "files": {
+    "recipes/elixir/fast-elixir-check.md": "1. Run the independent steps of the check side by side and report every step. Give packaging or a release build a step of its own beside the tests.\n"
+   }
+  },
+  {
+   "name": "recipe loses the database copy advice",
+   "scenario": "The build rules of a Mix folder hold the new recipe",
+   "step": "Then record-fast-elixir-check-lessons: it exits 0 and a line starting with \"Recipe fast-elixir-check:\" contains \"give each pool connection its own copy of the migrated database\"",
+   "files": {
+    "recipes/elixir/fast-elixir-check.md": "1. Run the independent steps of the check side by side and report every step.\n4. Give each test its own database.\n"
+   }
+  },
+  {
+   "name": "index row misses a keyword",
+   "scenario": "The index lists the new recipe",
+   "step": "Then record-fast-elixir-check-lessons: INDEX.tsv has one row for \"recipes/elixir/fast-elixir-check.md\" with stack \"elixir\", kind \"recipes\", globs \"Makefile,mix.exs,test/**\", keywords \"slow check,make check,check time\" and the byte count of the file",
+   "files": {
+    "INDEX.tsv": {
+     "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -35,3 +35,3 @@\n recipes/elixir/test-run-leaves-nothing-behind.md\telixir\ttest/**\tinitdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders\t946\trecipes\t-\t-\n-recipes/elixir/fast-elixir-check.md\telixir\tMakefile,mix.exs,test/**\tslow check,make check,check time\t1838\trecipes\t-\t-\n+recipes/elixir/fast-elixir-check.md\telixir\tMakefile,mix.exs,test/**\tslow check,make check\t1838\trecipes\t-\t-\n recipes/go/table-driven-tests.md\tgo\t*_test.go\ttable-driven,t.Run\t339\trecipes\t-\t-\n"
+    }
+   }
+  },
+  {
+   "name": "source note omits the date",
+   "scenario": "The recipe notes name the source of the new recipe",
+   "step": "Then record-fast-elixir-check-lessons: one sentence outside the table rows of \"SOURCES.md\" contains \"fast-elixir-check\" and \"two measured speed-up steps of 24 December 2026\"",
+   "files": {
+    "SOURCES.md": {
+     "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -187,3 +187,3 @@\n test-created trigger locks from concurrent writers; three seeded suites passed.\n \n-fast-elixir-check: two measured speed-up steps of 24 December 2026.\n+fast-elixir-check: two measured speed-up steps.\n"
+    }
+   }
+  }
+ ]
+}

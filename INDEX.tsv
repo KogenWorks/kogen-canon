@@ -33,6 +33,7 @@ recipes/elixir/serialize-shared-state-with-groups.md	elixir	test/**	put_env,grou
 recipes/elixir/reproduce-flaky-test.md	elixir	test/**	flaky,seed,repeat-until-failure	403	recipes	-	-
 recipes/elixir/stub-http-with-req-test.md	elixir	test/**,config/test.exs	Req.Test,HTTP,stub	331	recipes	-	-
 recipes/elixir/test-run-leaves-nothing-behind.md	elixir	test/**	initdb,pg_ctl,after_suite,orphan,SIGKILL,leftover folders	946	recipes	-	-
+recipes/elixir/fast-elixir-check.md	elixir	Makefile,mix.exs,test/**	slow check,make check,check time	1838	recipes	-	-
 recipes/go/table-driven-tests.md	go	*_test.go	table-driven,t.Run	339	recipes	-	-
 recipes/go/fix-slow-or-flaky-go-tests.md	go	*_test.go	slow,flaky,race,Sleep,ps -A,PATH	1041	recipes	-	-
 recipes/static-site/add-vite-page.md	static-site	vite.config.*,*.html	second page,rollupOptions	259	recipes	-	-
