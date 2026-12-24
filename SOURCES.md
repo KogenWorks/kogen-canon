@@ -95,6 +95,11 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | WB7 | codegen static/developer.md (goal-driven verification) |
 | WB8 | codegen static/js.md |
 | WB9 | codegen static/js.md |
+| AS1 | `audit-20261224/course-lane/site/package.json` and `.gitignore`, 24 Dec 2026: `public/` is tracked static assets, `dist/` and `.astro/` are ignored build output |
+| AS2 | `stack-menu` Review, 20 Dec 2026: edited source data left a stale generated claim until rebuilt and checked together (`menu/migrations/expo-react-native.json:19`) |
+| AS3 | `elixir-menu` Review, 23 Dec 2026: a flat HTML regex failed to skip `<pre>` and `<code>`, and `startswith(('LICENSE', 'NOTICE'))` matched more than the exact filenames (`scripts/tag_outbound_links.py:42,60`) |
+| AS4 | `elixir-menu` Review, 23 Dec 2026: a hardcoded `/usr/bin/google-chrome` failed `CANNOT START` with Chrome at `/usr/local/bin/google-chrome` (`features/steps/elixir-menu-sponsors-page-20261121__site.js:1`) |
+| AS5 | carries forward WB9 (codegen static/js.md), which Astro sites no longer receive |
 | IX1 | XcodeGen project.yml template settings checked with Xcode 27.2 (UILaunchScreen generation) |
 | IX2 | XcodeGen project.yml template settings checked with Xcode 27.2 (scene manifest, indirect input events, orientations) |
 | IX3 | XcodeGen project.yml template settings checked with Xcode 27.2 (MARKETING_VERSION and CURRENT_PROJECT_VERSION) |

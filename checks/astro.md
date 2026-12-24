@@ -1,0 +1,4 @@
+- Build succeeds: `npm run build`.
+- `dist/` ignored: `git check-ignore dist`.
+- `public/` is tracked: `git ls-files public` lists its files.
+- `dist/` and `llms.txt` match the source: after `npm run build`, compare them with the source they are built from.

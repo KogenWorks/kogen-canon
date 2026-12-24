@@ -280,6 +280,33 @@ func TestRulesSymlinkRepository(t *testing.T) {
 	}
 }
 
+func TestRulesAstro(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		files map[string]string
+		want  map[string]bool
+	}{
+		{"dependencies", map[string]string{"package.json": `{"dependencies":{"astro":"^7.0.0"}}`}, map[string]bool{"astro": true, "any": true}},
+		{"devDependencies", map[string]string{"package.json": `{"devDependencies":{"astro":""}}`}, map[string]bool{"astro": true, "any": true}},
+		{"mjs config", map[string]string{"package.json": "{}", "astro.config.mjs": ""}, map[string]bool{"astro": true, "any": true}},
+		{"ts config", map[string]string{"package.json": "{}", "astro.config.ts": ""}, map[string]bool{"astro": true, "any": true}},
+		{"js config", map[string]string{"package.json": "{}", "astro.config.js": ""}, map[string]bool{"astro": true, "any": true}},
+		{"cjs config without package.json", map[string]string{"astro.config.cjs": ""}, map[string]bool{"astro": true, "any": true}},
+		{"invalid package.json", map[string]string{"package.json": "{"}, map[string]bool{"static-site": true, "any": true}},
+		{"nested astro", map[string]string{"package.json": "{}", "web/package.json": `{"dependencies":{"astro":"7"}}`, "web/astro.config.mjs": ""}, map[string]bool{"static-site": true, "any": true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := detectStacks(fixture(t, tc.files))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("got %v want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestRulesIOSDetection(t *testing.T) {
 	const recipePrefix = "Recipe build-and-install-on-device-over-ssh:"
 	dir := t.TempDir()

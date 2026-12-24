@@ -26,7 +26,7 @@ var canon embed.FS
 const rulesUsage = "usage: kogen-canon rules <repo-dir> --phase <build|review|doctor> [--task <file>]"
 
 // stackOrder is the order in which stacks are ranked.
-var stackOrder = []string{"go", "phoenix", "elixir", "static-site", "ecto", "postgresql", "cucumber", "ios", "any"}
+var stackOrder = []string{"go", "phoenix", "elixir", "static-site", "astro", "ecto", "postgresql", "cucumber", "ios", "any"}
 
 func matchGlob(pattern, name string) bool {
 	if !strings.Contains(pattern, "/") {
@@ -294,25 +294,66 @@ func detectStacks(root string) (map[string]bool, error) {
 		}
 		return nil, err
 	}
-	// A package.json at the root counts even as a symbolic link, which the walk ignores.
-	manifest := filepath.Join(root, "package.json")
-	info, err := os.Stat(manifest)
-	if err == nil && (info.Mode().IsRegular() || info.IsDir()) {
-		var file *os.File
-		if file, err = os.Open(manifest); err == nil {
-			file.Close()
-		}
-	}
-	switch {
-	case err == nil:
-		stacks["static-site"] = true
-	case !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) && !errors.Is(err, syscall.ELOOP):
-		return nil, unreadable(manifest, err)
+	if err := detectRootSite(root, stacks); err != nil {
+		return nil, err
 	}
 	if len(stacks) > 0 {
 		stacks["any"] = true
 	}
 	return stacks, nil
+}
+
+// detectRootSite adds astro or static-site from the files at the root alone.
+func detectRootSite(root string, stacks map[string]bool) error {
+	// A package.json at the root counts even as a symbolic link, which the walk ignores.
+	manifest := filepath.Join(root, "package.json")
+	var data []byte
+	info, err := os.Stat(manifest)
+	if err == nil {
+		switch {
+		case info.Mode().IsRegular():
+			data, err = os.ReadFile(manifest)
+		case info.IsDir():
+			var dir *os.File
+			if dir, err = os.Open(manifest); err == nil {
+				dir.Close()
+			}
+		}
+	}
+	hasManifest := err == nil
+	if err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) && !errors.Is(err, syscall.ELOOP) {
+		return unreadable(manifest, err)
+	}
+	astro := listsAstro(data)
+	for _, name := range []string{"astro.config.mjs", "astro.config.ts", "astro.config.js", "astro.config.cjs"} {
+		config := filepath.Join(root, name)
+		// Lstat, so that a symbolic link does not count.
+		info, err := os.Lstat(config)
+		switch {
+		case err == nil:
+			astro = astro || info.Mode().IsRegular()
+		case !errors.Is(err, fs.ErrNotExist):
+			return unreadable(config, err)
+		}
+	}
+	switch {
+	case astro:
+		stacks["astro"] = true
+	case hasManifest:
+		stacks["static-site"] = true
+	}
+	return nil
+}
+
+// listsAstro reports whether a package.json depends on astro, at any version.
+func listsAstro(manifest []byte) bool {
+	var pkg struct{ Dependencies, DevDependencies map[string]json.RawMessage }
+	if json.Unmarshal(manifest, &pkg) != nil {
+		return false
+	}
+	_, dependency := pkg.Dependencies["astro"]
+	_, devDependency := pkg.DevDependencies["astro"]
+	return dependency || devDependency
 }
 
 // unreadable names what could not be read and the operating system's cause.

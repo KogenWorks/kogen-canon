@@ -21,6 +21,7 @@ rules/phoenix/contexts.md	phoenix	lib/**,config/**	context,scope,Oban,worker,Pho
 rules/go/tests.md	go	*_test.go	go test,t.Run,table,t.Parallel,TempDir	690	rules	GT1:golangci thelper;GT3:golangci thelper,usetesting;GT4:errorlint;GT6:none;GT8:none	GT1:yes;GT3:yes;GT4:yes;GT6:unknown;GT8:unknown
 rules/go/code.md	go	*.go	error,context,panic,interface,init	231	rules	GC2:revive context-as-argument;GC6:none;GC7:gochecknoinits,gochecknoglobals	GC2:yes;GC6:yes;GC7:yes
 rules/static-site/build.md	static-site	package.json,vite.config.*,*.html,src/**	Tailwind,Vite,static,page,build	632	rules	WB2:none;WB4:none;WB5:none;WB6:none;WB7:none;WB8:none;WB9:none	WB2:yes;WB4:unknown;WB5:yes;WB6:unknown;WB7:unknown;WB8:unknown;WB9:unknown
+rules/astro/build.md	astro	package.json,astro.config.*,src/**,public/**,scripts/**	Astro,dist,public,llms.txt,build,Chrome,HTML	901	rules	AS1:none;AS2:none;AS3:none;AS4:none;AS5:none	AS1:no;AS2:no;AS3:no;AS4:no;AS5:no
 recipes/phoenix/move-suite-to-sql-sandbox.md	phoenix	test/**,config/test.exs	sandbox,DataCase,database clone,slow suite	3865	recipes	-	-
 recipes/phoenix/test-processes-under-sandbox.md	phoenix	test/**	OwnershipError,Task,allow,checkout	670	recipes	-	-
 recipes/phoenix/partition-ci-suite.md	phoenix	.github/**,config/test.exs	partitions,CI,matrix	553	recipes	-	-
@@ -40,6 +41,7 @@ checks/elixir.md	elixir	mix.exs,.credo.exs,.github/**	credo,format,ci,checks	151
 checks/phoenix.md	phoenix	mix.exs,.github/**	checks,sandbox,migration	1345	checks	-	-
 checks/go.md	go	go.mod,.github/**	vet,staticcheck,lint	935	checks	-	-
 checks/static-site.md	static-site	package.json,.github/**	build,tailwind,checks	436	checks	-	-
+checks/astro.md	astro	package.json,.github/**	build,astro,checks	258	checks	-	-
 rules/phoenix/suite-speed.md	phoenix	test/**,config/test.exs,test/test_helper.exs,lib/**	own_check,sandbox,advisory lock,partition,CPU seconds,slow suite	1839	rules	PT1:grep;PT2:grep;PT3:grep;PT4:grep;PT5:none;PT6:none;PT7:time;PT8:mix test --slowest	PT1:no;PT2:no;PT3:no;PT4:no;PT5:no;PT6:no;PT7:no;PT8:no
 checks/go.md#go-unconditional-skip	go	**/*_test.go	go-unconditional-skip,t.Skip	119	check	-	-
 checks/go.md#go-getenv	go	**/*.go	go-getenv,os.Getenv,os.LookupEnv	199	check	-	-

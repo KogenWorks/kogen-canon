@@ -1,0 +1,5 @@
+- AS1. Edit authored sources under `src/`, `content/` and `public/`; never hand-edit generated `dist/`, `.astro/` or `.generated/` output, and keep `public/` committed while `dist/` stays ignored.
+- AS2. Run `npm run build` after changing content, data, templates or export scripts so `dist/` and generated agent exports (`llms.txt`, `.md`, JSON) are verified together.
+- AS3. Post-process built HTML with a structural parser or skip `<pre>`, `<code>`, `<script>`, `<style>` and comments explicitly, and match published filenames exactly instead of by loose prefixes.
+- AS4. Locate Chrome or Chromium via `PATH` or an environment override instead of hardcoding `/usr/bin/google-chrome`, and verify rendered pages against built output served over HTTP rather than by reading source files.
+- AS5. Invoke Node child processes with `execFileSync(cmd, args)` or `execFile(cmd, args)`, never shell strings.
