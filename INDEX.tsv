@@ -9,8 +9,8 @@ rules/elixir/idioms.md	elixir	**/*.ex,**/*.exs	tuple,defdelegate,Decimal,DateTim
 rules/elixir/errors.md	elixir	**/*.ex,**/*.exs	rescue,raise,System.cmd,GenServer.call,timeout	172	rules	EE4:grep System.cmd without match;EE5:none	EE4:no;EE5:no
 rules/elixir/config.md	elixir	config/**,lib/**	get_env,compile_env,runtime.exs	140	rules	EN3:none;EN4:none	EN3:unknown;EN4:unknown
 rules/elixir/otp.md	elixir	lib/**/*.ex	GenServer,Task,Supervisor,Registry,init,inets,httpc,extra_applications	701	rules	EO1:none;EO6:none;EO7:none	EO1:unknown;EO6:no;EO7:no
-rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	1673	rules	EX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none	EX1:no;EX2:no;EX3:no;EX4:unknown;EX7:unknown;EX8:unknown
-rules/elixir/exunit-stubs.md	elixir	test/**,*_test.exs	capture_log,Req.Test,Mox,flaky,describe	432	rules	EY1:none;EY2:none;EY3:none;EY4:none;EY5:none	EY1:no;EY2:no;EY3:no;EY4:no;EY5:no
+rules/elixir/exunit.md	elixir	test/**,*_test.exs	async,group,start_supervised,on_exit	1790	rules	EX1:none;EX2:KogenCredo SharedResourceGroup,SingletonTestGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none	EX1:no;EX2:no;EX3:no;EX4:unknown;EX7:unknown;EX8:unknown
+rules/elixir/exunit-stubs.md	elixir	test/**,*_test.exs	capture_log,Req.Test,Mox,flaky,describe,mix test,Map.has_key?	727	rules	EY1:none;EY2:none;EY3:none;EY4:none;EY5:none;EY6:none;EY7:none	EY1:no;EY2:no;EY3:no;EY4:no;EY5:no;EY6:no;EY7:no
 rules/phoenix/sandbox.md	phoenix	test/**,config/test.exs,test/support/**	DataCase,ConnCase,sandbox,Repo,test database,clone	628	rules	PS1:ls+grep;PS2:grep;PS3:grep;PS5:grep	PS1:no;PS2:no;PS3:no;PS5:no
 rules/phoenix/sandbox-setup.md	phoenix	test/**,config/test.exs	sandbox,start_owner,allow,partition,factory,doctest	558	rules	PU1:none;PU2:none;PU3:none;PU4:none;PU5:grep	PU1:no;PU2:no;PU3:no;PU4:no;PU5:unknown
 rules/phoenix/ecto.md	phoenix	lib/**,priv/repo/**	Ecto,Repo,preload,query,Multi,update_all	593	rules	PD2:none;PD5:none;PD6:none;PD8:none;PD9:none;PD10:none	PD2:yes;PD5:unknown;PD6:unknown;PD8:unknown;PD9:unknown;PD10:unknown
@@ -57,7 +57,7 @@ recipes/postgresql/diagnose-lock-contention.md	postgresql	test/**,tests/**,featu
 recipes/postgresql/diagnose-deadlocks.md	postgresql	test/**,tests/**,features/**	deadlock,40p01,lock upgrade,drop trigger	422	recipes	-	-
 recipes/postgresql/reuse-migrated-test-databases.md	postgresql	test/**,tests/**,features/**	database template,migrated database,database clone,database creation,per-test database,slow suite,slow tests	786	recipes	-	-
 recipes/ecto/isolate-sandbox-owners.md	ecto	test/**,tests/**,features/**	sandbox,ownershiperror,ecto,checkout,async tests,parallel,write race,async_stream,dropped from queue	1356	recipes	-	-
-recipes/elixir/oban-on-sqlite.md	elixir	lib/**,config/**,priv/repo/migrations/**	Oban,SQLite,ecto_sqlite3,database is locked	665	recipes	-	-
+recipes/elixir/oban-on-sqlite.md	elixir	lib/**,config/**,priv/repo/migrations/**	Oban,SQLite,ecto_sqlite3,database is locked,Oban.Testing,perform_job	935	recipes	-	-
 recipes/ios/build-and-install-on-device-over-ssh.md	ios	project.yml,*.xcodeproj/**	device,install,devicectl,ssh,signing,development team,ios,xcodebuild,keychain,phone	1015	recipes	-	-
 rules/ios/xcodegen.md	ios	project.yml	project.yml,xcodegen,Info.plist,MARKETING_VERSION,deploymentTarget,Assets.xcassets,ios	1547	rules	IX1:none;IX2:none;IX3:none;IX4:none;IX5:none;IX6:none;IX7:none;IX8:none;IX9:none	IX1:no;IX2:no;IX3:no;IX4:no;IX5:no;IX6:no;IX7:no;IX8:no;IX9:no
 rules/ios/acceptance-driver.md	ios	**/*UITests*/**,*.swift	XCUITest,snapshot,allElementsBoundByIndex,identifier,acceptance driver,simulator,button,label,tap,BeforeAll,spawnSync,capture-screen	1640	rules	ID1:none;ID2:none;ID3:none;ID4:none;ID5:none;ID6:none	ID1:no;ID2:no;ID3:no;ID4:no;ID5:no;ID6:no

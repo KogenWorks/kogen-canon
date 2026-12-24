@@ -135,5 +135,5 @@ Feature: kogen-canon gives Astro sites Astro rules instead of Vite rules
       | rules/static-site/build.md           | a3ae752b50071c5aad7aeba6466254345d4304640c494f40aed2af5560ee993b |
       | recipes/static-site/add-vite-page.md | aa73621cb2a80c2f9c9767ccf3d1b41eab4fcbdfc5a61ae98afef66c9b3c925c |
       | checks/static-site.md                | 6ef69bc8e2d983dd95e4539b217e801384a8d15f6aadd827e343ba3099f6983d |
-      | rules/phases.tsv                     | 4deed62485a3e9e38a3cf86b3d81d167dfe6e5a4bed5f3b5c5671758fb1779c1 |
+      | rules/phases.tsv                     | ec18b8c0413c73d0b05a7bf1d5ecf384c0462ee816522092dc8cd1c2ace16c3c |
     And astro-static-site-detection-and-rules: the existing Go test TestRulesPhases passes when run alone

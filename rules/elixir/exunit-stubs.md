@@ -3,3 +3,5 @@
 - EY3. Group context tests with `describe "fun/arity"`; no test name restates the module.
 - EY4. Reproduce flakiness with the CI seed and `--repeat-until-failure`, then fix the cause.
 - EY5. A test file over about 30 s is split by describe into several async modules.
+- EY6. Run a single focused ExUnit test during edits with `mix test path/to/file_test.exs:LINE`.
+- EY7. Assert nullable JSON keys with `Map.has_key?/2` or pattern matching rather than `get_in(...) == nil`, and assert write counts against raw stored rows rather than deduplicating query helpers.

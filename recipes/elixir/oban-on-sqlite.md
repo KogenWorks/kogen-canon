@@ -4,3 +4,4 @@
 4. Set `busy_timeout: 5000` on the repo config to avoid `database is locked` errors.
 5. Verified: scheduling, queue limits, cancel, restart survival, retry then discard, unique.
 6. Not verified: Oban Web, one file shared with application tables under load, and the default notifier (the verification run used `Oban.Notifiers.PG`).
+7. In tests using `Oban.Testing`, pass `perform_job/3` explicit options engine: Oban.Engines.Lite and notifier: Oban.Notifiers.PG; `use Oban.Testing, repo: MyApp.Repo` alone defaults to `Oban.Engines.Basic` and `Oban.Notifiers.Postgres` and raises `expected :notifier`.

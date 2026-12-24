@@ -34,7 +34,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | EO1 | elixirdrops terminate/2 |
 | EO6 | elixirdrops socket out of tasks |
 | EO7 | otp-apps-used-by-code-go-in-extra-applications (OTP applications outside the default set such as `:inets` and `:ssl` go in `extra_applications` in `mix.exs`; `Application.ensure_all_started/1` does not replace the entry; failure text `module :http_util is not available`) |
-| EX2 | elixirdrops ExUnit groups; kogen_credo SharedResourceGroup |
+| EX2 | elixirdrops ExUnit groups; kogen_credo SharedResourceGroup and SingletonTestGroup; `audit-20261223/tests-audit/report.md`, 23 Dec 2026: 65 grouped `studio` modules (538 tests) serialized around avoidable global state and fixed fixture keys, including 9 one-module groups |
 | EX3 | elixirdrops start_supervised! |
 | EX4 | elixirdrops on_exit self() |
 | EX5 | no-short-inner-timeout-in-test-waits (`:sys.get_state/1` 5 s default timeout under lock or scheduler contention; ExUnit test timeout guards hangs) |
@@ -46,6 +46,8 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | EY3 | elixirdrops describe blocks; optimum_credo |
 | EY4 | elixirdrops flaky/seeds |
 | EY5 | codegen recipe elixir-parallel-test-module-split |
+| EY6 | general ExUnit practice (weak, no owner source): `mix test` takes a `file:LINE` argument |
+| EY7 | `halcyon-server` Review, 22 Dec 2026: `get_in(body, ["card", "email"]) == nil` passed with `"email"` absent (`test/halcyon_web/controllers/card_controller_test.exs:75`); `elixirdrops` Review, 23 Dec 2026: deduplicating `Search.get_user_search_history` instead of `Search.list_search_histories` hid double writes (`test/elixir_drops_web/live/drop_live/show_test.exs:110`) |
 | PS1 | owner chat 2026-12-09 (DataCase/ConnCase sandbox); mix phx.new generated cases |
 | PS2 | owner chat 2026-12-09 |
 | PS3 | owner chat 2026-12-09 (studio clones a database per test) |

@@ -7,7 +7,7 @@ Feature: Remove short inner timeouts from test waits
     And no-short-inner-timeout-in-test-waits: "rules/elixir/exunit.md" keeps its four existing lines word for word:
       """
       - EX1. Tests run in parallel by default; keep modules `async: true`.
-      - EX2. Tests that share global state (app env, named ETS, files, env vars) share one ExUnit `group:` and stay `async: true`; do not make the whole suite serial.
+      - EX2. Remove node-wide state before grouping around it: pass values as arguments, use test-unique names, or start shared processes once in `test_helper.exs`; put only unavoidable shared state in an ExUnit `group:` shared by the modules that touch it, never a one-module group.
       - EX3. Start processes with `start_supervised!/1`, not `start_link` plus `on_exit`.
       - EX4. `on_exit` runs in another process; capture the test pid first and do not use `self()`.
       """

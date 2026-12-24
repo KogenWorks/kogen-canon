@@ -23,7 +23,7 @@ Feature: Canon drops the rules that decide nothing
       PD5. Related writes run in one `Ecto.Multi` or `prepare_changes/2`.
       PD6. Read-then-write races use `lock: "FOR UPDATE"` or `optimistic_lock/2`.
       EX1. Tests run in parallel by default; keep modules `async: true`.
-      EX2. Tests that share global state (app env, named ETS, files, env vars) share one ExUnit `group:` and stay `async: true`; do not make the whole suite serial.
+      EX2. Remove node-wide state before grouping around it: pass values as arguments, use test-unique names, or start shared processes once in `test_helper.exs`; put only unavoidable shared state in an ExUnit `group:` shared by the modules that touch it, never a one-module group.
       EX5. Inside a test, do not put a short or default time limit on a wait that only reads process state or looks something up (for example `:sys.get_state(pid, :infinity)` instead of `:sys.get_state(pid)`); the ExUnit test timeout is the guard against a real hang — remove inner limits, never raise them (this does not change the bounded barrier waits of race tests in step 4 of `recipes/ecto/isolate-sandbox-owners.md`).
       EO6. Pass async tasks the values they need, not the socket, conn or whole struct.
       EO7. When code uses a module of an OTP application outside the default set (`:inets`, `:ssl`, `:crypto`, `:public_key`, `:xmerl`, `:os_mon`, `:runtime_tools` and the like), add that application to `extra_applications` in `mix.exs` in the same change (`:inets` for `:httpc`, and `:ssl` as well for HTTPS); this is a project manifest change the code needs at run time, not a new dependency, starting it by hand with `Application.ensure_all_started/1` does not replace the entry, and the failure text to recognise is `module :http_util is not available`.
@@ -37,7 +37,7 @@ Feature: Canon drops the rules that decide nothing
       Breach: PD5. Related writes run in one `Ecto.Multi` or `prepare_changes/2`.
       Breach: PD6. Read-then-write races use `lock: "FOR UPDATE"` or `optimistic_lock/2`.
       Breach: EX1. `async: false` without a stated reason.
-      Breach: EX2. shared global state not grouped while keeping tests async.
+      Breach: EX2. node-wide state not removed or shared across one multi-module group while keeping tests async.
       Breach: EX5. Inside a test, do not put a short or default time limit on a wait that only reads process state or looks something up (for example `:sys.get_state(pid, :infinity)` instead of `:sys.get_state(pid)`); the ExUnit test timeout is the guard against a real hang — remove inner limits, never raise them (this does not change the bounded barrier waits of race tests in step 4 of `recipes/ecto/isolate-sandbox-owners.md`).
       Breach: EO6. Pass async tasks the values they need, not the socket, conn or whole struct.
       Breach: EO7. When code uses a module of an OTP application outside the default set (`:inets`, `:ssl`, `:crypto`, `:public_key`, `:xmerl`, `:os_mon`, `:runtime_tools` and the like), add that application to `extra_applications` in `mix.exs` in the same change (`:inets` for `:httpc`, and `:ssl` as well for HTTPS); this is a project manifest change the code needs at run time, not a new dependency, starting it by hand with `Application.ensure_all_started/1` does not replace the entry, and the failure text to recognise is `module :http_util is not available`.

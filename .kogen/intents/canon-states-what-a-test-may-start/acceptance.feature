@@ -22,7 +22,7 @@ Feature: The canon states what a test may start
     Then canon-states-what-a-test-may-start: the file "rules/elixir/exunit.md" begins with these lines:
       """
       - EX1. Tests run in parallel by default; keep modules `async: true`.
-      - EX2. Tests that share global state (app env, named ETS, files, env vars) share one ExUnit `group:` and stay `async: true`; do not make the whole suite serial.
+      - EX2. Remove node-wide state before grouping around it: pass values as arguments, use test-unique names, or start shared processes once in `test_helper.exs`; put only unavoidable shared state in an ExUnit `group:` shared by the modules that touch it, never a one-module group.
       - EX3. Start processes with `start_supervised!/1`, not `start_link` plus `on_exit`.
       - EX4. `on_exit` runs in another process; capture the test pid first and do not use `self()`.
       - EX5. Inside a test, do not put a short or default time limit on a wait that only reads process state or looks something up (for example `:sys.get_state(pid, :infinity)` instead of `:sys.get_state(pid)`); the ExUnit test timeout is the guard against a real hang — remove inner limits, never raise them (this does not change the bounded barrier waits of race tests in step 4 of `recipes/ecto/isolate-sandbox-owners.md`).
@@ -36,7 +36,7 @@ Feature: The canon states what a test may start
     Then canon-states-what-a-test-may-start: the INDEX.tsv row of "rules/elixir/exunit.md" states the size of the file
     And canon-states-what-a-test-may-start: the INDEX.tsv row of "rules/elixir/exunit.md" has these check columns:
       | column                   | value |
-      | check_could_replace      | EX1:none;EX2:KogenCredo SharedResourceGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none |
+      | check_could_replace      | EX1:none;EX2:KogenCredo SharedResourceGroup,SingletonTestGroup;EX3:grep for start_link in test;EX4:none;EX7:none;EX8:none |
       | model_follows_unprompted | EX1:no;EX2:no;EX3:no;EX4:unknown;EX7:unknown;EX8:unknown |
     And canon-states-what-a-test-may-start: SOURCES.md has exactly one row for each of "EX7" and "EX8", with the source "test audit of 23 December 2026"
 
