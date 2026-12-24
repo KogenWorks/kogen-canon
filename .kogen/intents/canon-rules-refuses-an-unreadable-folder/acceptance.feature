@@ -97,9 +97,9 @@ Feature: Rules refuse a folder that cannot be read
       | mix.exs | defmodule Demo.MixProject do end | build | 22239 | c8ea4711a10b9910a026fc0c2b98bad29049346ea6fca644cd7e554351ad5073 |
       | mix.exs | defmodule Demo.MixProject do end | review | 7606 | bca5a6637d1045277656ae270c0836d073305c0cd441ccbfeacfcc8dbe17d509 |
       | mix.exs | defmodule Demo.MixProject do end | doctor | 29845 | e7537b40d85acc2c91a2e0ed26efc253648cb0ad07b2b8ffdd7c2194841b9719 |
-      | go.mod | module example.com/demo | build | 8723 | e5b05badda35c191d2a075540d5ce13a539153c8279e559108ad28eeba88eb4e |
-      | go.mod | module example.com/demo | review | 4519 | 0b4edf6639f7a317b31cf86a4e62e1d6dad2d76682553c87d350fc0ec4337ebb |
-      | go.mod | module example.com/demo | doctor | 13077 | 39364e830956943d06c7caa582b194b1fc0582f85b7efd71b2ff762cd9de9c91 |
+      | go.mod | module example.com/demo | build | 9519 | fdc11aed165ce44de4548f3246c334c7da7d4320863231fa8731e00394733d36 |
+      | go.mod | module example.com/demo | review | 5355 | 27a778a2b8e603f4219b0814b4c7cd442c659ea41eacb8d235a4cc0b5823a6ab |
+      | go.mod | module example.com/demo | doctor | 14709 | a43d718b1b9144659d4f9dd6c6a36d6a7c208561820fa5f95bc481a0fee35873 |
 
   Scenario: A package.json that is not valid JSON keeps its answer
     Given canon-rules-refuses-an-unreadable-folder: a folder with the file "package.json" containing "{"

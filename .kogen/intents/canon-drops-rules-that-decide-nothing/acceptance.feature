@@ -54,9 +54,9 @@ Feature: Canon drops the rules that decide nothing
     When canon-drops-rules-that-decide-nothing: I run kogen-canon rules on the folder in the phases build, review and doctor
     Then canon-drops-rules-that-decide-nothing: the answers have these sizes and SHA-256 values:
       | phase | bytes | sha |
-      | build | 8723 | e5b05badda35c191d2a075540d5ce13a539153c8279e559108ad28eeba88eb4e |
-      | review | 4519 | 0b4edf6639f7a317b31cf86a4e62e1d6dad2d76682553c87d350fc0ec4337ebb |
-      | doctor | 13077 | 39364e830956943d06c7caa582b194b1fc0582f85b7efd71b2ff762cd9de9c91 |
+      | build | 9519 | fdc11aed165ce44de4548f3246c334c7da7d4320863231fa8731e00394733d36 |
+      | review | 5355 | 27a778a2b8e603f4219b0814b4c7cd442c659ea41eacb8d235a4cc0b5823a6ab |
+      | doctor | 14709 | a43d718b1b9144659d4f9dd6c6a36d6a7c208561820fa5f95bc481a0fee35873 |
 
   Scenario: INDEX.tsv agrees with the rule files
     Then canon-drops-rules-that-decide-nothing: no row of INDEX.tsv names one of these rules:

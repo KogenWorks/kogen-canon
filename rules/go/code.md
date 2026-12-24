@@ -1,3 +1,7 @@
 - GC2. `context.Context` is the first parameter and is never stored in a struct.
 - GC6. Accept interfaces, return structs; declare the interface where it is used.
 - GC7. No `init()` side effects and no package-level mutable state.
+- GC8. Propagate cleanup errors with `errors.Join` instead of discarding state-restore or teardown errors.
+- GC9. Verify regular-file mode with `os.Lstat` (`Mode().IsRegular()`) before reading paths where symlinks are forbidden.
+- GC10. Bind a local listener (`net.Listen`) before printing or returning its address, and flush HTTP responses before exiting the process.
+- GC11. Never identify files or directories across delete-and-create operations by inode alone, because filesystems such as ext4 reuse freed inodes immediately.

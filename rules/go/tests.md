@@ -4,3 +4,4 @@
 - GT6. Failure messages say `got` and `want`.
 - GT8. Stub at an interface the consumer declares; no mocking library.
 - GT9. The Go test cache keys on environment variables a test reads, and `os.TempDir()` reads `TMPDIR`, so a per-run `TMPDIR` turns every `go test` run into a cache miss; export one fixed `TMPDIR` and one fixed `GOCACHE` for repeated runs and compare timings only under the same values.
+- GT10. Run one Go test by name during edits (the run flag with that test's name, together with `-count=1`), and pass `-count=1` (or keep fixtures inside the Go module) whenever a test reads files outside the module directory because `go test` caching ignores external paths.

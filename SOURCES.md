@@ -87,9 +87,14 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | GT6 | general Go practice (weak, no owner source) |
 | GT8 | general Go practice (weak) |
 | GT9 | Go test cache keys on env vars read by tests (`os.TempDir()` reads `TMPDIR`); per-run `TMPDIR` defeats caching |
+| GT10 | 23 Dec 2026, `audit-20261223/test-selection/report.md`: `studio/cli` Go tests read `../../priv` outside the Go module; `go test` caches package results without tracking external paths, producing false cached passes. Also, the command that runs one named test without the cache appears only in the keyword-gated flaky recipe |
 | GC2 | general Go practice (weak) |
 | GC6 | general Go practice (weak) |
 | GC7 | general Go practice (weak) |
+| GC8 | `kogen-build` Review, 23 Dec 2026, `build/review_retry.go:82`: a cleanup error from `restoreRoundIndex` was discarded instead of joined with `errors.Join`. Ignored `os.RemoveAll` errors are also catchable by `errcheck`/`golangci-lint` once enabled in repo checks |
+| GC9 | `kogen-shaping` Review, 23 Dec 2026, `shape/history.go:440`: `os.ReadFile` followed symlinks where only regular files were allowed, requiring `os.Lstat` and `Mode().IsRegular()` |
+| GC10 | `kogen` Review, 23 Dec 2026, `cli/native.go:274,301`: a local login command printed its sign-in URL before `127.0.0.1:1455` was open and exited before flushing the HTTP redirect response to the browser |
+| GC11 | `kogen-shaping` Review, 24 Dec 2026, `shape/external.go:499`: `isNew` identified directories by inode alone; on ext4 a newly created `scratch-copy` reused the inode of deleted `cache/`, causing `shape_untracked_remove_failed` |
 | WB2 | codegen static/developer.md |
 | WB4 | codegen static/developer.md (multi-page) |
 | WB5 | codegen static/developer.md |
