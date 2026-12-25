@@ -1,0 +1,17 @@
+# 01 Coded repository checks
+
+`kogen-canon check <repo-dir>` scans a repository and reports problems that a project's own checks commonly miss.
+
+**CHK-1 — CLI arguments and exit codes.** `kogen-canon check <repo-dir>` exits `0` when no findings are reported, `1` when one or more findings are reported, and `2` with empty standard output and a diagnostic on standard error for wrong arguments, an unreadable directory, or a syntactically invalid `go.mod`. Wrong arguments print `usage: kogen-canon check <repo-dir>`.
+
+**CHK-2 — Stack scoping, symlinks, and skipped directories.** Go checks apply only to Go files owned by a `go.mod` in the same or an ancestor directory inside `<repo-dir>`. Repositories without any `go.mod` print nothing and exit `0`. Passing a symbolic link to the repository root produces the same findings and counts as passing the physical root. Scans skip `.git`, `.kogen/local`, `node_modules` beside a regular `package.json`, and `deps` or `_build` beside a non-directory `mix.exs`.
+
+**CHK-3 — Unconditional Go test skips (`go-unconditional-skip`).** In `_test.go` files owned by a `go.mod`, calling `Skip`, `Skipf`, or `SkipNow` on any `*testing.T`, `*testing.B`, `*testing.F`, or `testing.TB` parameter outside an `if` statement, `switch` case body, or `select` case body is reported. Conditional skips inside those branches, calls on shadowed receivers, and calls on receivers from other packages are not reported.
+
+**CHK-4 — Production Go environment reads (`go-getenv`).** In production `.go` files (excluding `_test.go` and files under `testdata`, `test`, `tests`, or `harness` folders), `os.Getenv`, `os.LookupEnv`, `os.ExpandEnv`, and `os.Environ` are reported when reading test-only variables (`TEST_*`, `*_TEST`, `*_TEST_*`), backend variables (`*BACKEND*`), or environment variables inside operation functions (`Handle`, `Serve`, `Backend` names or `net/http` request/response handlers). Legitimate reads in `config`/`configuration` paths or packages, `release` `main` packages, and shadowed `os` identifiers are not reported.
+
+**CHK-5 — Side-effectful Go `init` functions (`go-init`).** In non-`main` production `.go` files (outside test harnesses), a package `func init()` is reported when it calls a non-pure imported package (outside `math`, `strings`, `strconv`, `bytes`, `regexp`, and `errors.New`), assigns to an imported package global (including nested fields), or assigns to a package-level function hook declared in the same file or a sibling non-test Go file of the same package. Pure data initialization, `errors.New`, local closures, shadowed imports, and receiver methods named `init` are not reported.
+
+**CHK-6 — Direct model provider references (`go-direct-provider-api`).** In production `.go` files of Kogen component Go modules (`kogen` or `kogen-*`, including `/vN` major versions for `N >= 2`), references to direct provider API hosts (`api.openai.com`, `api.anthropic.com`, `generativelanguage.googleapis.com`, `api.x.ai`, `dashscope.aliyuncs.com`) or provider API key variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `XAI_API_KEY`, `DASHSCOPE_API_KEY`) are reported. `kogen-executor`, non-Kogen modules, and `_test.go` files are excluded.
+
+**CHK-7 — Finding and count output format.** Each finding prints `<check> <relpath>:<line> <reason>` on its own line, followed by one `<check>: <count>` summary line for each applicable check in fixed order: `go-unconditional-skip`, `go-getenv`, `go-init`, `go-direct-provider-api`.
