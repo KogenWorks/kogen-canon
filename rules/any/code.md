@@ -6,3 +6,5 @@
 - AC9. Parse source code, manifests and HTML with the language's own parser or AST library, never with hand-written regexes or tokenizers.
 - AC10. Before finishing, check every requirement of the Intent line by line against the final diff, and restore untouched tests and existing behavior without loosening assertions.
 - AC11. When a change alters behaviour stated in a repository's spec/ folder, update the affected prose, scenarios, and models under spec/ in the same change; never weaken a spec/ scenario or invariant to make a Build pass.
+- AC12. Before queueing a change that speeds up a check, run the real check to green and complete an independent defect hunt on the candidate.
+- AC13. When a change modifies shared test support, fixtures, or helpers, re-run the earlier acceptance scenarios and tests that depend on the changed support before finishing.

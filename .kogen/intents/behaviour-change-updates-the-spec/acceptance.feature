@@ -12,7 +12,7 @@ Feature: Add AC11 rule requiring spec updates
   Scenario: INDEX.tsv and SOURCES.md record AC11 metadata and exact byte size
     Given behaviour-change-updates-the-spec: the repository checkout is ready
     When behaviour-change-updates-the-spec: I inspect "INDEX.tsv" and "SOURCES.md"
-    Then behaviour-change-updates-the-spec: "INDEX.tsv" records the exact byte size of "rules/any/code.md" with stack "any", globs "**/*", kind "rules", keyword "spec", "AC11:none", and "AC11:no"
+    Then behaviour-change-updates-the-spec: "INDEX.tsv" records the exact byte size of "rules/any/code.md" with stack "any", globs "**/*", kind "rules", keyword "spec", "AC11:none;AC12:none;AC13:none", and "AC11:no;AC12:no;AC13:no"
     And behaviour-change-updates-the-spec: "SOURCES.md" includes an AC11 row and keeps all existing rows
 
   Scenario: Built kogen-canon rules delivers AC11 in build, review, and doctor

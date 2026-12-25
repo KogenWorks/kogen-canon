@@ -12,6 +12,8 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AC9 | `audit-20261223/checks-from-builds/report.md`, 13–15 Dec 2026: 82 repair commits fixed hand-written Elixir, Cargo and `go.mod` regex or tokenizer readers; `elixir-menu` Review, 23 Dec: a flat regex failed to skip `<pre>` and `<code>` when rewriting HTML (`scripts/tag_outbound_links.py:42`) |
 | AC10 | `checks-from-builds/report.md`, 18–23 Dec 2026: Review caught 23 undelivered requirements (20 Dec `halcyon-ios` `Sources/TodayView.swift:79`; 22 Dec `halcyon-ios` `Sources/InboxView.swift:1318`) and 8 out-of-scope edits or loosened test assertions (21 Dec `studio` `features/steps/s-changes.js:84`) |
 | AC11 | behaviour-change-updates-the-spec (when a change alters behaviour stated in a repository's `spec/` folder, update the affected prose, scenarios, and models under `spec/` in the same change; never weaken a `spec/` scenario or invariant to make a Build pass) |
+| AC12 | testing lessons of 25 December 2026 (before queueing a change that speeds up a check, run the real check to green and complete an independent defect hunt on the candidate) |
+| AC13 | testing lessons of 25 December 2026 (when a change modifies shared test support, fixtures or helpers, re-run the earlier acceptance scenarios and tests that depend on it) |
 | AT1 | codegen testing.md (regression test) |
 | AT2 | codegen testing.md (behavior not loading); LiveView tests |
 | AT3 | codegen testing.md (tautological count) |
