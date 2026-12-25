@@ -1,0 +1,61 @@
+{
+  "correct": {
+    "files": {
+      "rules/any/code.md": "- AC2. No fallback, default or retry that hides a failure; let it raise or return the error. Required input missing means stop.\n- AC4. Change only what the request needs; no extra files, options or abstractions.\n- AC5. Never hardcode a value so a test passes.\n- AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.\n- AC8. When a change gives a header, field or status code a new meaning, search existing acceptance scenarios and tests for uses the new meaning breaks and change them in the same change (for example, a change id reused by two requests); grep the header, field name or status in scenarios, tests, examples and docs.\n- AC9. Parse source code, manifests and HTML with the language's own parser or AST library, never with hand-written regexes or tokenizers.\n- AC10. Before finishing, check every requirement of the Intent line by line against the final diff, and restore untouched tests and existing behavior without loosening assertions.\n- AC11. When a change alters behaviour stated in a repository's `spec/` folder, update the affected prose, scenarios, and models under `spec/` in the same change; never weaken a `spec/` scenario or invariant to make a Build pass.\n",
+      "INDEX.tsv": {
+        "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,5 +1,5 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n-rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope\t1006\trules\tAC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none\tAC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no\n+rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope,spec\t1236\trules\tAC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none;AC11:none\tAC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no;AC11:no\n rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1878\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none;AT13:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no;AT13:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n"
+      },
+      "SOURCES.md": {
+        "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -11,6 +11,7 @@\n | AC8 | api-meaning-change-updates-old-scenarios (when a change gives a header, field or status code a new meaning, grep and update broken acceptance scenarios and tests in the same change) |\n | AC9 | `audit-20261223/checks-from-builds/report.md`, 13–15 Dec 2026: 82 repair commits fixed hand-written Elixir, Cargo and `go.mod` regex or tokenizer readers; `elixir-menu` Review, 23 Dec: a flat regex failed to skip `<pre>` and `<code>` when rewriting HTML (`scripts/tag_outbound_links.py:42`) |\n | AC10 | `checks-from-builds/report.md`, 18–23 Dec 2026: Review caught 23 undelivered requirements (20 Dec `halcyon-ios` `Sources/TodayView.swift:79`; 22 Dec `halcyon-ios` `Sources/InboxView.swift:1318`) and 8 out-of-scope edits or loosened test assertions (21 Dec `studio` `features/steps/s-changes.js:84`) |\n+| AC11 | behaviour-change-updates-the-spec (when a change alters behaviour stated in `spec/`, update the affected prose, scenarios, and models under `spec/` in the same change; never weaken a `spec/` scenario or invariant to make a Build pass) |\n | AT1 | codegen testing.md (regression test) |\n | AT2 | codegen testing.md (behavior not loading); LiveView tests |\n | AT3 | codegen testing.md (tautological count) |\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "ac11-missing-weaken-forbid",
+      "scenario": "AC11 is added to rules/any/code.md after AC10 preserving existing rules",
+      "step": "And behaviour-change-updates-the-spec: \"rules/any/code.md\" defines AC11 immediately after AC10 covering spec updates and forbidding weakening",
+      "files": {
+        "rules/any/code.md": "- AC2. No fallback, default or retry that hides a failure; let it raise or return the error. Required input missing means stop.\n- AC4. Change only what the request needs; no extra files, options or abstractions.\n- AC5. Never hardcode a value so a test passes.\n- AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.\n- AC8. When a change gives a header, field or status code a new meaning, search existing acceptance scenarios and tests for uses the new meaning breaks and change them in the same change (for example, a change id reused by two requests); grep the header, field name or status in scenarios, tests, examples and docs.\n- AC9. Parse source code, manifests and HTML with the language's own parser or AST library, never with hand-written regexes or tokenizers.\n- AC10. Before finishing, check every requirement of the Intent line by line against the final diff, and restore untouched tests and existing behavior without loosening assertions.\n- AC11. When a change alters behaviour stated in a repository's `spec/` folder, update the affected prose, scenarios, and models under `spec/` in the same change.\n"
+      }
+    },
+    {
+      "name": "ac10-altered",
+      "scenario": "AC11 is added to rules/any/code.md after AC10 preserving existing rules",
+      "step": "Then behaviour-change-updates-the-spec: \"rules/any/code.md\" preserves AC2, AC4, AC5, AC7, AC8, AC9, and AC10 word for word",
+      "files": {
+        "rules/any/code.md": "- AC2. No fallback, default or retry that hides a failure; let it raise or return the error. Required input missing means stop.\n- AC4. Change only what the request needs; no extra files, options or abstractions.\n- AC5. Never hardcode a value so a test passes.\n- AC7. Update every caller, import and test when removing or renaming; grep the old name must return nothing.\n- AC8. When a change gives a header, field or status code a new meaning, search existing acceptance scenarios and tests for uses the new meaning breaks and change them in the same change (for example, a change id reused by two requests); grep the header, field name or status in scenarios, tests, examples and docs.\n- AC9. Parse source code, manifests and HTML with the language's own parser or AST library, never with hand-written regexes or tokenizers.\n- AC10. Before finishing, check every requirement of the Intent line by line against the final diff, and restore untouched tests without loosening assertions.\n- AC11. When a change alters behaviour stated in a repository's `spec/` folder, update the affected prose, scenarios, and models under `spec/` in the same change; never weaken a `spec/` scenario or invariant to make a Build pass.\n"
+      }
+    },
+    {
+      "name": "index-wrong-bytes",
+      "scenario": "INDEX.tsv and SOURCES.md record AC11 metadata and exact byte size",
+      "step": "Then behaviour-change-updates-the-spec: \"INDEX.tsv\" records the exact byte size of \"rules/any/code.md\" with stack \"any\", globs \"**/*\", kind \"rules\", keyword \"spec\", \"AC11:none\", and \"AC11:no\"",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,5 +1,5 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n-rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope,spec\t1236\trules\tAC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none;AC11:none\tAC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no;AC11:no\n+rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope,spec\t1006\trules\tAC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none;AC11:none\tAC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no;AC11:no\n rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1878\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none;AT13:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no;AT13:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n"
+        }
+      }
+    },
+    {
+      "name": "sources-missing-ac11",
+      "scenario": "INDEX.tsv and SOURCES.md record AC11 metadata and exact byte size",
+      "step": "And behaviour-change-updates-the-spec: \"SOURCES.md\" includes an AC11 row and keeps all existing rows",
+      "files": {
+        "SOURCES.md": {
+          "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -11,7 +11,6 @@\n | AC8 | api-meaning-change-updates-old-scenarios (when a change gives a header, field or status code a new meaning, grep and update broken acceptance scenarios and tests in the same change) |\n | AC9 | `audit-20261223/checks-from-builds/report.md`, 13–15 Dec 2026: 82 repair commits fixed hand-written Elixir, Cargo and `go.mod` regex or tokenizer readers; `elixir-menu` Review, 23 Dec: a flat regex failed to skip `<pre>` and `<code>` when rewriting HTML (`scripts/tag_outbound_links.py:42`) |\n | AC10 | `checks-from-builds/report.md`, 18–23 Dec 2026: Review caught 23 undelivered requirements (20 Dec `halcyon-ios` `Sources/TodayView.swift:79`; 22 Dec `halcyon-ios` `Sources/InboxView.swift:1318`) and 8 out-of-scope edits or loosened test assertions (21 Dec `studio` `features/steps/s-changes.js:84`) |\n-| AC11 | behaviour-change-updates-the-spec (when a change alters behaviour stated in `spec/`, update the affected prose, scenarios, and models under `spec/` in the same change; never weaken a `spec/` scenario or invariant to make a Build pass) |\n | AT1 | codegen testing.md (regression test) |\n | AT2 | codegen testing.md (behavior not loading); LiveView tests |\n | AT3 | codegen testing.md (tautological count) |\n"
+        }
+      }
+    },
+    {
+      "name": "ac11-not-delivered-by-rules",
+      "scenario": "Built kogen-canon rules delivers AC11 in build, review, and doctor",
+      "step": "Then behaviour-change-updates-the-spec: build output includes the AC11 rule line",
+      "files": {
+        "INDEX.tsv": {
+          "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -1,5 +1,5 @@\n path\tstack\tglobs\tkeywords\tbytes\tkind\tcheck_could_replace\tmodel_follows_unprompted\n-rules/any/code.md\tany\t**/*\tchange,comment,fallback,remove,scope,spec\t1236\trules\tAC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none;AC11:none\tAC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no;AC11:no\n+rules/any/code.md\telixir\t**/*\tchange,comment,fallback,remove,scope,spec\t1236\trules\tAC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none;AC11:none\tAC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no;AC11:no\n rules/any/tests.md\tany\ttest/**,*_test.*,*.test.*\ttest,assert,regression,skip\t1878\trules\tAT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none;AT13:none\tAT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no;AT13:no\n rules/any/config.md\tany\tconfig/**,*.env*\tconfig,env,seed\t70\trules\tAG2:none\tAG2:unknown\n rules/any/ci.md\tany\t.github/**,Makefile\tci,slow,pipeline,runner\t270\trules\tAI2:none;AI3:none;AI4:none\tAI2:unknown;AI3:unknown;AI4:unknown\n"
+        }
+      }
+    }
+  ]
+}

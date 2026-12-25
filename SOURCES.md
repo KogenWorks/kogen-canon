@@ -11,6 +11,7 @@ Weak: tagged "general practice" (no owner source). Owner chat history gave only 
 | AC8 | api-meaning-change-updates-old-scenarios (when a change gives a header, field or status code a new meaning, grep and update broken acceptance scenarios and tests in the same change) |
 | AC9 | `audit-20261223/checks-from-builds/report.md`, 13–15 Dec 2026: 82 repair commits fixed hand-written Elixir, Cargo and `go.mod` regex or tokenizer readers; `elixir-menu` Review, 23 Dec: a flat regex failed to skip `<pre>` and `<code>` when rewriting HTML (`scripts/tag_outbound_links.py:42`) |
 | AC10 | `checks-from-builds/report.md`, 18–23 Dec 2026: Review caught 23 undelivered requirements (20 Dec `halcyon-ios` `Sources/TodayView.swift:79`; 22 Dec `halcyon-ios` `Sources/InboxView.swift:1318`) and 8 out-of-scope edits or loosened test assertions (21 Dec `studio` `features/steps/s-changes.js:84`) |
+| AC11 | behaviour-change-updates-the-spec (when a change alters behaviour stated in a repository's `spec/` folder, update the affected prose, scenarios, and models under `spec/` in the same change; never weaken a `spec/` scenario or invariant to make a Build pass) |
 | AT1 | codegen testing.md (regression test) |
 | AT2 | codegen testing.md (behavior not loading); LiveView tests |
 | AT3 | codegen testing.md (tautological count) |

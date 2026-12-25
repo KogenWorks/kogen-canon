@@ -1,5 +1,5 @@
 path	stack	globs	keywords	bytes	kind	check_could_replace	model_follows_unprompted
-rules/any/code.md	any	**/*	change,comment,fallback,remove,scope	1006	rules	AC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none	AC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no
+rules/any/code.md	any	**/*	change,comment,fallback,remove,scope,spec	1230	rules	AC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none;AC11:none	AC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no;AC11:no
 rules/any/tests.md	any	test/**,*_test.*,*.test.*	test,assert,regression,skip	1878	rules	AT1:none;AT2:OptimumCredo ImplementationHelperInAssertion partial;AT3:none;AT7:none;AT8:OptimumCredo HttpClientInTest partial;AT9:none;AT10:none;AT13:none	AT1:no;AT2:no;AT3:no;AT7:no;AT8:no;AT9:no;AT10:no;AT13:no
 rules/any/config.md	any	config/**,*.env*	config,env,seed	70	rules	AG2:none	AG2:unknown
 rules/any/ci.md	any	.github/**,Makefile	ci,slow,pipeline,runner	270	rules	AI2:none;AI3:none;AI4:none	AI2:unknown;AI3:unknown;AI4:unknown

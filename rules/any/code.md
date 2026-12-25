@@ -5,3 +5,4 @@
 - AC8. When a change gives a header, field or status code a new meaning, search existing acceptance scenarios and tests for uses the new meaning breaks and change them in the same change (for example, a change id reused by two requests); grep the header, field name or status in scenarios, tests, examples and docs.
 - AC9. Parse source code, manifests and HTML with the language's own parser or AST library, never with hand-written regexes or tokenizers.
 - AC10. Before finishing, check every requirement of the Intent line by line against the final diff, and restore untouched tests and existing behavior without loosening assertions.
+- AC11. When a change alters behaviour stated in a repository's spec/ folder, update the affected prose, scenarios, and models under spec/ in the same change; never weaken a spec/ scenario or invariant to make a Build pass.
