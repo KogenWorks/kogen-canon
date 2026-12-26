@@ -1,0 +1,41 @@
+{
+  "correct": {
+    "files": {
+      "README.md": {
+        "patch": "--- a/README.md\n+++ b/README.md\n@@ -39,3 +39,18 @@\n Build prints rules to follow and recipes as one line `Recipe <name>: <steps>`; review prints breaches to look for (`Breach: <id>. <wording>` from `rules/phases.tsv`, otherwise `Breach: <rule>`) and no recipes; doctor prints the build lines, then the review lines of the same entries. Entries whose trigger words appear in the task file come first (the trigger column of `rules/phases.tsv` for curated rules, the keywords of the file's `INDEX.tsv` row otherwise), then the curated rules, then the rest, each group ordered by stack (go, phoenix, elixir, static-site, astro, ecto, postgresql, cucumber, ios, any), rules before recipes and canon order. Every answer ends with one line `Check: <id> (<n> real problems)` per coded check of the detected stacks, most real problems first, as counted in `rules/checks.tsv`. The canon is embedded in the binary, so the command needs no particular working directory.\n \n Run `make check` before finishing a change.\n+\n+## Install\n+\n+`go install github.com/KogenWorks/kogen-canon@latest`\n+\n+In a Kogen project, add `kogen-canon check .` as a named check in `.kogen/project.yaml`:\n+\n+```yaml\n+commands:\n+  checks:\n+    - name: kogen-canon\n+      run: 'kogen-canon check .'\n+```\n+\n+The coded checks are for Go; Elixir checks stay in Credo.\n"
+      }
+    }
+  },
+  "wrong": [
+    {
+      "name": "section over 600 bytes",
+      "scenario": "The Install section is short and leaves the existing README text unchanged",
+      "step": "And canon-readme-install: the added section is at most 600 bytes",
+      "files": {
+        "README.md": {
+          "patch": "--- a/README.md\n+++ b/README.md\n@@ -54,3 +54,5 @@\n ```\n \n The coded checks are for Go; Elixir checks stay in Credo.\n+\n+This paragraph pads the section past its limit. This paragraph pads the section past its limit. This paragraph pads the section past its limit. This paragraph pads the section past its limit. This paragraph pads the section past its limit. This paragraph pads the section past its limit. This paragraph pads the section past its limit. This paragraph pads the section past its limit. This paragraph pads the section past its limit. This paragraph pads the section past its limit.\n"
+        }
+      }
+    },
+    {
+      "name": "existing text edited",
+      "scenario": "The Install section is short and leaves the existing README text unchanged",
+      "step": "Then canon-readme-install: README.md is its earlier 4744 bytes, with SHA-256 \"eaec67dbe5930504b00d92a0f2f44e07d6a31fdb160ee18c54c89c31fd7f0a4e\", plus one added \"## Install\" section",
+      "files": {
+        "README.md": {
+          "patch": "--- a/README.md\n+++ b/README.md\n@@ -1,3 +1,3 @@\n-# kogen-canon\n+# Kogen canon\n \n Rules, recipes and checks per stack. Each check finds a problem a repository's own checks miss; rules are prose only where no check can catch the problem. A rule is removed in the same change that adds a check deciding it, or when reading shows that breaking it causes no fault. Kogen hands each phase only the entries its routing names, and Verify and kogen-doctor run the checks.\n \n"
+        }
+      }
+    },
+    {
+      "name": "Elixir note missing",
+      "scenario": "The Install section is short and leaves the existing README text unchanged",
+      "step": "And canon-readme-install: the added section contains \"Credo\"",
+      "files": {
+        "README.md": {
+          "patch": "--- a/README.md\n+++ b/README.md\n@@ -54,3 +54,3 @@\n ```\n \n-The coded checks are for Go; Elixir checks stay in Credo.\n+The coded checks are for Go.\n"
+        }
+      }
+    }
+  ]
+}

@@ -39,3 +39,20 @@ For a slow suite, start with [diagnosis](recipes/any/diagnose-slow-test-suite.md
 Build prints rules to follow and recipes as one line `Recipe <name>: <steps>`; review prints breaches to look for (`Breach: <id>. <wording>` from `rules/phases.tsv`, otherwise `Breach: <rule>`) and no recipes; doctor prints the build lines, then the review lines of the same entries. Entries whose trigger words appear in the task file come first (the trigger column of `rules/phases.tsv` for curated rules, the keywords of the file's `INDEX.tsv` row otherwise), then the curated rules, then the rest, each group ordered by stack (go, phoenix, elixir, static-site, astro, ecto, postgresql, cucumber, ios, any), rules before recipes and canon order. Every answer ends with one line `Check: <id> (<n> real problems)` per coded check of the detected stacks, most real problems first, as counted in `rules/checks.tsv`. The canon is embedded in the binary, so the command needs no particular working directory.
 
 Run `make check` before finishing a change.
+
+## Install
+
+```sh
+go install github.com/KogenWorks/kogen-canon@latest
+```
+
+To make it one of a Kogen project's checks, add a named check to that project's `.kogen/project.yaml`:
+
+```yaml
+commands:
+  checks:
+    - name: canon
+      run: 'kogen-canon check .'
+```
+
+The coded checks are for Go. Elixir checks stay in Credo.
