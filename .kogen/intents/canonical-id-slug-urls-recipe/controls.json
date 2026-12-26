@@ -1,0 +1,63 @@
+{
+ "correct": {
+  "files": {
+   "recipes/any/canonical-id-slug-urls.md": "1. Look up DB-backed or title-generated records (posts, drops, issues, listings) strictly by immutable `:id`, never by slug alone, so title edits or typos never return 404.\n2. Store a deterministic `slug` derived from the title, add a backfill migration when adding the column to existing rows, and keep no redirect-history table.\n3. Return HTTP `301` (preserving query strings) to `/:prefix/:id/:slug` when the slug is missing (`/:prefix/:id`) or mismatched (`/:prefix/:id/:anything`), and return `404` when `:id` does not exist.\n4. Register fixed literal sub-routes (for example `/:prefix/:id/export` or `/:prefix/:id/code_snippet`) before the `/:prefix/:id/:slug` wildcard route.\n5. Emit the canonical `/:prefix/:id/:slug` URL in `<link rel=\"canonical\">`, sitemaps, feeds, Markdown canonical `Link` headers, and internal links.\n6. Use plain slugs without an ID only for fixed static or marketing routes (for example `/pricing`, `/sponsors`).\n",
+   "INDEX.tsv": {
+    "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -68,3 +68,4 @@\n rules/cucumber/step-files.md\tcucumber\tfeatures/**,test/**,tests/**\tCucumber,World,hook,After,step files,spawnSync,BeforeAll,PATH,Chrome\t1199\trules\tCS1:none;CS2:none;CS3:none;CS4:none;CS5:none;CS6:none;CS7:none\tCS1:no;CS2:no;CS3:no;CS4:no;CS5:no;CS6:no;CS7:no\n recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t600\trecipes\t-\t-\n+recipes/any/canonical-id-slug-urls.md\tany\t**/*\tcanonical url,canonicalization,slug,301,permalink,canonical link\t945\trecipes\t-\t-\n rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t569\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n"
+   },
+   "SOURCES.md": {
+    "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -160,3 +160,3 @@\n \n-Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mix phx.new + elixirdrops. migration, liveview-handler: codegen. parallelize, split, groups, flaky, req-test: elixirdrops + codegen recipes (elixir-parallel-test-module-split, flaky-test-fix, req-test-stub-external-http) + skills optimize-ci. Go recipes: observed kogen-loop + general practice. add-vite-page: codegen static/developer.md. fast-elixir-check: two measured speed-up steps of 24 December 2026.\n+Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mix phx.new + elixirdrops. migration, liveview-handler: codegen. parallelize, split, groups, flaky, req-test: elixirdrops + codegen recipes (elixir-parallel-test-module-split, flaky-test-fix, req-test-stub-external-http) + skills optimize-ci. Go recipes: observed kogen-loop + general practice. add-vite-page: codegen static/developer.md. fast-elixir-check: two measured speed-up steps of 24 December 2026. canonical-id-slug-urls: recurring URL canonicalization pattern across DB-backed web apps (26 December 2026).\n ExUnit measurement: Mix.Tasks.Test (https://mix.hexdocs.pm/Mix.Tasks.Test.html), ExUnit.Case (https://hexdocs.pm/ex_unit/ExUnit.Case.html), and the request's Mix 1.20.4 probe.\n"
+   }
+  }
+ },
+ "wrong": [
+  {
+   "name": "recipe drops its last step",
+   "scenario": "The recipe file holds the exact 6 lines and 945 bytes",
+   "step": "Then canonical-id-slug-urls-recipe: the file \"recipes/any/canonical-id-slug-urls.md\" exists with 945 bytes and holds exactly these lines:",
+   "files": {
+    "recipes/any/canonical-id-slug-urls.md": "1. Look up DB-backed or title-generated records (posts, drops, issues, listings) strictly by immutable `:id`, never by slug alone, so title edits or typos never return 404.\n"
+   }
+  },
+  {
+   "name": "index row omits canonical link keyword",
+   "scenario": "INDEX.tsv registers the recipe directly after parse-dates-with-small-local-model",
+   "step": "Then canonical-id-slug-urls-recipe: INDEX.tsv has one row for \"recipes/any/canonical-id-slug-urls.md\" directly after \"recipes/any/parse-dates-with-small-local-model.md\" with stack \"any\", globs \"**/*\", keywords \"canonical url,canonicalization,slug,301,permalink,canonical link\", bytes 945, kind \"recipes\" and \"-\" in the last two columns",
+   "files": {
+    "INDEX.tsv": {
+     "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -69,3 +69,3 @@\n recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t600\trecipes\t-\t-\n-recipes/any/canonical-id-slug-urls.md\tany\t**/*\tcanonical url,canonicalization,slug,301,permalink,canonical link\t945\trecipes\t-\t-\n+recipes/any/canonical-id-slug-urls.md\tany\t**/*\tcanonical url,canonicalization,slug,301,permalink\t945\trecipes\t-\t-\n rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t569\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n"
+    }
+   }
+  },
+  {
+   "name": "source note omits the date",
+   "scenario": "SOURCES.md records the recipe provenance outside the tables",
+   "step": "Then canonical-id-slug-urls-recipe: the \"Recipes:\" note paragraph outside the tables of \"SOURCES.md\" contains the sentence \"canonical-id-slug-urls: recurring URL canonicalization pattern across DB-backed web apps (26 December 2026).\"",
+   "files": {
+    "SOURCES.md": {
+     "patch": "--- a/SOURCES.md\n+++ b/SOURCES.md\n@@ -160,3 +160,3 @@\n \n-Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mix phx.new + elixirdrops. migration, liveview-handler: codegen. parallelize, split, groups, flaky, req-test: elixirdrops + codegen recipes (elixir-parallel-test-module-split, flaky-test-fix, req-test-stub-external-http) + skills optimize-ci. Go recipes: observed kogen-loop + general practice. add-vite-page: codegen static/developer.md. fast-elixir-check: two measured speed-up steps of 24 December 2026. canonical-id-slug-urls: recurring URL canonicalization pattern across DB-backed web apps (26 December 2026).\n+Recipes: sandbox, processes-under-sandbox, partition: owner chat 2026-12-09 + mix phx.new + elixirdrops. migration, liveview-handler: codegen. parallelize, split, groups, flaky, req-test: elixirdrops + codegen recipes (elixir-parallel-test-module-split, flaky-test-fix, req-test-stub-external-http) + skills optimize-ci. Go recipes: observed kogen-loop + general practice. add-vite-page: codegen static/developer.md. fast-elixir-check: two measured speed-up steps of 24 December 2026. canonical-id-slug-urls: recurring URL canonicalization pattern across DB-backed web apps.\n ExUnit measurement: Mix.Tasks.Test (https://mix.hexdocs.pm/Mix.Tasks.Test.html), ExUnit.Case (https://hexdocs.pm/ex_unit/ExUnit.Case.html), and the request's Mix 1.20.4 probe.\n"
+    }
+   }
+  },
+  {
+   "name": "recipe triggers on unrelated CSS padding task",
+   "scenario": "Build delivers the recipe for a matching task and omits recipes for an unrelated task",
+   "step": "Then canonical-id-slug-urls-recipe: it exits 0 and prints no line starting with \"Recipe \"",
+   "files": {
+    "INDEX.tsv": {
+     "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -69,3 +69,3 @@\n recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t600\trecipes\t-\t-\n-recipes/any/canonical-id-slug-urls.md\tany\t**/*\tcanonical url,canonicalization,slug,301,permalink,canonical link\t945\trecipes\t-\t-\n+recipes/any/canonical-id-slug-urls.md\tany\t**/*\tcanonical url,canonicalization,slug,301,permalink,canonical link,padding\t945\trecipes\t-\t-\n rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t569\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n"
+    }
+   }
+  },
+  {
+   "name": "recipe is restricted to elixir stack instead of any",
+   "scenario": "Doctor includes the recipe and review omits all recipes",
+   "step": "Then canonical-id-slug-urls-recipe: it exits 0 and prints a line starting with \"Recipe canonical-id-slug-urls:\"",
+   "files": {
+    "INDEX.tsv": {
+     "patch": "--- a/INDEX.tsv\n+++ b/INDEX.tsv\n@@ -69,3 +69,3 @@\n recipes/any/parse-dates-with-small-local-model.md\tany\t**/*\tdate parsing,natural language date,small model,local model,calendar,weekday,temperature\t600\trecipes\t-\t-\n-recipes/any/canonical-id-slug-urls.md\tany\t**/*\tcanonical url,canonicalization,slug,301,permalink,canonical link\t945\trecipes\t-\t-\n+recipes/any/canonical-id-slug-urls.md\telixir\t**/*\tcanonical url,canonicalization,slug,301,permalink,canonical link\t945\trecipes\t-\t-\n rules/postgresql/roles.md\tpostgresql\tconfig/**,test/**,*.env*\tPostgreSQL,role,PGUSER,createuser,macOS\t569\trules\tPR1:none;PR2:none;PR3:none;PR4:none\tPR1:no;PR2:no;PR3:no;PR4:no\n"
+    }
+   }
+  }
+ ]
+}

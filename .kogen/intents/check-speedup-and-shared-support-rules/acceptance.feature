@@ -14,7 +14,7 @@ Feature: Add rules AC12 and AC13 on check speedups and shared test support
     Then check-speedup-and-shared-support-rules: the INDEX.tsv row of "rules/any/code.md" states its byte count and these values:
       | stack | globs | keywords                                  | kind  | check_could_replace                                                                                | model_follows_unprompted                                                               |
       | any   | **/*  | change,comment,fallback,remove,scope,spec | rules | AC2:none;AC4:none;AC5:none;AC7:none;AC8:none;AC9:none;AC10:none;AC11:none;AC12:none;AC13:none | AC2:no;AC4:no;AC5:no;AC7:no;AC8:unknown;AC9:no;AC10:no;AC11:no;AC12:no;AC13:no |
-    And check-speedup-and-shared-support-rules: "SOURCES.md" is its old content with SHA-256 "b27a311a7e2cfe10e30c6fb8d7f81a4c37b88abcfa0bdf940c6f98e6b2ed4612" plus one table row each for "AC12" and "AC13" citing "25 December 2026"
+    And check-speedup-and-shared-support-rules: "SOURCES.md" is its old content with SHA-256 "3e0831dfdf38407431974fc360bb6f782eab2c30302c2ba0cd3547102137c009" plus one table row each for "AC12" and "AC13" citing "25 December 2026"
 
   Scenario: Built kogen-canon delivers AC12 and AC13 in every phase
     Given check-speedup-and-shared-support-rules: a Go repository and the built kogen-canon

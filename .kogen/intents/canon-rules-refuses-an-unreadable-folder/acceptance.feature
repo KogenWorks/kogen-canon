@@ -85,7 +85,7 @@ Feature: Rules refuse a folder that cannot be read
     And canon-rules-refuses-an-unreadable-folder: ".kogen/local" in the folder has no read permission
     And canon-rules-refuses-an-unreadable-folder: "web/node_modules" in the folder has no read permission
     When canon-rules-refuses-an-unreadable-folder: I run rules with the folder for the phase "build"
-    Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 24103 bytes on standard output with the SHA-256 "a019756161d5efa5906ac66693f95f0174bd52ea631ec9f0675399a680c9d460"
+    Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 25617 bytes on standard output with the SHA-256 "71bf83aa81f46888518b5285249efe7f537a1b5c8221a08e1389178f3c300fc7"
 
   Scenario Outline: A readable folder keeps its answer in every phase
     Given canon-rules-refuses-an-unreadable-folder: a folder with the file "<file>" containing "<content>"
@@ -94,17 +94,17 @@ Feature: Rules refuse a folder that cannot be read
 
     Examples:
       | file | content | phase | bytes | sha |
-      | mix.exs | defmodule Demo.MixProject do end | build | 24103 | a019756161d5efa5906ac66693f95f0174bd52ea631ec9f0675399a680c9d460 |
+      | mix.exs | defmodule Demo.MixProject do end | build | 25617 | 71bf83aa81f46888518b5285249efe7f537a1b5c8221a08e1389178f3c300fc7 |
       | mix.exs | defmodule Demo.MixProject do end | review | 7606 | bca5a6637d1045277656ae270c0836d073305c0cd441ccbfeacfcc8dbe17d509 |
-      | mix.exs | defmodule Demo.MixProject do end | doctor | 31709 | fd18950216b98c6e4b487fa1ebce4c33d0f3f7c0b66e18a76fb3cdbbe6f9f65f |
-      | go.mod | module example.com/demo | build | 9519 | fdc11aed165ce44de4548f3246c334c7da7d4320863231fa8731e00394733d36 |
+      | mix.exs | defmodule Demo.MixProject do end | doctor | 33785 | 1ce28f5ce4a9b298509d792fa80227312e1b07bcdf9b6239d5c1d53bc13f1ee8 |
+      | go.mod | module example.com/demo | build | 11033 | 865eff8b49dccaad25e2960718be85cf17c833256f628ed8c14a3cd44ad3cc1e |
       | go.mod | module example.com/demo | review | 5355 | 27a778a2b8e603f4219b0814b4c7cd442c659ea41eacb8d235a4cc0b5823a6ab |
-      | go.mod | module example.com/demo | doctor | 14709 | a43d718b1b9144659d4f9dd6c6a36d6a7c208561820fa5f95bc481a0fee35873 |
+      | go.mod | module example.com/demo | doctor | 16785 | 8c0e745362243482751fd84f440df0126b0f17f7dae5dac5f46bb2c78d054f0b |
 
   Scenario: A package.json that is not valid JSON keeps its answer
     Given canon-rules-refuses-an-unreadable-folder: a folder with the file "package.json" containing "{"
     When canon-rules-refuses-an-unreadable-folder: I run rules with the folder for the phase "build"
-    Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 7148 bytes on standard output with the SHA-256 "75f946010e41267f4b131ab58d56c41cd67159835f4874961dbfac6723c86e2e"
+    Then canon-rules-refuses-an-unreadable-folder: it exits 0 with nothing on standard error and 8662 bytes on standard output with the SHA-256 "c4cb8eaeae5baff68c1a86b5142db30463c847f63cff6960019812d30578e0b1"
 
   Scenario Outline: An empty folder still prints nothing in every phase
     Given canon-rules-refuses-an-unreadable-folder: an empty folder

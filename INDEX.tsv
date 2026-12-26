@@ -67,4 +67,5 @@ rules/ios/testing.md	ios	Tests/**/*.swift,project.yml	xcodebuild,only-testing,si
 rules/ios/design-picture.md	ios	Sources/**/*.swift,features/steps/**	picture,design,capture,ScreenPreview,shadow,padding	865	rules	IP1:none;IP2:none;IP3:none;IP4:none;IP5:none	IP1:no;IP2:no;IP3:no;IP4:no;IP5:no
 rules/cucumber/step-files.md	cucumber	features/**,test/**,tests/**	Cucumber,World,hook,After,step files,spawnSync,BeforeAll,PATH,Chrome	1199	rules	CS1:none;CS2:none;CS3:none;CS4:none;CS5:none;CS6:none;CS7:none	CS1:no;CS2:no;CS3:no;CS4:no;CS5:no;CS6:no;CS7:no
 recipes/any/parse-dates-with-small-local-model.md	any	**/*	date parsing,natural language date,small model,local model,calendar,weekday,temperature	600	recipes	-	-
+recipes/any/canonical-id-slug-urls.md	any	**/*	canonical url,canonicalization,slug,301,permalink,canonical link	945	recipes	-	-
 rules/postgresql/roles.md	postgresql	config/**,test/**,*.env*	PostgreSQL,role,PGUSER,createuser,macOS	569	rules	PR1:none;PR2:none;PR3:none;PR4:none	PR1:no;PR2:no;PR3:no;PR4:no
